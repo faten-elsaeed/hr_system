@@ -1,15 +1,15 @@
 // البريد الداخلي بين الإدارة والموظفين.
-import { state } from "../core/state.js?v=38";
-import { canWriteMailbox } from "../core/permissions.js?v=38";
-import { saveRow } from "../core/repository.js?v=38";
-import { httpsUrl, sameId } from "../core/validation.js?v=38";
-import { $, $$, esc, uid } from "../ui/dom.js?v=38";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=38";
-import { render } from "../app/router.js?v=38";
-import { myEmployee } from "./my-account.js?v=38";
-import { icon } from "../ui/icons.js?v=38";
-import { pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=38";
-import { dataStore } from "../core/data-store.js?v=38";
+import { state } from "../core/state.js?v=39";
+import { canWriteMailbox } from "../core/permissions.js?v=39";
+import { saveRow } from "../core/repository.js?v=39";
+import { httpsUrl, sameId } from "../core/validation.js?v=39";
+import { $, $$, esc, uid } from "../ui/dom.js?v=39";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=39";
+import { render } from "../app/router.js?v=39";
+import { myEmployee } from "./my-account.js?v=39";
+import { icon } from "../ui/icons.js?v=39";
+import { pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=39";
+import { dataStore } from "../core/data-store.js?v=39";
 
 export function mailboxVisible(m){const u=state.user,e=myEmployee();if(u.role!=="employee")return true;if(!e)return false;return sameId(m.sender_employee_id,e.id)||sameId(m.employee_id,e.id)||m.recipient_type==="all"||(m.recipient_type==="department"&&m.department===e.department)}
 export async function renderMailbox(){

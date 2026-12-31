@@ -78,6 +78,103 @@
 [data-theme="dark"] a{color:#e8c98a}
 [data-theme="dark"] .company-title{color:#e8c98a}
 
+/* مسح شامل 2026-12-31: أسطح كانت بألوان فاتحة ثابتة لا تستجيب للثيم
+   (صفوف جداول بيضاء، بحث القائمة، صندوق المستخدم) وحالات اختيار
+   كانت قاعدة .btn/.nav-card الداكنة تغطي تدرجها بنفس الخصوصية. */
+[data-theme="dark"]{color-scheme:dark;--surface:#33241a;--surface-2:#1f150f;--gold-ink:#e8c98a}
+[data-theme="dark"] ::selection{background:#7b4b2a;color:#fff}
+[data-theme="dark"] :focus-visible{outline-color:var(--gold-ink)}
+[data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:#a98f73;opacity:1}
+[data-theme="dark"] input[type="checkbox"],[data-theme="dark"] input[type="radio"]{accent-color:#c98d4e}
+[data-theme="dark"] input:disabled,[data-theme="dark"] select:disabled,[data-theme="dark"] textarea:disabled,[data-theme="dark"] .btn:disabled{background:#241a12;color:#a98f73;border-color:var(--line)}
+[data-theme="dark"] .btn:hover{border-color:#6b4c2e}
+[data-theme="dark"] .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+[data-theme="dark"] .btn.danger:hover{background:#4a241d}
+[data-theme="dark"] .error{color:var(--red)}
+[data-theme="dark"] .muted{color:var(--muted)}
+
+/* جداول: الحاوية والصفوف وhover كلها داكنة بنص فاتح مقروء */
+[data-theme="dark"] .table-wrap{background:var(--card);border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] td{background:transparent;color:var(--ink)}
+[data-theme="dark"] tr:nth-child(even) td{background:rgba(232,201,138,.05)}
+[data-theme="dark"] tr:hover td{background:#3a281a}
+[data-theme="dark"] .th-sort{color:inherit}
+[data-theme="dark"] .empty{color:var(--muted)}
+[data-theme="dark"] .mapping-wrap{border-color:var(--line);background:var(--card)}
+[data-theme="dark"] .mapping-wrap th,[data-theme="dark"] .mapping-wrap td{border-color:var(--line)}
+
+/* قائمة جانبية: بحث وصندوق مستخدم وعدّادات وحالات نشطة */
+[data-theme="dark"] .side-search{background:var(--surface-2);border-color:var(--line);color:var(--gold-ink)}
+[data-theme="dark"] .side-search input{background:transparent;color:var(--ink)}
+[data-theme="dark"] .side-foot{background:var(--cream);border-top-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .side-foot b{color:var(--ink)}
+[data-theme="dark"] .side-foot span{color:var(--muted)}
+[data-theme="dark"] .side-foot .btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+[data-theme="dark"] .nav-card{border-color:var(--line)}
+[data-theme="dark"] .nav-card:hover{border-color:#6b4c2e}
+[data-theme="dark"] .nav-card .icon-svg{color:var(--gold-ink)}
+[data-theme="dark"] .nav-card.active,[data-theme="dark"] .nav-group-head.open-head{background:var(--primary-gradient);color:#fff;border-color:transparent}
+[data-theme="dark"] .nav-card.active .icon-svg,[data-theme="dark"] .nav-group-head.open-head .icon-svg{color:#fff}
+[data-theme="dark"] .nav-item .icon-svg{color:#c98d4e}
+[data-theme="dark"] .nav-item.active .icon-svg{color:#fff}
+[data-theme="dark"] .nav-count{background:var(--primary-soft);color:var(--gold-ink)}
+[data-theme="dark"] .nav-card.active .nav-count,[data-theme="dark"] .nav-item.active .nav-count{background:rgba(255,255,255,.22);color:#fff}
+[data-theme="dark"] .nav-chevron{color:var(--muted)!important}
+[data-theme="dark"] .nav-card.active .nav-chevron,[data-theme="dark"] .nav-group-head.open-head .nav-chevron{color:#fff!important}
+[data-theme="dark"] .nav-empty{color:var(--muted)}
+
+/* شريط علوي وعناوين: كانت بنية غامقة على بطاقة داكنة فباهتة */
+[data-theme="dark"] .topbar{background:var(--card);border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .topbar h2,[data-theme="dark"] .login-card h1,[data-theme="dark"] .login-side h2{color:var(--gold-ink)}
+[data-theme="dark"] .topbar p{color:var(--muted)}
+[data-theme="dark"] #pageTitle .icon-svg,[data-theme="dark"] h3 .icon-svg,[data-theme="dark"] .kpi-card .icon{color:var(--gold-ink)}
+[data-theme="dark"] .identity-slogan{color:var(--gold-ink)}
+[data-theme="dark"] .login-side{background:transparent;color:var(--ink)}
+[data-theme="dark"] .login-side li{color:var(--ink)}
+[data-theme="dark"] .demo-box{background:#3d2c14;border-color:#6b4c2e;color:var(--ink)}
+[data-theme="dark"] .school-logo{border-color:var(--line)}
+
+/* بطاقات ولوحة معلومات وتفاصيل وتنبيهات */
+[data-theme="dark"] .kpi-card span,[data-theme="dark"] .detail span{color:var(--muted)}
+[data-theme="dark"] .kpi-card b,[data-theme="dark"] .detail b{color:var(--ink)}
+[data-theme="dark"] .report-btn{color:var(--ink);text-align:right}
+[data-theme="dark"] .report-btn:hover{border-color:#6b4c2e}
+[data-theme="dark"] .alert-item .dot{background:var(--amber)}
+[data-theme="dark"] .alert-item.critical .dot{background:var(--red)}
+[data-theme="dark"] .calc-result{color:var(--ink)}
+[data-theme="dark"] .calc-result b{color:var(--gold-ink)}
+[data-theme="dark"] .badge.gray{background:#33241a;color:#c4ab92}
+[data-theme="dark"] .avatar{color:#fff}
+
+/* نوافذ ودرج وتوست ولودر */
+[data-theme="dark"] .modal,[data-theme="dark"] .drawer{background:rgba(10,6,3,.68)}
+[data-theme="dark"] .modal-card,[data-theme="dark"] .drawer-card{border:1px solid var(--line)}
+[data-theme="dark"] .toast{background:var(--primary-gradient);color:#fff;border:1px solid rgba(232,201,138,.35)}
+[data-theme="dark"] .hr-loader{color:var(--muted)}
+[data-theme="dark"] .hr-spinner{border-color:var(--primary-soft);border-top-color:var(--gold-ink)}
+
+/* ترقيم وتبويبات وكل selection: الحالية بنية واضحة لا تُغطى بقاعدة .btn */
+[data-theme="dark"] .pager-num.active{background:var(--primary-gradient);color:#fff;border-color:transparent;font-weight:900;box-shadow:0 0 0 2px var(--gold-ink),0 6px 14px rgba(0,0,0,.4)}
+[data-theme="dark"] .pager .btn:not(.active){background:var(--surface);color:var(--ink)}
+[data-theme="dark"] .tab.active{background:var(--primary-gradient);color:#fff;border-color:transparent;box-shadow:0 0 0 2px rgba(232,201,138,.55)}
+[data-theme="dark"] .pager-gap,[data-theme="dark"] .pager-size,[data-theme="dark"] .pager-range{color:var(--muted)}
+
+/* صلاحيات وواتساب وبريد وملف موظف */
+[data-theme="dark"] .perm-item{background:var(--surface);border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .wa-bulk{background:var(--surface);border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .wa-item{border-top-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .wa-check{color:var(--ink)}
+[data-theme="dark"] .about-system{color:var(--ink)}
+[data-theme="dark"] .app-footer{color:#f8efe2}
+
+/* طباعة من الدارك تبقى ورقية فاتحة كما هي */
+@media print{
+  [data-theme="dark"] body{background:#fff!important;color:#000}
+  [data-theme="dark"] .card,[data-theme="dark"] .table-wrap{background:#fff!important;color:#000}
+  [data-theme="dark"] td,[data-theme="dark"] tr:nth-child(even) td,[data-theme="dark"] tr:hover td{background:#fff!important;color:#000}
+  [data-theme="dark"] th{background:#f4ede1!important;color:#5f3720}
+}
+
 /* ===== الطباعة النظيفة للسجل المعروض ===== */
 #printArea{display:none}
 @media print{

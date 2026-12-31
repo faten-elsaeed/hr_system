@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=38";
-import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=38";
+import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=39";
+import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=39";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = p => readFileSync(join(root, p), "utf8");
@@ -56,4 +56,15 @@ test("شريط علوي ودارك مود وطباعة معروض موجودة",
   const list = read("js/ui/list-engine.js");
   assert.match(list, /printListBtn/);
   assert.match(list, /export function printDisplayed/);
+});
+
+test("دارك مود شامل: أسطح الجدول والقائمة والترقيم لا ترجع بيضاء", () => {
+  const css = read("css/ui-refresh.css");
+  for (const sel of [".table-wrap", "tr:hover td", ".side-search", ".side-foot",
+    ".perm-item", ".wa-bulk", ".mapping-wrap", ".badge.gray", ".demo-box",
+    ".pager-num.active", ".nav-card.active", ".topbar h2"]) {
+    assert.match(css, new RegExp(`\\[data-theme="dark"\\][^{]*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), sel);
+  }
+  assert.match(css, /\[data-theme="dark"\] \.pager-num\.active\{background:var\(--primary-gradient\);color:#fff/);
+  assert.match(css, /color-scheme:dark/);
 });

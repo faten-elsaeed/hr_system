@@ -1,7 +1,7 @@
 // بنية ترجمة نظيفة قابلة للتوسع: قاموس مفاتيح للشل والعناصر المشتركة،
 // وعناوين الأقسام والمجموعات، وتسميات الحقول تُشتق من مفتاح الحقل
 // مع تجاوزات للمصطلحات الشائعة. البيانات نفسها لا تُترجم أبدًا.
-import { storageGet, storageSet } from "./state.js?v=38";
+import { storageGet, storageSet } from "./state.js?v=39";
 
 const DICT = {
   appName: ["شؤون العاملين", "Human Resources"],
@@ -126,7 +126,7 @@ export function applyLang() {
 // النص الأصلي يُحفظ ويُستعاد عند الرجوع للعربية، وقيم الخيارات لا تتغير
 // أبدًا (تُثبَّت value قبل ترجمة نص العرض). البيانات المدخلة تبقى كما هي؛
 // ما يُترجم هو نصوص الواجهة والخيارات الثابتة ورسائل الخادم المعروفة.
-import { PHRASES } from "./i18n-phrases.js?v=38";
+import { PHRASES } from "./i18n-phrases.js?v=39";
 
 const PHRASE_KEYS = Object.keys(PHRASES).sort((a, b) => b.length - a.length);
 const AR_RE = /[\u0600-\u06FF]/;

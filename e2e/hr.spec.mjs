@@ -452,3 +452,102 @@ test("إلغاء فعلي: قسم بطيء ثم تنقّل سريع يلغي ا�
   await expect(page.locator("#pageTitle")).toContainText("الإجازات");
   slowEmployees = false;
 });
+
+test("دارك مود شامل: لا أسطح بيضاء وتباين مقروء وصفحة ترقيم حالية مميزة", async ({ page }) => {
+  const calls = [];
+  await installMockApi(page, calls);
+  await page.addInitScript(() => localStorage.setItem("hr_theme", "dark"));
+  await page.goto("/index.html");
+  await page.waitForFunction(() => window.__hrAppReady === true);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  const probe = () => page.evaluate(() => {
+    const rgb = s => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const lum = s => {
+      const [r, g, b] = rgb(s).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const style = sel => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const cs = window.getComputedStyle(el);
+      // الخلفية الفعلية: تركيب الشفافيات فوق أسلاف العنصر حتى سطح معتم.
+      let eff = [0, 0, 0], alphaLeft = 1;
+      for (let node = el; node && alphaLeft > 0; node = node.parentElement) {
+        const parts = (window.getComputedStyle(node).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+        const a = parts.length > 3 ? parts[3] : 1;
+        if (a > 0) { eff = eff.map((v, i) => v + alphaLeft * a * (parts[i] || 0)); alphaLeft *= (1 - a); }
+      }
+      const effCss = `rgb(${eff.map(Math.round).join(",")})`;
+      return { bg: cs.backgroundColor, image: cs.backgroundImage, color: cs.color, bgLum: lum(effCss), colorLum: lum(cs.color) };
+    };
+    const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const out = {};
+    for (const [name, sel] of Object.entries({
+      loginCard: ".login-card", loginTitle: ".login-card h1", demoBox: ".demo-box",
+      sideSearch: ".side-search", sideFoot: ".side-foot", sideFootBtn: ".side-foot .btn.ghost",
+      topbar: ".topbar", topbarTitle: ".topbar h2", tableWrap: ".table-wrap",
+      tableHead: "#content th", tableCell: "#content tbody td", tableCellEven: "#content tbody tr:nth-child(2) td",
+      pagerActive: ".pager-num.active", pagerIdle: ".pager-num:not(.active)",
+      navActive: "#sideNav .nav-item.active", card: "#content .card",
+      permItem: ".perm-item", waBulk: ".wa-bulk", tabActive: ".tab.active", tabIdle: ".tab:not(.active)",
+      badgeGray: ".badge.gray", detail: ".detail", alertItem: ".alert-item",
+      calcResult: ".calc-result", mappingWrap: ".mapping-wrap", modalCard: ".modal-card",
+      input: "#searchInput", select: ".toolbar select"
+    })) {
+      const s = style(sel);
+      if (s) out[name] = { ...s, contrast: contrast(s.bgLum, s.colorLum) };
+    }
+    return out;
+  });
+
+  // شاشة الدخول في الدارك: بطاقة وعنوان بلا سطح أبيض.
+  let seen = await probe();
+  expect(seen.loginCard.bgLum).toBeLessThan(0.05);
+  expect(seen.loginTitle.contrast).toBeGreaterThan(4.5);
+
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator("#appView")).toBeVisible();
+  await page.locator("#sideNav .nav-group-head", { hasText: "العاملون" }).click();
+  await page.locator('#sideNav [data-module="employees"]').click();
+  await expect(page.locator("#content tbody td").first()).toBeVisible();
+  await expect(page.locator(".pager-num.active")).toBeVisible();
+
+  // عناصر ممثلة لباقي الأسطح (صلاحيات/واتساب/تبويبات/شارات/نافذة) داخل المحتوى.
+  await page.evaluate(() => {
+    const host = document.createElement("div");
+    host.innerHTML = `<div class="perm-item">صلاحية</div><div class="wa-bulk">واتساب</div>
+      <div class="tabs"><button class="tab active">نشط</button><button class="tab">آخر</button></div>
+      <span class="badge gray">رمادي</span><div class="detail"><span>حقل</span><b>قيمة</b></div>
+      <div class="alert-item"><span class="dot"></span><b>تنبيه</b></div>
+      <div class="calc-result">نتيجة <b>100</b></div>
+      <div class="mapping-wrap"><table><tr><td>مطابقة</td></tr></table></div>`;
+    document.querySelector("#content").appendChild(host);
+  });
+
+  seen = await probe();
+  for (const name of ["sideSearch", "sideFoot", "sideFootBtn", "topbar", "tableWrap", "tableHead",
+    "tableCell", "tableCellEven", "card", "permItem", "waBulk", "tabIdle", "badgeGray",
+    "detail", "alertItem", "calcResult", "mappingWrap", "input", "select"]) {
+    expect(seen[name], name).toBeTruthy();
+    expect(seen[name].bgLum, `${name} bg ${seen[name].bg}`).toBeLessThan(0.08);
+    expect(seen[name].contrast, `${name} contrast`).toBeGreaterThan(4.5);
+  }
+  expect(seen.topbarTitle.contrast).toBeGreaterThan(4.5);
+  // الصفحة الحالية وكل selection: تدرج بني ونص أبيض، مختلفة بوضوح عن غير المختارة.
+  for (const name of ["pagerActive", "tabActive", "navActive"]) {
+    expect(seen[name].image, name).toContain("linear-gradient");
+    expect(seen[name].color).toBe("rgb(255, 255, 255)");
+  }
+  expect(seen.pagerIdle.image).not.toContain("linear-gradient");
+  expect(seen.pagerActive.bg + seen.pagerActive.image).not.toBe(seen.pagerIdle.bg + seen.pagerIdle.image);
+
+  // الرجوع للفاتح: الأسطح الفاتحة كما كانت (جدول أبيض).
+  await page.click("#themeBtn");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  seen = await probe();
+  expect(seen.tableWrap.bgLum).toBeGreaterThan(0.8);
+  expect(seen.sideSearch.bgLum).toBeGreaterThan(0.8);
+});
