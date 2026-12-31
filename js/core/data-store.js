@@ -7,12 +7,12 @@
 // وأي رد من جيل قديم يُهمل كليًا فلا يلوث كاش المستخدم التالي.
 // إبطال مجموعة أثناء تحميلها يعلّمها dirty فتُعاد بعد استقرار الطلب،
 // وحفظ/حذف أثناء التحميل يُحفظ كعملية معلّقة تُطبَّق فوق الرد حتى لا يختفي.
-import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=28";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=28";
-import { state } from "./state.js?v=28";
-import { api } from "./api-client.js?v=28";
-import { apiMode } from "./config.js?v=28";
-import { sameId } from "./validation.js?v=28";
+import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=29";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=29";
+import { state } from "./state.js?v=29";
+import { api } from "./api-client.js?v=29";
+import { apiMode } from "./config.js?v=29";
+import { sameId } from "./validation.js?v=29";
 
 export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   const entries = new Map(); // key -> {status, rows, promise, error, dirty, pendingOps}
@@ -317,12 +317,19 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   }
 
   // طلب صفحة واحدة من الخادم (بحث/فلتر/ترتيب خادميًا). الرد الأقدم من
-  // طلب أحدث لنفس المجموعة يُهمل (stale) حتى لا يطغى على التنقل السريع.
+  // طلب أحدث لنفس خانة العرض (slot) يُهمل (stale) حتى لا يطغى على
+  // التنقل السريع؛ أما الاستعلامات المختلفة المتوازية لنفس المجموعة
+  // (قائمة + عدّادات KPI مثلًا) فكلها صالحة ولا تُلغي بعضها — كان
+  // التسلسل لكل مجموعة يجعل قائمة «مديرو النظام» تُهمل دائمًا لأن
+  // عدّاديها يطلبان users بالتوازي معها.
   async function fetchPage(key, query = {}) {
+    const { slot, ...serverQuery } = query;
+    query = serverQuery;
     const cacheKey = key + "|" + JSON.stringify(query);
     if (!query.export_all && pageCache.has(cacheKey)) return pageCache.get(cacheKey);
-    const seq = (pageSeq.get(key) || 0) + 1;
-    pageSeq.set(key, seq);
+    const seqKey = key + "|" + (slot || cacheKey);
+    const seq = (pageSeq.get(seqKey) || 0) + 1;
+    pageSeq.set(seqKey, seq);
     const epochAtStart = epoch;
     let result;
     if (!isApiMode()) {
@@ -346,7 +353,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
         if (meta && meta.server_paged) {
           serverPaged = true;
           result = { rows: res.data[key] || [], total: meta.total, pages: meta.pages, page: meta.page, page_size: meta.page_size, facets: meta.facets || { status: [] }, serverPaged: true };
-          state.data[key] = result.rows; // مرآة الصفحة الحالية فقط للتعديل/الحذف
+          if (slot) state.data[key] = result.rows; // مرآة صفحة العرض فقط للتعديل/الحذف — عدّادات KPI لا تطغى عليها
         } else {
           // خادم قديم تجاهل الاستعلام وأرجع الكل: fallback انتقالي موثّق.
           serverPaged = false;
@@ -361,7 +368,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
         } else throw err;
       }
     }
-    if (seq !== pageSeq.get(key) || epochAtStart !== epoch) return { ...result, stale: true };
+    if (seq !== pageSeq.get(seqKey) || epochAtStart !== epoch) return { ...result, stale: true };
     if (!query.export_all) pageCache.set(cacheKey, result);
     return result;
   }

@@ -1,23 +1,23 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=28";
-import { getSettingRaw } from "../domain/settings.js?v=28";
-import { state } from "../core/state.js?v=28";
-import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=28";
-import { api } from "../core/api-client.js?v=28";
-import { apiMode } from "../core/config.js?v=28";
-import { dataStore } from "../core/data-store.js?v=28";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=28";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=28";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=28";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=28";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=28";
-import { valueHtml } from "../ui/list-engine.js?v=28";
-import { exportCSV, downloadAdminBackup } from "./export-backup.js?v=28";
-import { openDuplicateEmployees } from "./employees.js?v=28";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=28";
-import { render } from "../app/router.js?v=28";
-import { icon } from "../ui/icons.js?v=28";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=28";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=29";
+import { getSettingRaw } from "../domain/settings.js?v=29";
+import { state } from "../core/state.js?v=29";
+import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=29";
+import { api } from "../core/api-client.js?v=29";
+import { apiMode } from "../core/config.js?v=29";
+import { dataStore } from "../core/data-store.js?v=29";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=29";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=29";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=29";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=29";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=29";
+import { valueHtml } from "../ui/list-engine.js?v=29";
+import { exportCSV, downloadAdminBackup } from "./export-backup.js?v=29";
+import { openDuplicateEmployees } from "./employees.js?v=29";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=29";
+import { render } from "../app/router.js?v=29";
+import { icon } from "../ui/icons.js?v=29";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=29";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
@@ -43,8 +43,8 @@ let usersSearchTimer=null;
 export async function renderUsers(){
  if(state.user.role!=="admin"){$("#content").innerHTML=`<div class="card empty">قسم مديري النظام والصلاحيات للمدير فقط.</div>`;return}
  const [usersRes,auditRes,emps,activeRes,adminRes]=await Promise.all([
-   dataStore.fetchPage("users",{page:currentPage("users-list",Number.MAX_SAFE_INTEGER),page_size:pageSize(),search:state.search.trim()}),
-   dataStore.fetchPage("audit",{page:currentPage("audit-card",Number.MAX_SAFE_INTEGER),page_size:pageSize()}),
+   dataStore.fetchPage("users",{slot:"users-list",page:currentPage("users-list",Number.MAX_SAFE_INTEGER),page_size:pageSize(),search:state.search.trim()}),
+   dataStore.fetchPage("audit",{slot:"audit-card",page:currentPage("audit-card",Number.MAX_SAFE_INTEGER),page_size:pageSize()}),
    dataStore.fetchLookup("employees",["name_ar","employee_no","branch","department","mobile"]),
    dataStore.fetchPage("users",{page:1,page_size:1,filters:{status:"نشط"}}),
    dataStore.fetchPage("users",{page:1,page_size:1,filters:{role:"admin",status:"نشط"}})

@@ -1,21 +1,21 @@
 // نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
 // البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
-import { apiMode, demoMode } from "./core/config.js?v=28";
-import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=28";
-import { api, configureApi } from "./core/api-client.js?v=28";
-import { dataStore, ensureCollections } from "./core/data-store.js?v=28";
-import { setDemoAdapter } from "./core/repository.js?v=28";
-import { canModule } from "./core/permissions.js?v=28";
-import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=28";
-import { errorMessage } from "./core/errors.js?v=28";
-import { $ } from "./ui/dom.js?v=28";
-import { MODULES } from "./domain/modules-registry.js?v=28";
-import { toast, withBusy, guardHandler } from "./ui/toast.js?v=28";
-import { closeModal } from "./ui/modal.js?v=28";
-import { renderNav } from "./ui/nav.js?v=28";
-import { render, goTo, depsFor } from "./app/router.js?v=28";
-import { importFile } from "./features/employee-import.js?v=28";
-import { hydrateIcons } from "./ui/icons.js?v=28";
+import { apiMode, demoMode } from "./core/config.js?v=29";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=29";
+import { api, configureApi } from "./core/api-client.js?v=29";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=29";
+import { setDemoAdapter } from "./core/repository.js?v=29";
+import { canModule } from "./core/permissions.js?v=29";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=29";
+import { errorMessage } from "./core/errors.js?v=29";
+import { $ } from "./ui/dom.js?v=29";
+import { MODULES } from "./domain/modules-registry.js?v=29";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=29";
+import { closeModal } from "./ui/modal.js?v=29";
+import { renderNav } from "./ui/nav.js?v=29";
+import { render, goTo, depsFor } from "./app/router.js?v=29";
+import { importFile } from "./features/employee-import.js?v=29";
+import { hydrateIcons } from "./ui/icons.js?v=29";
 
 // حارس تنفيذ مزدوج: استرداد حارس الإقلاع قد يعيد استيراد هذه الوحدة
 // بمعامل كسر كاش؛ المعالجات بالتعيين تُستبدل بأمان، لكن استعادة الجلسة
@@ -28,7 +28,7 @@ try { hydrateIcons(); } catch (e) { console.warn("hydrateIcons", e); }
 let demoModule = null;
 async function ensureDemo() {
   if (!demoModule) {
-    demoModule = await import("./domain/demo-data.js?v=28"); // كسول: تجريبي فقط
+    demoModule = await import("./domain/demo-data.js?v=29"); // كسول: تجريبي فقط
     setDemoAdapter(demoModule);
   }
   return demoModule;

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDataStore } from "../js/core/data-store.js?v=28";
-import { state } from "../js/core/state.js?v=28";
-import { ApiError } from "../js/core/errors.js?v=28";
+import { createDataStore } from "../js/core/data-store.js?v=29";
+import { state } from "../js/core/state.js?v=29";
+import { ApiError } from "../js/core/errors.js?v=29";
 
 function mockServer(handlers) {
   const calls = [];
@@ -163,4 +163,53 @@ test("fetchPage: خادم قديم بلا meta = fallback انتقالي موث�
   const res = await store.fetchPage("employees", { page: 2, page_size: 1 });
   assert.equal(res.fallback, true); assert.equal(res.rows[0].id, "e2"); assert.equal(res.total, 2);
   assert.equal(store.isServerPaged(), false);
+});
+
+test("انحدار: استعلامات متوازية مختلفة لنفس المجموعة لا تُلغي بعضها (قسم الصلاحيات)", async () => {
+  const all = [
+    { id: "u1", username: "admin", role: "admin", status: "نشط" },
+    { id: "u2", username: "hr1", role: "hr", status: "نشط" },
+    { id: "u3", username: "emp1", role: "employee", status: "موقوف" }
+  ];
+  const { apiFn } = mockServer({
+    collections: async ({ queries }) => {
+      await new Promise(r => setTimeout(r, 5));
+      const q = queries.users;
+      let rows = all;
+      for (const [k, v] of Object.entries(q.filters || {})) rows = rows.filter(r => r[k] === v);
+      const total = rows.length, size = q.page_size;
+      return { data: { users: rows.slice((q.page - 1) * size, q.page * size) }, counts: { users: 3 },
+        pagination: { users: { page: q.page, page_size: size, total, pages: Math.max(1, Math.ceil(total / size)), facets: { status: [] }, server_paged: true } } };
+    }
+  });
+  const store = createDataStore({ apiFn, isApiMode: () => true });
+  // نفس نمط renderUsers: قائمة + عدّادا KPI بالتوازي على نفس المجموعة
+  const [list, active, admins] = await Promise.all([
+    store.fetchPage("users", { slot: "users-list", page: 1, page_size: 25, search: "" }),
+    store.fetchPage("users", { page: 1, page_size: 1, filters: { status: "نشط" } }),
+    store.fetchPage("users", { page: 1, page_size: 1, filters: { role: "admin", status: "نشط" } })
+  ]);
+  assert.equal(list.stale, undefined); assert.equal(list.total, 3); assert.equal(list.rows.length, 3);
+  assert.equal(active.stale, undefined); assert.equal(active.total, 2);
+  assert.equal(admins.stale, undefined); assert.equal(admins.total, 1);
+});
+
+test("نفس خانة العرض: الطلب الأحدث يتجاوز الأقدم فقط", async () => {
+  let releaseFirst;
+  const { apiFn } = mockServer({
+    collections: ({ queries }) => {
+      const q = queries.users;
+      const respond = () => ({ data: { users: [{ id: "p" + q.page }] },
+        pagination: { users: { page: q.page, page_size: 25, total: 50, pages: 2, facets: { status: [] }, server_paged: true } } });
+      if (q.page === 1) return new Promise(res => { releaseFirst = () => res(respond()); });
+      return respond();
+    }
+  });
+  const store = createDataStore({ apiFn, isApiMode: () => true });
+  const first = store.fetchPage("users", { slot: "users-list", page: 1, page_size: 25 });
+  const second = await store.fetchPage("users", { slot: "users-list", page: 2, page_size: 25 });
+  assert.equal(second.stale, undefined); assert.equal(second.page, 2);
+  releaseFirst();
+  const staleFirst = await first;
+  assert.equal(staleFirst.stale, true);
 });

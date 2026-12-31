@@ -125,11 +125,11 @@ globalThis.fetch = async (url, opts) => {
 const tick = () => new Promise(r => setTimeout(r, 20));
 
 test("دخان كامل: تحميل عند الطلب وتوافق رجعي وجلسة", async () => {
-  await import("../js/main.js?v=28");
-  const { goTo } = await import("../js/app/router.js?v=28");
-  const { dataStore } = await import("../js/core/data-store.js?v=28");
-  const { saveRow, deleteRow } = await import("../js/core/repository.js?v=28");
-  const { state } = await import("../js/core/state.js?v=28");
+  await import("../js/main.js?v=29");
+  const { goTo } = await import("../js/app/router.js?v=29");
+  const { dataStore } = await import("../js/core/data-store.js?v=29");
+  const { saveRow, deleteRow } = await import("../js/core/repository.js?v=29");
+  const { state } = await import("../js/core/state.js?v=29");
 
   const login = async () => {
     el("#loginUser").value = "admin";
@@ -209,8 +209,8 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
 });
 
 test("تجريبي: بذرة وحفظ وتدقيق محلي بلا شبكة", async () => {
-  const demo = await import("../js/domain/demo-data.js?v=28");
-  const { state } = await import("../js/core/state.js?v=28");
+  const demo = await import("../js/domain/demo-data.js?v=29");
+  const { state } = await import("../js/core/state.js?v=29");
   const data = demo.loadDemo();
   assert.ok(data.employees.length >= 12);
   assert.ok(data.users.some(u => u.username === "admin"));

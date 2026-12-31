@@ -1,17 +1,17 @@
 // خدمات واتساب: القوالب والروابط وسجل الإرسال اليدوي.
-import { state, empName } from "../core/state.js?v=28";
-import { canEdit, assertCanEdit } from "../core/permissions.js?v=28";
-import { getSettingRaw } from "../domain/settings.js?v=28";
-import { computedAlerts } from "../domain/alerts.js?v=28";
-import { companyName } from "../core/config.js?v=28";
-import { saveRow } from "../core/repository.js?v=28";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=28";
-import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=28";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=28";
-import { goTo, render } from "../app/router.js?v=28";
-import { icon } from "../ui/icons.js?v=28";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=28";
-import { dataStore } from "../core/data-store.js?v=28";
+import { state, empName } from "../core/state.js?v=29";
+import { canEdit, assertCanEdit } from "../core/permissions.js?v=29";
+import { getSettingRaw } from "../domain/settings.js?v=29";
+import { computedAlerts } from "../domain/alerts.js?v=29";
+import { companyName } from "../core/config.js?v=29";
+import { saveRow } from "../core/repository.js?v=29";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=29";
+import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=29";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=29";
+import { goTo, render } from "../app/router.js?v=29";
+import { icon } from "../ui/icons.js?v=29";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=29";
+import { dataStore } from "../core/data-store.js?v=29";
 
 export function waSenderNumber(){return getSettingRaw("whatsapp_sender_number").trim()}
 export function waDigits(v){const m=normalizeSaudiMobile(v);return m?m.digits966:""}
@@ -68,7 +68,7 @@ export async function renderWhatsApp(){
  }
  const [emps,logRes]=await Promise.all([
    dataStore.fetchLookup("employees",["name_ar","employee_no","mobile","department"]),
-   dataStore.fetchPage("whatsapp",{page:currentPage("whatsapp-log",Number.MAX_SAFE_INTEGER),page_size:pageSize(),sort:{field:"created_at",dir:"desc"}})
+   dataStore.fetchPage("whatsapp",{slot:"whatsapp-log",page:currentPage("whatsapp-log",Number.MAX_SAFE_INTEGER),page_size:pageSize(),sort:{field:"created_at",dir:"desc"}})
  ]);
  if(logRes.stale)return;
  state.data.employees=emps;

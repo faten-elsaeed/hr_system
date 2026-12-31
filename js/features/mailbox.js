@@ -1,15 +1,15 @@
 // البريد الداخلي بين الإدارة والموظفين.
-import { state } from "../core/state.js?v=28";
-import { canWriteMailbox } from "../core/permissions.js?v=28";
-import { saveRow } from "../core/repository.js?v=28";
-import { httpsUrl, sameId } from "../core/validation.js?v=28";
-import { $, $$, esc, uid } from "../ui/dom.js?v=28";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=28";
-import { render } from "../app/router.js?v=28";
-import { myEmployee } from "./my-account.js?v=28";
-import { icon } from "../ui/icons.js?v=28";
-import { pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=28";
-import { dataStore } from "../core/data-store.js?v=28";
+import { state } from "../core/state.js?v=29";
+import { canWriteMailbox } from "../core/permissions.js?v=29";
+import { saveRow } from "../core/repository.js?v=29";
+import { httpsUrl, sameId } from "../core/validation.js?v=29";
+import { $, $$, esc, uid } from "../ui/dom.js?v=29";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=29";
+import { render } from "../app/router.js?v=29";
+import { myEmployee } from "./my-account.js?v=29";
+import { icon } from "../ui/icons.js?v=29";
+import { pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=29";
+import { dataStore } from "../core/data-store.js?v=29";
 
 export function mailboxVisible(m){const u=state.user,e=myEmployee();if(u.role!=="employee")return true;if(!e)return false;return sameId(m.sender_employee_id,e.id)||sameId(m.employee_id,e.id)||m.recipient_type==="all"||(m.recipient_type==="department"&&m.department===e.department)}
 export async function renderMailbox(){
@@ -22,8 +22,8 @@ export async function renderMailbox(){
  const inboxFilters=isEmp?{sender_employee_id:{ne:e?.id||""}}:{recipient_type:"hr"};
  const outboxFilters=isEmp?{sender_employee_id:e?.id||""}:{recipient_type:{ne:"hr"}};
  const [inboxRes,outboxRes,emps]=await Promise.all([
-   dataStore.fetchPage("mailbox",{page:currentPage("mailbox-inbox",Number.MAX_SAFE_INTEGER),page_size:pageSize(),filters:inboxFilters,sort:{field:"created_at",dir:"desc"}}),
-   dataStore.fetchPage("mailbox",{page:currentPage("mailbox-outbox",Number.MAX_SAFE_INTEGER),page_size:pageSize(),filters:outboxFilters,sort:{field:"created_at",dir:"desc"}}),
+   dataStore.fetchPage("mailbox",{slot:"mailbox-inbox",page:currentPage("mailbox-inbox",Number.MAX_SAFE_INTEGER),page_size:pageSize(),filters:inboxFilters,sort:{field:"created_at",dir:"desc"}}),
+   dataStore.fetchPage("mailbox",{slot:"mailbox-outbox",page:currentPage("mailbox-outbox",Number.MAX_SAFE_INTEGER),page_size:pageSize(),filters:outboxFilters,sort:{field:"created_at",dir:"desc"}}),
    isEmp?Promise.resolve([]):dataStore.fetchLookup("employees",["name_ar","department"])
  ]);
  if(inboxRes.stale||outboxRes.stale)return;
