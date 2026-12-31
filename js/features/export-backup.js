@@ -1,15 +1,15 @@
 // التصدير CSV والنسخ الاحتياطي وقالب الاستيراد والحذف الجماعي.
-import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=30";
-import { state, empName } from "../core/state.js?v=30";
-import { canEdit, assertAdmin } from "../core/permissions.js?v=30";
-import { api } from "../core/api-client.js?v=30";
-import { apiMode } from "../core/config.js?v=30";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=30";
-import { audit, saveDemo } from "../core/repository.js?v=30";
-import { today } from "../ui/dom.js?v=30";
-import { toast, withBusy } from "../ui/toast.js?v=30";
-import { confirmModal, promptModal } from "../ui/modal.js?v=30";
-import { render } from "../app/router.js?v=30";
+import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=31";
+import { state, empName } from "../core/state.js?v=31";
+import { canEdit, assertAdmin } from "../core/permissions.js?v=31";
+import { api } from "../core/api-client.js?v=31";
+import { apiMode } from "../core/config.js?v=31";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=31";
+import { audit, saveDemo } from "../core/repository.js?v=31";
+import { today } from "../ui/dom.js?v=31";
+import { toast, withBusy } from "../ui/toast.js?v=31";
+import { confirmModal, promptModal } from "../ui/modal.js?v=31";
+import { render } from "../app/router.js?v=31";
 
 export function csvEscape(v){v=String(v??"");if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 export function exportCSV(key,rows){
@@ -86,4 +86,38 @@ export async function bulkDeleteEmployees(demoOnly){
   toast("تم حذف "+targets.length+" موظف");render();
   });
  }catch(err){toast("تعذر إكمال الحذف: "+err.message)}
+}
+
+// النسخ الاحتياطي المجدول على Drive (خادمي): حالة + نسخ فوري + تفعيل المشغّل.
+export function backupStatusText(status){
+ if(!status)return "حالة النسخ الاحتياطي غير متاحة بعد — حدّث سكريبت الخادم أولًا.";
+ const last=status.last_success;
+ const parts=[];
+ parts.push(last?`آخر نسخة ناجحة: ${last.created_at} • ${last.total_rows} صف • ${last.sheet_count} ورقة${last.size_bytes?` • ${(last.size_bytes/1024).toFixed(0)}KB`:""} (${last.backup_type==="daily"?"تلقائية":"يدوية"})`:"لا توجد نسخة ناجحة مسجلة بعد.");
+ parts.push(status.trigger_installed?"النسخ اليومي التلقائي مفعّل (2 فجرًا بتوقيت الرياض).":"النسخ اليومي التلقائي غير مفعّل بعد.");
+ if(status.retention)parts.push("الاحتفاظ: "+status.retention+".");
+ if(status.last_attempt&&status.last_attempt.status==="فاشلة")parts.push("آخر محاولة فشلت: "+(status.last_attempt.error||""));
+ return parts.join(" ");
+}
+export async function fetchBackupStatus(){
+ if(!apiMode())return null;
+ try{return await api("adminBackupStatus",{})}catch(err){console.warn("backup status",err);return null}
+}
+export async function runDriveBackup(){
+ try{assertAdmin("النسخة الاحتياطية لمدير النظام فقط")}catch(err){toast(err.message);return null}
+ if(!apiMode()){toast("النسخ على Drive يحتاج الاتصال بالخادم");return null}
+ try{
+  const out=await api("adminBackupNow",{});
+  toast("تمت النسخة الاحتياطية على Drive: "+out.backup.total_rows+" صف");
+  return out.status||await fetchBackupStatus();
+ }catch(err){toast(err.message||"تعذر إنشاء النسخة الاحتياطية");return null}
+}
+export async function installDailyBackup(){
+ try{assertAdmin("تفعيل النسخ اليومي لمدير النظام فقط")}catch(err){toast(err.message);return null}
+ if(!apiMode()){toast("تفعيل النسخ اليومي يحتاج الاتصال بالخادم");return null}
+ try{
+  const out=await api("adminBackupInstallTrigger",{});
+  toast(out.already?"النسخ اليومي التلقائي مفعّل من قبل":"تم تفعيل النسخ اليومي التلقائي (2 فجرًا)");
+  return out.status||await fetchBackupStatus();
+ }catch(err){toast(err.message||"تعذر تفعيل النسخ اليومي");return null}
 }

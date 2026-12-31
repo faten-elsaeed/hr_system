@@ -84,6 +84,41 @@ function makeServer() {
       MimeType: { JSON: "JSON" }
     },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    MimeType: { PLAIN_TEXT: "text/plain" },
+    DriveApp: (() => {
+      const folders = new Map();
+      const makeFile = (name, content) => ({
+        _name: name, _content: content, _trashed: false,
+        getName() { return this._name; }, getId() { return "file-" + this._name; },
+        getSize() { return Buffer.byteLength(this._content); },
+        getBlob() { const c = this._content; return { getDataAsString: () => c }; },
+        setTrashed(v) { this._trashed = v; }, isTrashed() { return this._trashed; }
+      });
+      const makeFolder = name => ({
+        _name: name, files: [],
+        getName() { return this._name; }, getId() { return "folder-" + this._name; }, isTrashed() { return false; },
+        createFile(n, c) { const f = makeFile(n, c); this.files.push(f); return f; },
+        getFiles() { const arr = this.files.filter(f => !f._trashed); let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; }
+      });
+      return {
+        _folders: folders,
+        getFoldersByName(name) { const arr = folders.has(name) ? [folders.get(name)] : []; let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; },
+        createFolder(name) { const f = makeFolder(name); folders.set(name, f); return f; },
+        getFolderById(id) { for (const f of folders.values()) if (f.getId() === id) return f; throw new Error("no folder"); }
+      };
+    })(),
+    ScriptApp: (() => {
+      const triggers = [];
+      return {
+        _triggers: triggers,
+        getProjectTriggers: () => triggers,
+        newTrigger(handler) {
+          const t = { getHandlerFunction: () => handler };
+          const chain = { timeBased: () => chain, everyDays: () => chain, atHour: () => chain, nearMinute: () => chain, inTimezone: () => chain, create: () => { triggers.push(t); return t; } };
+          return chain;
+        }
+      };
+    })(),
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: k => props.has(k) ? props.get(k) : null,
@@ -223,7 +258,7 @@ test("عقود خادم: حسابات ومكررون وcollections وإعداد�
   assert.ok(lookup.data.data.employees.every(e => Object.keys(e).sort().join(",") === "id,name_ar"));
   const summary = server.post({ action: "collections", token: admin.token, collections: [], summary: true, with_counts: true });
   assert.ok(summary.ok && typeof summary.data.summary.employees_active === "number");
-  assert.equal(summary.data.server_version, "hr-server-pagination-2026-12-31");
+  assert.equal(summary.data.server_version, "hr-scheduled-backup-2026-12-31");
 
   // إعدادات مفلترة: موظف/HR/رواتب/مدير/مشاهد يرون العامة فقط،
   // والمدير يرى IP البصمة، ورمز البصمة لا يخرج لأي دور.
@@ -596,4 +631,62 @@ test("عقود خادم: إعدادات عامة لصلاحيات reports/my_acc
   const stored = server.call("readRows('users')");
   assert.equal(JSON.parse(stored.find(u => u.username === "rep1").permissions).reports, "view");
   assert.equal(JSON.parse(stored.find(u => u.username === "my1").permissions).my_account, "view");
+});
+
+
+test("نسخ احتياطي مجدول: Drive بلا أسرار + احتفاظ + مشغّل + حالة", { skip: !hasCode && "Code.gs المحلي غير موجود" }, () => {
+  const server = makeServer();
+  const { login } = seed(server);
+  const admin = login("admin");
+  const hr = login("hr1");
+
+  // غير المدير مرفوض
+  assert.equal(server.post({ action: "adminBackupNow", token: hr.token }).ok, false);
+  assert.equal(server.post({ action: "adminBackupStatus", token: hr.token }).ok, false);
+
+  // نسخ فوري على Drive
+  const out = server.post({ action: "adminBackupNow", token: admin.token });
+  assert.ok(out.ok, JSON.stringify(out));
+  assert.equal(out.data.backup.status, "ناجحة");
+  assert.ok(out.data.backup.total_rows > 0);
+  assert.ok(out.data.backup.size_bytes > 0);
+  assert.match(out.data.backup.file_name, /^HR-backup-\d{4}-\d{2}-\d{2}-\d{4}-manual\.json$/);
+
+  // محتوى الملف: بلا sessions وبلا أعمدة أسرار وقيم إعدادات حساسة محجوبة
+  const folder = server.ctx.DriveApp._folders.get("HR - نسخ احتياطية");
+  assert.ok(folder, "مجلد النسخ");
+  const payload = JSON.parse(folder.files[0]._content);
+  assert.equal(payload.sheets.sessions, undefined);
+  const userHeaders = payload.sheets.users.headers;
+  assert.ok(!userHeaders.includes("password_hash") && !userHeaders.includes("password_salt"));
+  const secretSetting = payload.sheets.settings.rows.find(r => r.key === "fingerprint_agent_token");
+  assert.equal(secretSetting.value, "");
+  assert.equal(payload.total_rows, out.data.backup.total_rows);
+
+  // الحالة تعكس آخر نسخة ناجحة والمشغّل غير مفعّل بعد
+  let status = server.post({ action: "adminBackupStatus", token: admin.token }).data;
+  assert.equal(status.last_success.total_rows, out.data.backup.total_rows);
+  assert.equal(status.trigger_installed, false);
+
+  // تفعيل المشغّل مرة واحدة فقط
+  const inst = server.post({ action: "adminBackupInstallTrigger", token: admin.token });
+  assert.ok(inst.ok && inst.data.installed && !inst.data.already);
+  const inst2 = server.post({ action: "adminBackupInstallTrigger", token: admin.token });
+  assert.equal(inst2.data.already, true);
+  assert.equal(server.ctx.ScriptApp._triggers.length, 1);
+  status = server.post({ action: "adminBackupStatus", token: admin.token }).data;
+  assert.equal(status.trigger_installed, true);
+
+  // الاحتفاظ: 30 يومًا متتاليًا -> آخر 14 + أسبوعي لما قبلها
+  const names = [];
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(2026, 11, 31 - i);
+    const pad = n => String(n).padStart(2, "0");
+    names.push(`HR-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-0200-daily.json`);
+  }
+  const keep = server.call(`backupRetentionKeep_(${JSON.stringify(names)})`);
+  const kept = names.filter(n => keep[n]);
+  assert.ok(kept.length >= 14 && kept.length <= 14 + 8, "kept=" + kept.length);
+  assert.ok(keep[names[0]] && keep[names[13]], "آخر 14 محفوظة");
+  assert.ok(!keep[names[29]] || kept.length > 14, "الأقدم لا يبقى إلا كأسبوعي");
 });

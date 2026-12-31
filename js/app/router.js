@@ -1,21 +1,21 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=30";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=30";
-import { state } from "../core/state.js?v=30";
-import { canModule } from "../core/permissions.js?v=30";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=30";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=30";
-import { renderNav } from "../ui/nav.js?v=30";
-import { renderList } from "../ui/list-engine.js?v=30";
-import { renderDashboard } from "../features/dashboard.js?v=30";
-import { renderReports } from "../features/reports.js?v=30";
-import { renderUsers } from "../features/users-admin.js?v=30";
-import { renderWhatsApp } from "../features/whatsapp.js?v=30";
-import { renderMyAccount } from "../features/my-account.js?v=30";
-import { renderMailbox } from "../features/mailbox.js?v=30";
-import { renderAbout } from "../features/about.js?v=30";
-import { icon } from "../ui/icons.js?v=30";
+import { MODULES } from "../domain/modules-registry.js?v=31";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=31";
+import { state } from "../core/state.js?v=31";
+import { canModule } from "../core/permissions.js?v=31";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=31";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=31";
+import { renderNav } from "../ui/nav.js?v=31";
+import { renderList } from "../ui/list-engine.js?v=31";
+import { renderDashboard } from "../features/dashboard.js?v=31";
+import { renderReports } from "../features/reports.js?v=31";
+import { renderUsers } from "../features/users-admin.js?v=31";
+import { renderWhatsApp } from "../features/whatsapp.js?v=31";
+import { renderMyAccount } from "../features/my-account.js?v=31";
+import { renderMailbox } from "../features/mailbox.js?v=31";
+import { renderAbout } from "../features/about.js?v=31";
+import { icon } from "../ui/icons.js?v=31";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.

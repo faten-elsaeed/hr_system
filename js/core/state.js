@@ -1,6 +1,6 @@
 // حالة التطبيق المشتركة وتخزين محلي آمن: أي رمي من localStorage (وضع خاص/امتلاء)
 // أو فساد JSON لا يكسر التطبيق، ولا يُخزَّن توكن فارغ/undefined أبدًا.
-import { sameId } from "./validation.js?v=30";
+import { sameId } from "./validation.js?v=31";
 
 function storage(kind) {
   try {
