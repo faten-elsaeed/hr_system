@@ -1,15 +1,15 @@
 // التصدير CSV والنسخ الاحتياطي وقالب الاستيراد والحذف الجماعي.
-import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=35";
-import { state, empName } from "../core/state.js?v=35";
-import { canEdit, assertAdmin } from "../core/permissions.js?v=35";
-import { api } from "../core/api-client.js?v=35";
-import { apiMode } from "../core/config.js?v=35";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=35";
-import { audit, saveDemo } from "../core/repository.js?v=35";
-import { today } from "../ui/dom.js?v=35";
-import { toast, withBusy } from "../ui/toast.js?v=35";
-import { confirmModal, promptModal } from "../ui/modal.js?v=35";
-import { render } from "../app/router.js?v=35";
+import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=36";
+import { state, empName } from "../core/state.js?v=36";
+import { canEdit, assertAdmin } from "../core/permissions.js?v=36";
+import { api } from "../core/api-client.js?v=36";
+import { apiMode } from "../core/config.js?v=36";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=36";
+import { audit, saveDemo } from "../core/repository.js?v=36";
+import { today } from "../ui/dom.js?v=36";
+import { toast, withBusy } from "../ui/toast.js?v=36";
+import { confirmModal, promptModal } from "../ui/modal.js?v=36";
+import { render } from "../app/router.js?v=36";
 
 export function csvEscape(v){v=String(v??"");if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 export function exportCSV(key,rows){
@@ -90,7 +90,8 @@ export async function bulkDeleteEmployees(demoOnly){
 
 // النسخ الاحتياطي المجدول على Drive (خادمي): حالة + نسخ فوري + تفعيل المشغّل.
 export function backupStatusText(status){
- if(!status)return "حالة النسخ الاحتياطي غير متاحة بعد — حدّث سكريبت الخادم أولًا.";
+ if(!status||status.unavailable)return "حالة النسخ الاحتياطي غير متاحة بعد — حدّث سكريبت الخادم أولًا.";
+ if(status.load_error)return "تعذر تحميل حالة النسخ الاحتياطي الآن — أعد فتح القسم للمحاولة مرة أخرى.";
  const last=status.last_success;
  const parts=[];
  parts.push(last?`آخر نسخة ناجحة: ${last.created_at} • ${last.total_rows} صف • ${last.sheet_count} ورقة${last.size_bytes?` • ${(last.size_bytes/1024).toFixed(0)}KB`:""} (${last.backup_type==="daily"?"تلقائية":"يدوية"})`:"لا توجد نسخة ناجحة مسجلة بعد.");
@@ -101,7 +102,7 @@ export function backupStatusText(status){
 }
 export async function fetchBackupStatus(){
  if(!apiMode())return null;
- try{return await api("adminBackupStatus",{})}catch(err){console.warn("backup status",err);return null}
+ try{return await api("adminBackupStatus",{})}catch(err){console.warn("backup status",err);return /إجراء غير معروف/.test(err&&err.message||"")?{unavailable:true}:{load_error:true}}
 }
 export async function runDriveBackup(){
  try{assertAdmin("النسخة الاحتياطية لمدير النظام فقط")}catch(err){toast(err.message);return null}

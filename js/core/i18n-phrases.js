@@ -567,6 +567,7 @@ export const PHRASES = {
   "حالة المزامنة:": "Sync Status:",
   "حالة المستخدم": "User Status",
   "حالة النسخ الاحتياطي غير متاحة بعد — حدّث سكريبت الخادم أولًا.": "Backup status is not available yet — update the server script first.",
+  "تعذر تحميل حالة النسخ الاحتياطي الآن — أعد فتح القسم للمحاولة مرة أخرى.": "Could not load the backup status right now — reopen the section to try again.",
   "حالة توثيق قوى": "Qiwa attestation status",
   "حالة مدد/WPS": "Mudad / WPS status",
   "حتى": "until",

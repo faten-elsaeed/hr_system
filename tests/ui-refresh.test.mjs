@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=35";
-import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=35";
+import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=36";
+import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=36";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = p => readFileSync(join(root, p), "utf8");
@@ -32,10 +32,15 @@ test("i18n: تبديل لغة يترجم الشل والأقسام والمجم�
   assert.equal(moduleTitle("employees", "ملفات العاملين"), "ملفات العاملين");
 });
 
-test("القائمة: رأس المجموعة المفتوحة لا يأخذ تظليل المختار", () => {
+test("القائمة: المفتوحة بنية بالتدرج دائمًا والفرعي النشط بني مع رأسه", () => {
   const nav = read("js/ui/nav.js");
   assert.match(nav, /open-head/);
   assert.doesNotMatch(nav, /nav-group-head \$\{open \? "active"/);
+  const css = read("css/ui-refresh.css");
+  assert.match(css, /\.nav-group-head\.open-head\{background:var\(--primary-gradient\);color:#fff/);
+  assert.match(css, /\.nav-item\.active\{background:var\(--primary-gradient\);color:#fff/);
+  assert.match(css, /\[data-theme="dark"\] \.nav-group-head\.open-head\{background:var\(--primary-gradient\)/);
+  assert.match(css, /\[data-theme="dark"\] \.nav-item\.active\{background:var\(--primary-gradient\)/);
 });
 
 test("شريط علوي ودارك مود وطباعة معروض موجودة", () => {

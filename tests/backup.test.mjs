@@ -28,4 +28,7 @@ test("حالة النسخ: بلا نسخ وبلا مشغّل وفشل أخير",
   assert.match(text, /غير مفعّل بعد/);
   assert.match(text, /آخر محاولة فشلت: Drive ممتلئ/);
   assert.match(backupStatusText(null), /حدّث سكريبت الخادم/);
+  assert.match(backupStatusText({ unavailable: true }), /حدّث سكريبت الخادم/);
+  assert.match(backupStatusText({ load_error: true }), /تعذر تحميل حالة النسخ/);
+  assert.doesNotMatch(backupStatusText({ load_error: true }), /حدّث سكريبت/);
 });

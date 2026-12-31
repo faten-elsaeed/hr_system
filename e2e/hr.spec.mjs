@@ -263,12 +263,23 @@ test("UI: لودر وشريط علوي ودارك مود ولغة وطباعة �
 
   // قسم قائمة: زر طباعة المعروض يملأ منطقة طباعة نظيفة بالصفوف الظاهرة.
   await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+  const bgImage = loc => loc.evaluate(el => window.getComputedStyle(el).backgroundImage);
   await page.locator("#sideNav .nav-group-head", { hasText: "العاملون" }).click();
   await expect(page.locator('#sideNav [data-module="employees"]')).toBeVisible();
+  // المفتوحة بنية بالتدرج حتى لو الصفحة النشطة خارجها (لوحة المعلومات).
+  const openHead = page.locator("#sideNav .nav-group-head.open-head");
+  await expect(openHead).toHaveCount(1);
+  expect(await bgImage(openHead)).toContain("linear-gradient");
+  // والصفحة النشطة السابقة خارج المجموعة ما زالت بنية قبل اختيار فرعي.
+  expect(await bgImage(page.locator('#sideNav [data-module="dashboard"].active'))).toContain("linear-gradient");
   await page.locator('#sideNav [data-module="employees"]').click();
   await expect(page.locator("#printListBtn")).toBeVisible();
-  // تظليل واحد: لا رأس مجموعة بتظليل المختار البني.
-  await expect(page.locator("#sideNav .nav-group-head.active")).toHaveCount(0);
+  // الفرعي النشط بني بالتدرج هو ورأسه المفتوح معًا.
+  expect(await bgImage(page.locator('#sideNav [data-module="employees"].active'))).toContain("linear-gradient");
+  expect(await bgImage(page.locator("#sideNav .nav-group-head.open-head"))).toContain("linear-gradient");
+  // والنشطة السابقة خارج المجموعة لم تعد بنية: البني للفرعي ورأسه فقط.
+  await expect(page.locator('#sideNav [data-module="dashboard"].active')).toHaveCount(0);
+  expect(await bgImage(page.locator('#sideNav [data-module="dashboard"]'))).not.toContain("linear-gradient");
   await page.click("#printListBtn");
   await expect(page.locator("#printArea")).toContainText("موظف تجريبي");
   await expect(page.locator("#printArea")).toContainText("المعروض في الصفحة الحالية");

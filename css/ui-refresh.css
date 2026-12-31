@@ -16,11 +16,15 @@
   .nav-items-wrap{transition:none}
 }
 
-/* ===== القائمة: تظليل واحد فقط =====
-   المجموعة المفتوحة لا تُظلَّل كالمختارة؛ التظليل البني للنشط الحالي فقط،
-   والمفتوحة تتميز بحدّ بني خفيف وسهم مدوّر. */
-.nav-group-head.open-head{background:var(--primary-soft);color:var(--primary-dark);border-color:var(--line)}
-.nav-group-head.open-head .icon-svg{color:var(--primary)}
+/* ===== القائمة: المفتوحة بنية دائمًا =====
+   رأس المجموعة المفتوحة (expanded) بني بالتدرج دائمًا حتى لو الصفحة
+   النشطة خارجها؛ والعنصر الفرعي النشط بني بالتدرج هو ورأسه المفتوح معًا. */
+.nav-group-head.open-head{background:var(--primary-gradient);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(95,55,32,.28)}
+.nav-group-head.open-head .icon-svg{color:#fff}
+.nav-group-head.open-head .nav-chevron{color:#fff!important}
+.nav-item.active{background:var(--primary-gradient);color:#fff;font-weight:800;box-shadow:0 6px 14px rgba(95,55,32,.25)}
+.nav-item.active .icon-svg{color:#fff}
+.nav-item.active .nav-count{background:rgba(255,255,255,.22);color:#fff}
 .nav-group.open .nav-chevron{transform:rotate(-90deg)}
 .nav-chevron{transition:transform .3s ease}
 
@@ -49,8 +53,9 @@
 [data-theme="dark"] .card,[data-theme="dark"] .modal-card,[data-theme="dark"] .drawer-card{background:var(--card);color:var(--ink)}
 [data-theme="dark"] .nav-card{background:#33241a;color:var(--ink)}
 [data-theme="dark"] .nav-item{color:#e6d5c0}
-[data-theme="dark"] .nav-item:hover,[data-theme="dark"] .nav-item.active{background:var(--primary-soft);color:#f3e9dc}
-[data-theme="dark"] .nav-group-head.open-head{background:var(--primary-soft);color:#f3e9dc}
+[data-theme="dark"] .nav-item:hover{background:var(--primary-soft);color:#f3e9dc}
+[data-theme="dark"] .nav-item.active{background:var(--primary-gradient);color:#fff}
+[data-theme="dark"] .nav-group-head.open-head{background:var(--primary-gradient);color:#fff}
 [data-theme="dark"] .sidebar{background:var(--cream)}
 [data-theme="dark"] .tab,[data-theme="dark"] .detail,[data-theme="dark"] .alert-item{background:#33241a;color:var(--ink)}
 [data-theme="dark"] .tab.active{background:var(--primary-gradient);color:#fff}

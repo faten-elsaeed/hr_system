@@ -1,15 +1,15 @@
 // طبقة البيانات: حفظ/حذف السجلات مع حراس صلاحية داخل الدالة نفسها،
 // تحقق مدخلات، تحديث الكاش محليًا دون إعادة جلب، وتدقيق/حفظ الوضع التجريبي.
 // محوّل التجريبي يُحقن من main بعد تحميل demo-data كسولًا حتى لا يُحمَّل في الإنتاج.
-import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=35";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=35";
-import { state } from "./state.js?v=35";
-import { api } from "./api-client.js?v=35";
-import { apiMode } from "./config.js?v=35";
-import { dataStore } from "./data-store.js?v=35";
-import { assertAdmin, assertCanEdit } from "./permissions.js?v=35";
-import { validateRow, assertNoDuplicateEmployee, sameId } from "./validation.js?v=35";
-import { toast } from "../ui/toast.js?v=35";
+import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=36";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=36";
+import { state } from "./state.js?v=36";
+import { api } from "./api-client.js?v=36";
+import { apiMode } from "./config.js?v=36";
+import { dataStore } from "./data-store.js?v=36";
+import { assertAdmin, assertCanEdit } from "./permissions.js?v=36";
+import { validateRow, assertNoDuplicateEmployee, sameId } from "./validation.js?v=36";
+import { toast } from "../ui/toast.js?v=36";
 
 let demoAdapter = null;
 export function setDemoAdapter(adapter) { demoAdapter = adapter; }
