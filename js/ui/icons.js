@@ -87,12 +87,13 @@ const ICONS = {
 };
 
 export const ICON_NAMES = Object.freeze(Object.keys(ICONS));
-export const hasIcon = name => Object.hasOwn(ICONS, name);
+export const hasIcon = name => Object.prototype.hasOwnProperty.call(ICONS, name);
 
 // يرسم أيقونة inline بلون النص الحالي. size بالبكسل، cls كلاس إضافي اختياري.
 export function icon(name, size = 18, cls = "") {
   const body = ICONS[name];
-  if (!body) throw new Error(`أيقونة غير معروفة: ${name} — أضفها في js/ui/icons.js`);
+  // أيقونة مجهولة لا تكسر الشاشة أبدًا (الاختبارات تحرس الأسماء المستخدمة).
+  if (!body) { console.warn(`أيقونة غير معروفة: ${name}`); return ""; }
   return `<svg class="icon-svg${cls ? " " + cls : ""}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 }
 

@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { icon, hasIcon, ICON_NAMES } from "../js/ui/icons.js?v=23";
-import { MODULES } from "../js/domain/modules-registry.js?v=23";
+import { icon, hasIcon, ICON_NAMES } from "../js/ui/icons.js?v=24";
+import { MODULES } from "../js/domain/modules-registry.js?v=24";
 
 const root = new URL("..", import.meta.url).pathname;
 const walk = dir =>
@@ -43,11 +43,11 @@ test("لا إيموجي أيقونات في كود الواجهة", () => {
     assert.ok(!emoji.test(src), p.replace(root, ""));
 });
 
-test("icon() يرسم SVG بـcurrentColor ويرفض الاسم المجهول", () => {
+test("icon() يرسم SVG بـcurrentColor والاسم المجهول لا يكسر الشاشة", () => {
   const svg = icon("dashboard", 20);
   assert.match(svg, /^<svg class="icon-svg" width="20" height="20"/);
   assert.match(svg, /stroke="currentColor"/);
   assert.match(svg, /aria-hidden="true"/);
-  assert.throws(() => icon("no-such-icon"), /أيقونة غير معروفة/);
+  assert.equal(icon("no-such-icon"), "");
   assert.ok(ICON_NAMES.length >= 50);
 });
