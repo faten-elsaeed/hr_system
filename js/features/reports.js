@@ -1,14 +1,14 @@
 // التقارير والحاسبات.
-import { state } from "../core/state.js?v=21";
-import { canModule, canEdit } from "../core/permissions.js?v=21";
-import { getSetting } from "../domain/settings.js?v=21";
-import { saveRow } from "../core/repository.js?v=21";
-import { ensureCollections } from "../core/data-store.js?v=21";
-import { sameId } from "../core/validation.js?v=21";
-import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=21";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=21";
-import { goTo } from "../app/router.js?v=21";
-import { icon } from "../ui/icons.js?v=21";
+import { state } from "../core/state.js?v=22";
+import { canModule, canEdit } from "../core/permissions.js?v=22";
+import { getSetting } from "../domain/settings.js?v=22";
+import { saveRow } from "../core/repository.js?v=22";
+import { ensureCollections } from "../core/data-store.js?v=22";
+import { sameId } from "../core/validation.js?v=22";
+import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=22";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=22";
+import { goTo } from "../app/router.js?v=22";
+import { icon } from "../ui/icons.js?v=22";
 
 export function renderReports(){
  const emps=state.data.employees||[];

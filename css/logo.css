@@ -1,7 +1,7 @@
 /* الشعار عالي الوضوح (assets/school-logo.svg) وأحجامه — ترتيب التحميل في index.html يحفظ cascade (identity بعد responsive مقصود) */
 
 /* شعار عالي الوضوح — نسخة واحدة وتُعرض كاملة دون قص */
-.school-logo{background-color:#fff;background-image:url("../assets/school-logo.svg?v=21");background-repeat:no-repeat;background-position:center;background-size:contain;background-origin:content-box;background-clip:padding-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.school-logo{background-color:#fff;background-image:url("../assets/school-logo.svg?v=22");background-repeat:no-repeat;background-position:center;background-size:contain;background-origin:content-box;background-clip:padding-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .school-logo-img{display:block;width:100%;height:100%}
 .login-logo{width:176px;height:200px;padding:10px}
 .hero-logo{width:min(330px,100%);height:375px;padding:16px}

@@ -1,18 +1,18 @@
 // محرك عرض القوائم: القيم والفلترة وشريط الأدوات والجداول.
-import { MODULES } from "../domain/modules-registry.js?v=21";
-import { allAlerts, computedAlerts } from "../domain/alerts.js?v=21";
-import { state, empName } from "../core/state.js?v=21";
-import { canEdit } from "../core/permissions.js?v=21";
-import { saveRow, deleteRow } from "../core/repository.js?v=21";
-import { httpsUrl, sameId } from "../core/validation.js?v=21";
-import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=21";
-import { toast, withBusy, guardHandler } from "./toast.js?v=21";
-import { openForm, confirmModal } from "./modal.js?v=21";
-import { openProfile } from "../features/employees.js?v=21";
-import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=21";
-import { generatePayroll } from "../features/payroll.js?v=21";
-import { render } from "../app/router.js?v=21";
-import { icon } from "./icons.js?v=21";
+import { MODULES } from "../domain/modules-registry.js?v=22";
+import { allAlerts, computedAlerts } from "../domain/alerts.js?v=22";
+import { state, empName } from "../core/state.js?v=22";
+import { canEdit } from "../core/permissions.js?v=22";
+import { saveRow, deleteRow } from "../core/repository.js?v=22";
+import { httpsUrl, sameId } from "../core/validation.js?v=22";
+import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=22";
+import { toast, withBusy, guardHandler } from "./toast.js?v=22";
+import { openForm, confirmModal } from "./modal.js?v=22";
+import { openProfile } from "../features/employees.js?v=22";
+import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=22";
+import { generatePayroll } from "../features/payroll.js?v=22";
+import { render } from "../app/router.js?v=22";
+import { icon } from "./icons.js?v=22";
 
 export function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=empName(v);
