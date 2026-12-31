@@ -1,0 +1,267 @@
+// نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
+// البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
+import { apiMode, demoMode } from "./core/config.js?v=18";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=18";
+import { api, configureApi } from "./core/api-client.js?v=18";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=18";
+import { setDemoAdapter } from "./core/repository.js?v=18";
+import { canModule } from "./core/permissions.js?v=18";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=18";
+import { errorMessage } from "./core/errors.js?v=18";
+import { $ } from "./ui/dom.js?v=18";
+import { MODULES } from "./domain/modules-registry.js?v=18";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=18";
+import { closeModal } from "./ui/modal.js?v=18";
+import { renderNav } from "./ui/nav.js?v=18";
+import { render, goTo, depsFor } from "./app/router.js?v=18";
+import { importFile } from "./features/employee-import.js?v=18";
+
+let demoModule = null;
+async function ensureDemo() {
+  if (!demoModule) {
+    demoModule = await import("./domain/demo-data.js?v=18"); // كسول: تجريبي فقط
+    setDemoAdapter(demoModule);
+  }
+  return demoModule;
+}
+
+function closeOverlays() {
+  closeModal();
+  $("#drawer").classList.add("hidden");
+  $("#sidebar").classList.remove("open");
+}
+
+function showLogin() {
+  closeOverlays();
+  $("#appView").classList.add("hidden");
+  $("#changePassView").classList.add("hidden");
+  $("#loginView").classList.remove("hidden");
+  const pass = $("#loginPass");
+  if (pass) pass.value = "";
+}
+
+export function showChangePassword(user) {
+  if (user) state.user = user;
+  closeOverlays();
+  $("#loginView").classList.add("hidden");
+  $("#appView").classList.add("hidden");
+  $("#changePassView").classList.remove("hidden");
+  const f = $("#cpCurrent");
+  if (f) f.focus();
+}
+
+function enterApp(user) {
+  state.user = user;
+  $("#loginView").classList.add("hidden");
+  $("#changePassView").classList.add("hidden");
+  $("#appView").classList.remove("hidden");
+  $("#demoBox").classList.toggle("hidden", apiMode());
+  const rendered = render();
+  // شارة التنبيهات بالخلفية بعد أول رسم دون حجب الدخول (يُدمج مع طلب الشاشة إن لزم).
+  if (apiMode() && canModule("alerts")) {
+    const epochAtStart = dataStore.epoch();
+    ensureCollections(depsFor("alerts"))
+      .then(() => { if (epochAtStart === dataStore.epoch() && state.user === user) renderNav(); })
+      .catch(() => {});
+  }
+  return rendered;
+}
+
+// انتهاء جلسة مركزي: مسح محلي ورجوع لشاشة الدخول فورًا.
+let sessionExpiredShown = false;
+function onSessionExpired() {
+  const wasInApp = Boolean(state.user);
+  clearSessionLocal();
+  state.user = null;
+  state.module = "dashboard";
+  state.search = "";
+  state.statusFilter = "";
+  dataStore.reset();
+  showLogin();
+  if (wasInApp && !sessionExpiredShown) {
+    sessionExpiredShown = true;
+    toast("انتهت الجلسة، سجل الدخول من جديد");
+    setTimeout(() => { sessionExpiredShown = false; }, 4000);
+  }
+}
+
+function onMustChange() {
+  if (state.user) showChangePassword(state.user);
+}
+
+configureApi({ onSessionExpired, onMustChange });
+
+$("#loginForm").onsubmit = async e => {
+  e.preventDefault();
+  $("#loginError").textContent = "";
+  const username = $("#loginUser").value.trim();
+  const password = $("#loginPass").value;
+  const btn = $("#loginForm button[type=submit], #loginForm button");
+  const oldText = btn ? btn.textContent : "";
+  try {
+    await withBusy(btn, async () => {
+      if (btn) btn.textContent = "جارٍ تسجيل الدخول…";
+      try {
+        // كل دخول يبدأ من كاش نظيف وجيل جديد: لا بيانات جلسة سابقة ولا ردودها.
+        dataStore.reset();
+        state.user = null;
+        if (apiMode()) {
+          const out = await api("login", { username, password });
+          if (!out || !out.user || typeof out.token !== "string" || !out.token) {
+            throw new Error("رد غير مفهوم من الخادم، حاول مرة أخرى");
+          }
+          const tokenSaved = setToken(out.token);
+          const userSaved = saveUserLocal(out.user);
+          if (!tokenSaved || !userSaved) {
+            toast("تعذر حفظ الجلسة على هذا الجهاز، ستعمل الآن لكن تحديث الصفحة سيطلب تسجيل الدخول من جديد");
+          }
+          if (mustChangeFlag(out.must_change_password) || mustChangeFlag(out.user.must_change_password)) {
+            showChangePassword(out.user);
+            return;
+          }
+          // توافق رجعي: خادم قديم يرفق كل البيانات مع الدخول — نستخدمها كما هي.
+          if (out.data && Object.keys(out.data).length) dataStore.seedAll(out.data);
+          await enterApp(out.user);
+        } else if (demoMode()) {
+          const demo = await ensureDemo();
+          const data = demo.loadDemo();
+          const user = (data.users || []).find(u => {
+            if (u.status !== "نشط") return false;
+            const emp = (data.employees || []).find(x => x.id === u.employee_id) || {};
+            return [u.username, emp.national_id, emp.mobile].some(v =>
+              v && (String(v).toLowerCase() === username.toLowerCase() || normalizeLoginId(v) === normalizeLoginId(username)));
+          });
+          if (!user || password !== (user.demo_password || "demo123")) throw new Error("بيانات الدخول التجريبية غير صحيحة");
+          user.last_login_at = new Date().toLocaleString("ar-SA-u-nu-latn");
+          dataStore.seedAll(data);
+          demo.saveDemo(data);
+          await enterApp(user);
+        } else {
+          throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام");
+        }
+      } finally {
+        if (btn) btn.textContent = oldText;
+      }
+    });
+  } catch (err) {
+    $("#loginError").textContent = errorMessage(err);
+  } finally {
+    $("#loginPass").value = ""; // كلمة المرور لا تبقى في الحقل بعد المحاولة
+  }
+};
+
+async function doLogout() {
+  const token = state.token;
+  // مسح محلي فوري دون انتظار الشبكة، وإلغاء الجلسة على الخادم بالخلفية.
+  clearSessionLocal();
+  state.user = null;
+  state.module = "dashboard";
+  state.search = "";
+  state.statusFilter = "";
+  dataStore.reset();
+  showLogin();
+  if (apiMode() && token) api("logout", {}, { token }).catch(() => {});
+}
+$("#logoutBtn").onclick = guardHandler(doLogout);
+$("#cpLogoutBtn").onclick = guardHandler(doLogout);
+
+$("#changePassForm").onsubmit = async e => {
+  e.preventDefault();
+  $("#cpError").textContent = "";
+  const current = $("#cpCurrent").value, newPass = $("#cpNew").value, confirm = $("#cpConfirm").value;
+  const btn = $("#changePassForm button[type=submit]"), oldText = btn ? btn.textContent : "";
+  if (newPass.length < 6) { $("#cpError").textContent = "كلمة المرور الجديدة 6 حروف على الأقل"; return; }
+  if (newPass !== confirm) { $("#cpError").textContent = "تأكيد كلمة المرور غير مطابق للجديدة"; return; }
+  if (newPass === current) { $("#cpError").textContent = "كلمة المرور الجديدة يجب أن تختلف عن المؤقتة"; return; }
+  try {
+    await withBusy(btn, async () => {
+      if (btn) btn.textContent = "جارٍ التغيير…";
+      try {
+        await api("changePassword", { currentPassword: current, newPassword: newPass });
+        if (state.user) {
+          state.user = { ...state.user, must_change_password: false };
+          if (!saveUserLocal(state.user)) toast("تعذر حفظ الجلسة على هذا الجهاز، تحديث الصفحة قد يطلب تسجيل الدخول من جديد");
+        }
+        $("#cpCurrent").value = ""; $("#cpNew").value = ""; $("#cpConfirm").value = "";
+        await enterApp(state.user); // الشاشة تجلب بياناتها عند الطلب
+      } finally {
+        if (btn) btn.textContent = oldText;
+      }
+    });
+  } catch (err) {
+    $("#cpError").textContent = errorMessage(err);
+  }
+};
+
+$("#menuBtn").onclick = () => {
+  const open = $("#sidebar").classList.toggle("open");
+  $("#menuBtn").setAttribute("aria-expanded", String(open));
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeOverlays();
+    $("#menuBtn").setAttribute("aria-expanded", "false");
+  }
+});
+$("#modalClose").onclick = closeModal;
+$("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+$("#drawerClose").onclick = () => $("#drawer").classList.add("hidden");
+$("#drawer").onclick = e => { if (e.target.id === "drawer") $("#drawer").classList.add("hidden"); };
+$("#printBtn").onclick = () => {
+  $("#printTitle").textContent = MODULES[state.module].title;
+  $("#printDate").textContent = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  window.print();
+};
+$("#alertsBtn").onclick = () => goTo("alerts");
+$("#importFile").onchange = e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (file) guardHandler(() => importFile(file))();
+};
+
+if (demoMode()) {
+  $("#demoBox").innerHTML = "<b>وضع تجريبي ببيانات وهمية</b><span>admin / hr / payroll / manager / viewer — كلمة المرور: demo123</span>";
+} else if (!apiMode()) {
+  $("#demoBox").innerHTML = "<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>";
+}
+
+// استعادة الجلسة: إظهار التطبيق فورًا بالمستخدم المحفوظ، والتحقق والعدّادات
+// والإعدادات من bootstrapLite بالخلفية؛ خادم قديم يرجع بنا لمسار bootstrap.
+(async () => {
+  if (!apiMode() || !state.token) return;
+  const tokenAtStart = state.token;
+  const epochAtStart = dataStore.epoch();
+  // حارس سباق: خروج/دخول آخر أثناء الطلب يجعل الرد قديمًا فيُهمل كليًا
+  // قبل لمس state.user أو التخزين المحلي أو الكاش.
+  const stillCurrent = () => state.token === tokenAtStart && dataStore.epoch() === epochAtStart;
+  const saved = loadUserLocal();
+  if (saved && mustChangeFlag(saved.must_change_password)) { showChangePassword(saved); return; }
+  if (saved) enterApp(saved);
+  try {
+    const lite = await api("bootstrapLite", {});
+    if (!stillCurrent()) return;
+    if (!lite || !lite.user) throw new Error("session");
+    if (!saveUserLocal(lite.user)) toast("تعذر حفظ الجلسة على هذا الجهاز، تحديث الصفحة قد يطلب تسجيل الدخول من جديد");
+    if (Array.isArray(lite.settings)) dataStore.setRows("settings", lite.settings);
+    dataStore.setCounts(lite.counts, typeof lite.alert_count === "number" ? lite.alert_count : undefined);
+    if (!saved) await enterApp(lite.user);
+    else { state.user = lite.user; renderNav(); }
+  } catch (err) {
+    if (!stillCurrent()) return; // جلسة أحدث تولّت الأمر
+    if (err && err.kind === "unknown_action") {
+      // خادم قديم: أول طلب مجموعات سيرجع إلى bootstrap مرة واحدة.
+      if (saved) {
+        try { await ensureCollections(depsFor(state.module)); if (stillCurrent()) render(); }
+        catch (e) { if (!e || e.kind !== "session") toast("تعذر تحميل البيانات مؤقتًا، جلستك محفوظة — حدّث الصفحة للمحاولة"); }
+      } else {
+        onSessionExpired();
+      }
+      return;
+    }
+    if (err && err.kind === "session") return; // المعالج المركزي تولّى الأمر
+    if (err && err.kind === "must_change") return;
+    console.warn("bootstrapLite", err);
+    if (saved) toast("تعذر تحميل البيانات مؤقتًا، جلستك محفوظة — حدّث الصفحة للمحاولة");
+    else showLogin();
+  }
+})();

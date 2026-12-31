@@ -1,4 +1,4 @@
-/* التجاوب والطباعة وتجاوزات متنوعة — جزء من تقسيم app.css؛ ترتيب التحميل في index.html يحفظ cascade */
+/* التجاوب والطباعة وتجاوزات متنوعة — ترتيب التحميل في index.html يحفظ cascade (identity بعد responsive مقصود) */
 @media(max-width:900px){.login-wrap{grid-template-columns:1fr}.login-side{display:none}.app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:40;width:292px;inset-inline-start:0;transform:translateX(105%);transition:.25s}.sidebar.open{transform:none;box-shadow:var(--shadow)}#menuBtn{display:block}.topbar{align-items:flex-start}.top-actions{width:100%}.toolbar input,.toolbar select{width:100%}.bar-row{grid-template-columns:96px 1fr 44px}}
 @media print{.sidebar,.topbar .top-actions,#menuBtn,.toolbar,.actions{display:none!important}.app{display:block}.main{padding:0}.card,.table-wrap{box-shadow:none}body{background:#fff}table{min-width:0;font-size:11px}}
 
@@ -7,4 +7,3 @@
 .company-title{font-weight:800;color:#123524;margin:.25rem 0 .75rem}
 .mapping-wrap{max-height:55vh;overflow:auto;border:1px solid #e5ddc8;border-radius:12px}
 .mapping-wrap table{width:100%;border-collapse:collapse}.mapping-wrap th,.mapping-wrap td{padding:.55rem;border-bottom:1px solid #eee;text-align:right}
-.danger-zone{border:1px solid #f0c9c9;background:#fff7f7}

@@ -1,4 +1,4 @@
-/* مديرو النظام والصلاحيات — جزء من تقسيم app.css؛ ترتيب التحميل في index.html يحفظ cascade */
+/* مديرو النظام والصلاحيات — ترتيب التحميل في index.html يحفظ cascade (identity بعد responsive مقصود) */
 
 /* مديرو النظام والصلاحيات */
 .perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem}
