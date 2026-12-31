@@ -2,16 +2,16 @@
 // يُتخطى، والناقص يُكمل، وفشل فردي لا يوقف الباقي بل يُبلَّغ عنه.
 // معرّف السجل ثابت (pay_<period>_<employee_id>) فإعادة المحاولة بعد
 // انقطاع رد الخادم تُحدّث نفس السجل بدل إنشاء مكرر.
-import { state } from "../core/state.js?v=39";
-import { assertCanEdit } from "../core/permissions.js?v=39";
-import { getSetting } from "../domain/settings.js?v=39";
-import { ensureCollections, refreshCollections } from "../core/data-store.js?v=39";
-import { saveRow } from "../core/repository.js?v=39";
-import { PERIOD_RE, sameId } from "../core/validation.js?v=39";
-import { today } from "../ui/dom.js?v=39";
-import { toast, withBusy } from "../ui/toast.js?v=39";
-import { promptModal } from "../ui/modal.js?v=39";
-import { render } from "../app/router.js?v=39";
+import { state } from "../core/state.js?v=40";
+import { assertCanEdit } from "../core/permissions.js?v=40";
+import { getSetting } from "../domain/settings.js?v=40";
+import { ensureCollections, refreshCollections } from "../core/data-store.js?v=40";
+import { saveRow } from "../core/repository.js?v=40";
+import { PERIOD_RE, sameId } from "../core/validation.js?v=40";
+import { today } from "../ui/dom.js?v=40";
+import { toast, withBusy } from "../ui/toast.js?v=40";
+import { promptModal } from "../ui/modal.js?v=40";
+import { render } from "../app/router.js?v=40";
 
 export const payrollRowId = (period, employeeId) => "pay_" + period + "_" + employeeId;
 
