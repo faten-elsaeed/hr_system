@@ -1,0 +1,3 @@
+/* حول النظام */
+.about-system{line-height:1.9}
+@media print{.about-system{display:none!important}}

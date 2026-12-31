@@ -1,21 +1,21 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=19";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=19";
-import { state } from "../core/state.js?v=19";
-import { canModule } from "../core/permissions.js?v=19";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=19";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=19";
-import { renderNav } from "../ui/nav.js?v=19";
-import { renderList } from "../ui/list-engine.js?v=19";
-import { renderDashboard } from "../features/dashboard.js?v=19";
-import { renderReports } from "../features/reports.js?v=19";
-import { renderUsers } from "../features/users-admin.js?v=19";
-import { renderWhatsApp } from "../features/whatsapp.js?v=19";
-import { renderMyAccount } from "../features/my-account.js?v=19";
-import { renderMailbox } from "../features/mailbox.js?v=19";
-import { renderAbout } from "../features/about.js?v=19";
-import { icon } from "../ui/icons.js?v=19";
+import { MODULES } from "../domain/modules-registry.js?v=20";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=20";
+import { state } from "../core/state.js?v=20";
+import { canModule } from "../core/permissions.js?v=20";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=20";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=20";
+import { renderNav } from "../ui/nav.js?v=20";
+import { renderList } from "../ui/list-engine.js?v=20";
+import { renderDashboard } from "../features/dashboard.js?v=20";
+import { renderReports } from "../features/reports.js?v=20";
+import { renderUsers } from "../features/users-admin.js?v=20";
+import { renderWhatsApp } from "../features/whatsapp.js?v=20";
+import { renderMyAccount } from "../features/my-account.js?v=20";
+import { renderMailbox } from "../features/mailbox.js?v=20";
+import { renderAbout } from "../features/about.js?v=20";
+import { icon } from "../ui/icons.js?v=20";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 const SCREEN_DEPS = {
@@ -54,7 +54,7 @@ const SCREENS = {
 const PAGE_SUBS = {
   dashboard: "نظرة سريعة على العاملين والتنبيهات والرواتب",
   reports: "تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي",
-  about: "فاتن للحلول البرمجية · إدارة وتصميم وبرمجة: المهندسة فاتن السعيد البيلي",
+  about: "نبذة عن نظام شؤون العاملين",
   users: "إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم",
   whatsapp: "قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي",
   my_account: "كل بياناتك وعقودك ورواتبك وعهدك وطلباتك في مكان واحد",

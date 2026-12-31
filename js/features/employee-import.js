@@ -1,15 +1,15 @@
 // استيراد العاملين من Excel/CSV ومطابقة الأعمدة، واستيراد بقية الأقسام CSV/JSON.
-import { MODULES } from "../domain/modules-registry.js?v=19";
-import { state } from "../core/state.js?v=19";
-import { canEdit } from "../core/permissions.js?v=19";
-import { apiMode } from "../core/config.js?v=19";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=19";
-import { EMP_DUP_FIELDS, normalizeEmployeeKey, findDuplicateEmployee } from "../core/validation.js?v=19";
-import { $, esc, uid } from "../ui/dom.js?v=19";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=19";
-import { closeModal } from "../ui/modal.js?v=19";
-import { parseCSV, downloadBackup } from "./export-backup.js?v=19";
-import { render } from "../app/router.js?v=19";
+import { MODULES } from "../domain/modules-registry.js?v=20";
+import { state } from "../core/state.js?v=20";
+import { canEdit } from "../core/permissions.js?v=20";
+import { apiMode } from "../core/config.js?v=20";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=20";
+import { EMP_DUP_FIELDS, normalizeEmployeeKey, findDuplicateEmployee } from "../core/validation.js?v=20";
+import { $, esc, uid } from "../ui/dom.js?v=20";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=20";
+import { closeModal } from "../ui/modal.js?v=20";
+import { parseCSV, downloadBackup } from "./export-backup.js?v=20";
+import { render } from "../app/router.js?v=20";
 
 export function normHeader(v){return String(v??"").trim().toLowerCase().replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\s_\-\/()]+/g,"")}
 const EMP_SYNONYMS={employee_no:["الرقم الوظيفي","رقم الموظف","كود الموظف","employee_no","employeeno","id"],name_ar:["الاسم بالعربية","الاسم","اسم الموظف","الاسم الكامل","name_ar","name"],name_en:["الاسم بالإنجليزية","name_en","englishname"],nationality:["الجنسية","nationality"],is_saudi:["سعودي؟","سعودي","is_saudi"],gender:["الجنس","gender"],birth_date:["تاريخ الميلاد","birth_date","dateofbirth"],national_id:["الهوية / الإقامة","رقم الهوية","رقم الإقامة","الهوية","الإقامة","national_id","iqama"],passport_no:["رقم الجواز","الجواز","passport_no","passport"],mobile:["الجوال","رقم الجوال","الهاتف","mobile","phone"],email:["البريد","البريد الإلكتروني","email"],branch:["الفرع","branch","المدرسة"],department:["الإدارة / القسم","القسم","الإدارة","department"],job:["المسمى الوظيفي","الوظيفة","المهنة","job","position"],manager:["المدير المباشر","المدير","manager"],hire_date:["تاريخ التعيين","تاريخ المباشرة","hire_date"],employment_status:["حالة العمل","الحالة","employment_status"],basic_salary:["الراتب الأساسي","الأساسي","basic_salary","salary"],housing:["بدل السكن","السكن","housing"],transport:["بدل النقل","النقل","transport"],other_allowances:["بدلات أخرى","البدلات","other_allowances"],iban_last4:["آخر 4 من الآيبان","الآيبان","iban_last4","iban"],notes:["ملاحظات","notes"]};

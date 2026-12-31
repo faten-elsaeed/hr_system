@@ -1,18 +1,18 @@
 // التقارير والحاسبات.
-import { state } from "../core/state.js?v=19";
-import { canModule, canEdit } from "../core/permissions.js?v=19";
-import { getSetting } from "../domain/settings.js?v=19";
-import { saveRow } from "../core/repository.js?v=19";
-import { ensureCollections } from "../core/data-store.js?v=19";
-import { sameId } from "../core/validation.js?v=19";
-import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=19";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=19";
-import { goTo } from "../app/router.js?v=19";
-import { icon } from "../ui/icons.js?v=19";
+import { state } from "../core/state.js?v=20";
+import { canModule, canEdit } from "../core/permissions.js?v=20";
+import { getSetting } from "../domain/settings.js?v=20";
+import { saveRow } from "../core/repository.js?v=20";
+import { ensureCollections } from "../core/data-store.js?v=20";
+import { sameId } from "../core/validation.js?v=20";
+import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=20";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=20";
+import { goTo } from "../app/router.js?v=20";
+import { icon } from "../ui/icons.js?v=20";
 
 export function renderReports(){
  const emps=state.data.employees||[];
- $("#content").innerHTML=`<div class="report-credit"><span>فاتن للحلول البرمجية · تصميم وبرمجة التقارير: <b>المهندسة فاتن السعيد البيلي</b></span><small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></div><div class="grid two">
+ $("#content").innerHTML=`<div class="grid two">
  <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
  ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ${icon("back",15)}</span></button>`).join("")}
  </div><p class="muted">التصدير متاح لمن له صلاحية تعديل القسم فقط، وراجع البيانات الحساسة قبل مشاركتها.</p></div>

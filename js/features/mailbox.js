@@ -1,13 +1,13 @@
 // البريد الداخلي بين الإدارة والموظفين.
-import { state } from "../core/state.js?v=19";
-import { canWriteMailbox } from "../core/permissions.js?v=19";
-import { saveRow } from "../core/repository.js?v=19";
-import { httpsUrl, sameId } from "../core/validation.js?v=19";
-import { $, $$, esc, uid } from "../ui/dom.js?v=19";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=19";
-import { render } from "../app/router.js?v=19";
-import { myEmployee } from "./my-account.js?v=19";
-import { icon } from "../ui/icons.js?v=19";
+import { state } from "../core/state.js?v=20";
+import { canWriteMailbox } from "../core/permissions.js?v=20";
+import { saveRow } from "../core/repository.js?v=20";
+import { httpsUrl, sameId } from "../core/validation.js?v=20";
+import { $, $$, esc, uid } from "../ui/dom.js?v=20";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=20";
+import { render } from "../app/router.js?v=20";
+import { myEmployee } from "./my-account.js?v=20";
+import { icon } from "../ui/icons.js?v=20";
 
 export function mailboxVisible(m){const u=state.user,e=myEmployee();if(u.role!=="employee")return true;if(!e)return false;return sameId(m.sender_employee_id,e.id)||sameId(m.employee_id,e.id)||m.recipient_type==="all"||(m.recipient_type==="department"&&m.department===e.department)}
 export function renderMailbox(){

@@ -1,27 +1,27 @@
 // نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
 // البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
-import { apiMode, demoMode } from "./core/config.js?v=19";
-import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=19";
-import { api, configureApi } from "./core/api-client.js?v=19";
-import { dataStore, ensureCollections } from "./core/data-store.js?v=19";
-import { setDemoAdapter } from "./core/repository.js?v=19";
-import { canModule } from "./core/permissions.js?v=19";
-import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=19";
-import { errorMessage } from "./core/errors.js?v=19";
-import { $ } from "./ui/dom.js?v=19";
-import { MODULES } from "./domain/modules-registry.js?v=19";
-import { toast, withBusy, guardHandler } from "./ui/toast.js?v=19";
-import { closeModal } from "./ui/modal.js?v=19";
-import { renderNav } from "./ui/nav.js?v=19";
-import { render, goTo, depsFor } from "./app/router.js?v=19";
-import { importFile } from "./features/employee-import.js?v=19";
-import { hydrateIcons } from "./ui/icons.js?v=19";
+import { apiMode, demoMode } from "./core/config.js?v=20";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=20";
+import { api, configureApi } from "./core/api-client.js?v=20";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=20";
+import { setDemoAdapter } from "./core/repository.js?v=20";
+import { canModule } from "./core/permissions.js?v=20";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=20";
+import { errorMessage } from "./core/errors.js?v=20";
+import { $ } from "./ui/dom.js?v=20";
+import { MODULES } from "./domain/modules-registry.js?v=20";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=20";
+import { closeModal } from "./ui/modal.js?v=20";
+import { renderNav } from "./ui/nav.js?v=20";
+import { render, goTo, depsFor } from "./app/router.js?v=20";
+import { importFile } from "./features/employee-import.js?v=20";
+import { hydrateIcons } from "./ui/icons.js?v=20";
 
 hydrateIcons();
 let demoModule = null;
 async function ensureDemo() {
   if (!demoModule) {
-    demoModule = await import("./domain/demo-data.js?v=19"); // كسول: تجريبي فقط
+    demoModule = await import("./domain/demo-data.js?v=20"); // كسول: تجريبي فقط
     setDemoAdapter(demoModule);
   }
   return demoModule;

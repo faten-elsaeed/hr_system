@@ -1,17 +1,17 @@
 // حسابات دخول الموظفين: التوليد وإعادة الرقم السري والبطاقات وإرسال البيانات.
-import { state } from "../core/state.js?v=19";
-import { userPerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=19";
-import { getSettingRaw } from "../domain/settings.js?v=19";
-import { api } from "../core/api-client.js?v=19";
-import { apiMode } from "../core/config.js?v=19";
-import { dataStore, refreshCollections } from "../core/data-store.js?v=19";
-import { saveRow, saveDemo } from "../core/repository.js?v=19";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=19";
-import { esc, uid } from "../ui/dom.js?v=19";
-import { toast, withBusy } from "../ui/toast.js?v=19";
-import { confirmModal } from "../ui/modal.js?v=19";
-import { waSenderNumber } from "./whatsapp.js?v=19";
-import { render } from "../app/router.js?v=19";
+import { state } from "../core/state.js?v=20";
+import { userPerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=20";
+import { getSettingRaw } from "../domain/settings.js?v=20";
+import { api } from "../core/api-client.js?v=20";
+import { apiMode } from "../core/config.js?v=20";
+import { dataStore, refreshCollections } from "../core/data-store.js?v=20";
+import { saveRow, saveDemo } from "../core/repository.js?v=20";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=20";
+import { esc, uid } from "../ui/dom.js?v=20";
+import { toast, withBusy } from "../ui/toast.js?v=20";
+import { confirmModal } from "../ui/modal.js?v=20";
+import { waSenderNumber } from "./whatsapp.js?v=20";
+import { render } from "../app/router.js?v=20";
 
 export function permSummary(u){if(u.role==="admin")return "كل الأقسام: عرض وتعديل";const p=userPerms(u),e=Object.values(p).filter(v=>v==="edit").length,v=Object.values(p).filter(v=>v==="view").length;return e+" تعديل • "+v+" عرض فقط"}
 

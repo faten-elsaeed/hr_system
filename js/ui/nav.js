@@ -1,14 +1,14 @@
 // قائمة التنقل الجانبية وعدّاداتها: من المجموعات المحمّلة أو عدّادات الخادم،
 // وشارة التنبيهات من الحزمة المحمّلة أو alert_count القادم من الخادم.
-import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=19";
-import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=19";
-import { state } from "../core/state.js?v=19";
-import { canModule } from "../core/permissions.js?v=19";
-import { dataStore } from "../core/data-store.js?v=19";
-import { apiMode, companyName } from "../core/config.js?v=19";
-import { $, $$, esc } from "./dom.js?v=19";
-import { goTo } from "../app/router.js?v=19";
-import { icon } from "./icons.js?v=19";
+import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=20";
+import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=20";
+import { state } from "../core/state.js?v=20";
+import { canModule } from "../core/permissions.js?v=20";
+import { dataStore } from "../core/data-store.js?v=20";
+import { apiMode, companyName } from "../core/config.js?v=20";
+import { $, $$, esc } from "./dom.js?v=20";
+import { goTo } from "../app/router.js?v=20";
+import { icon } from "./icons.js?v=20";
 
 function navCount(key) {
   if (key === "alerts") {
