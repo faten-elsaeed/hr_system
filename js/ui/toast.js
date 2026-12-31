@@ -1,6 +1,6 @@
 // تنبيهات عابرة ومنع الإرسال المزدوج ومعالجة أخطاء موحدة للمعالجات.
-import { $ } from "./dom.js?v=20";
-import { errorMessage } from "../core/errors.js?v=20";
+import { $ } from "./dom.js?v=21";
+import { errorMessage } from "../core/errors.js?v=21";
 
 let toastTimer = null;
 export function toast(msg) {

@@ -1,0 +1,53 @@
+// نموذج القائمة الجانبية النقي: ترتيب المجموعات وبحثها وأيقوناتها.
+// بلا DOM ولا حالة، حتى يُختبر وحده في tests/nav.test.mjs.
+
+// أيقونة كل مجموعة في القائمة (أسماء من سجل js/ui/icons.js)
+export const GROUP_ICONS = {
+  "الرئيسية": "dashboard",
+  "إدارة النظام": "permissions",
+  "الخدمات الذاتية": "account",
+  "العاملون": "employees",
+  "الوثائق الحكومية": "government",
+  "التأمينات": "insurance",
+  "الوقت والإجازات": "attendance",
+  "الرواتب": "payroll",
+  "الأداء": "evaluations",
+  "الامتثال": "discipline",
+  "الإدارة": "reports",
+  "الخدمات": "whatsapp",
+};
+export const groupIcon = group => GROUP_ICONS[group] || "documents";
+
+// توحيد عربي بسيط للبحث: همزات وتاء مربوطة وألف مقصورة وتشكيل
+export function normalizeSearch(text) {
+  return String(text || "")
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[إأآا]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .trim()
+    .toLowerCase();
+}
+
+// groups: [[اسم المجموعة, [[key, module], ...]], ...] بعد فلترة الصلاحيات.
+// البحث يطابق عنوان القسم أو اسم مجموعته؛ بلا بحث ترجع كما هي.
+export function filterNavGroups(groups, query) {
+  const q = normalizeSearch(query);
+  if (!q) return groups;
+  return groups
+    .map(([group, items]) => [
+      group,
+      normalizeSearch(group).includes(q)
+        ? items
+        : items.filter(([, m]) => normalizeSearch(m.title).includes(q)),
+    ])
+    .filter(([, items]) => items.length);
+}
+
+const GROUP_ORDER = ["الرئيسية", "إدارة النظام"];
+export function sortNavGroups(groups) {
+  return [...groups].sort((a, b) => {
+    const ia = GROUP_ORDER.indexOf(a[0]), ib = GROUP_ORDER.indexOf(b[0]);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+}
