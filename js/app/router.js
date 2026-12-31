@@ -1,30 +1,33 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=27";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=27";
-import { state } from "../core/state.js?v=27";
-import { canModule } from "../core/permissions.js?v=27";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=27";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=27";
-import { renderNav } from "../ui/nav.js?v=27";
-import { renderList } from "../ui/list-engine.js?v=27";
-import { renderDashboard } from "../features/dashboard.js?v=27";
-import { renderReports } from "../features/reports.js?v=27";
-import { renderUsers } from "../features/users-admin.js?v=27";
-import { renderWhatsApp } from "../features/whatsapp.js?v=27";
-import { renderMyAccount } from "../features/my-account.js?v=27";
-import { renderMailbox } from "../features/mailbox.js?v=27";
-import { renderAbout } from "../features/about.js?v=27";
-import { icon } from "../ui/icons.js?v=27";
+import { MODULES } from "../domain/modules-registry.js?v=28";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=28";
+import { state } from "../core/state.js?v=28";
+import { canModule } from "../core/permissions.js?v=28";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=28";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=28";
+import { renderNav } from "../ui/nav.js?v=28";
+import { renderList } from "../ui/list-engine.js?v=28";
+import { renderDashboard } from "../features/dashboard.js?v=28";
+import { renderReports } from "../features/reports.js?v=28";
+import { renderUsers } from "../features/users-admin.js?v=28";
+import { renderWhatsApp } from "../features/whatsapp.js?v=28";
+import { renderMyAccount } from "../features/my-account.js?v=28";
+import { renderMailbox } from "../features/mailbox.js?v=28";
+import { renderAbout } from "../features/about.js?v=28";
+import { icon } from "../ui/icons.js?v=28";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
+// الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.
+// الاستثناءات: settings الصغيرة، وحزمة التنبيهات المحسوبة، ومدخلات توليد
+// رسائل واتساب الجاهزة (إجازات/رواتب/حضور) عند فتح قسمها فقط.
 const SCREEN_DEPS = {
-  dashboard: ["employees", "payroll", "iqamas", "leaves", "users", ...ALERT_BUNDLE],
-  reports: ["employees", "settings"],
-  users: ["users", "audit", "settings", "employees"],
-  whatsapp: ["settings", "employees", "leaves", "payroll", "attendance", "whatsapp", ...ALERT_BUNDLE],
-  my_account: ["employees", "settings", "contracts", "iqamas", "medical", "attendance", "leaves", "payroll", "documents", "custody", "employee_requests", "mailbox", "employee_movements", "discipline"],
-  mailbox: ["mailbox", "employees"],
+  dashboard: [],
+  reports: ["settings"],
+  users: ["settings"],
+  whatsapp: ["settings", "leaves", "payroll", "attendance", ...ALERT_BUNDLE],
+  my_account: ["settings"],
+  mailbox: [],
   about: []
 };
 
@@ -33,8 +36,7 @@ export function depsFor(key) {
   if (key === "alerts") deps = [...ALERT_BUNDLE];
   else if (SCREEN_DEPS[key]) deps = [...SCREEN_DEPS[key]];
   else {
-    const fields = MODULES[key]?.fields || [];
-    deps = [key, ...(fields.some(f => f.type === "employee") ? ["employees"] : [])];
+    deps = []; // قسم قائمة عام: renderList يطلب صفحة واحدة من الخادم
   }
   // لا نطلب مجموعة لا يراها المستخدم أصلًا (الخادم يفلتر أيضًا).
   // settings/employees استثناء: الخادم قد يمنحهما خارج صلاحيات الأقسام الظاهرة.
@@ -109,7 +111,7 @@ async function renderInner() {
   }
 
   const screen = SCREENS[key];
-  if (screen) screen();
-  else renderList(key);
+  if (screen) await screen();
+  else await renderList(key);
   renderNav();
 }

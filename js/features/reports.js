@@ -1,17 +1,18 @@
 // التقارير والحاسبات.
-import { state } from "../core/state.js?v=27";
-import { canModule, canEdit } from "../core/permissions.js?v=27";
-import { getSetting } from "../domain/settings.js?v=27";
-import { saveRow } from "../core/repository.js?v=27";
-import { ensureCollections } from "../core/data-store.js?v=27";
-import { sameId } from "../core/validation.js?v=27";
-import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=27";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=27";
-import { goTo } from "../app/router.js?v=27";
-import { icon } from "../ui/icons.js?v=27";
+import { state } from "../core/state.js?v=28";
+import { canModule, canEdit } from "../core/permissions.js?v=28";
+import { getSetting } from "../domain/settings.js?v=28";
+import { saveRow } from "../core/repository.js?v=28";
+import { ensureCollections, dataStore } from "../core/data-store.js?v=28";
+import { sameId } from "../core/validation.js?v=28";
+import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=28";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=28";
+import { goTo } from "../app/router.js?v=28";
+import { icon } from "../ui/icons.js?v=28";
 
-export function renderReports(){
- const emps=state.data.employees||[];
+export async function renderReports(){
+ const emps=await dataStore.fetchLookup("employees",["name_ar","hire_date","basic_salary","housing","transport","other_allowances"]).catch(()=>state.data.employees||[]);
+ state.data.employees=emps;
  $("#content").innerHTML=`<div class="grid two">
  <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
  ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ${icon("back",15)}</span></button>`).join("")}

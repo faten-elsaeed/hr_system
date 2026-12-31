@@ -4,16 +4,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { state } from "../js/core/state.js?v=27";
-import { userPerms, canModule, canEdit, canWriteMailbox } from "../js/core/permissions.js?v=27";
-import { createDataStore } from "../js/core/data-store.js?v=27";
-import { createApiClient } from "../js/core/api-client.js?v=27";
-import { validateRow } from "../js/core/validation.js?v=27";
-import { MODULES } from "../js/domain/modules-registry.js?v=27";
-import { planPayrollGeneration, payrollRowId } from "../js/features/payroll.js?v=27";
-import { csvEscape } from "../js/features/export-backup.js?v=27";
-import { mailboxVisible } from "../js/features/mailbox.js?v=27";
-import { fieldInput } from "../js/ui/modal.js?v=27";
+import { state } from "../js/core/state.js?v=28";
+import { userPerms, canModule, canEdit, canWriteMailbox } from "../js/core/permissions.js?v=28";
+import { createDataStore } from "../js/core/data-store.js?v=28";
+import { createApiClient } from "../js/core/api-client.js?v=28";
+import { validateRow } from "../js/core/validation.js?v=28";
+import { MODULES } from "../js/domain/modules-registry.js?v=28";
+import { planPayrollGeneration, payrollRowId } from "../js/features/payroll.js?v=28";
+import { csvEscape } from "../js/features/export-backup.js?v=28";
+import { mailboxVisible } from "../js/features/mailbox.js?v=28";
+import { fieldInput } from "../js/ui/modal.js?v=28";
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -206,7 +206,7 @@ test("رد انتهاء جلسة قديم لا يقتل جلسة أحدث", asyn
   assert.equal(expired, 0);
 });
 
-test("إصدار كاش موحد ?v=27 على كل الاستيرادات الداخلية والديناميكية والأصول", () => {
+test("إصدار كاش موحد ?v=28 على كل الاستيرادات الداخلية والديناميكية والأصول", () => {
   const root = new URL("..", import.meta.url).pathname;
   const jsFiles = [];
   const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
@@ -218,19 +218,19 @@ test("إصدار كاش موحد ?v=27 على كل الاستيرادات الد
   for (const file of jsFiles) {
     const src = fs.readFileSync(file, "utf8");
     for (const m of src.matchAll(/(?:from\s+|import\()\s*"([^"]+)"/g)) {
-      assert.ok(m[1].endsWith(".js?v=27"), file + " -> " + m[1]);
+      assert.ok(m[1].endsWith(".js?v=28"), file + " -> " + m[1]);
     }
   }
   const html = fs.readFileSync(root + "index.html", "utf8");
   for (const m of html.matchAll(/(?:href|src)="((?:css|js|assets)\/[^"]+)"/g)) {
-    assert.ok(m[1].includes("?v=27"), "index.html -> " + m[1]);
+    assert.ok(m[1].includes("?v=28"), "index.html -> " + m[1]);
   }
   const logoCss = fs.readFileSync(root + "css/logo.css", "utf8");
-  assert.match(logoCss, /school-logo\.svg\?v=27/);
+  assert.match(logoCss, /school-logo\.svg\?v=28/);
 });
 
 test("بذرة تجريبية فيها واتساب ورقم إرسال وأرقام تواصل", async () => {
-  const demo = await import("../js/domain/demo-data.js?v=27");
+  const demo = await import("../js/domain/demo-data.js?v=28");
   const data = demo.seedData();
   assert.ok(Array.isArray(data.whatsapp) && data.whatsapp.length > 0);
   assert.ok(data.whatsapp[0].message);
@@ -252,7 +252,7 @@ test("بطاقة خطأ رسم مع إعادة محاولة بدل موت الش
     },
     querySelectorAll: () => []
   };
-  const { renderErrorCard } = await import("../js/ui/dom.js?v=27");
+  const { renderErrorCard } = await import("../js/ui/dom.js?v=28");
   let retried = 0;
   renderErrorCard(new Error("انكسر الرسم"), () => { retried++; });
   assert.match(registry.get("#content").innerHTML, /انكسر الرسم/);

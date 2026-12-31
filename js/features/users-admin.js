@@ -1,23 +1,23 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=27";
-import { getSettingRaw } from "../domain/settings.js?v=27";
-import { state } from "../core/state.js?v=27";
-import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=27";
-import { api } from "../core/api-client.js?v=27";
-import { apiMode } from "../core/config.js?v=27";
-import { dataStore } from "../core/data-store.js?v=27";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=27";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=27";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=27";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=27";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=27";
-import { valueHtml, filteredRows } from "../ui/list-engine.js?v=27";
-import { exportCSV, downloadAdminBackup } from "./export-backup.js?v=27";
-import { openDuplicateEmployees } from "./employees.js?v=27";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=27";
-import { render } from "../app/router.js?v=27";
-import { icon } from "../ui/icons.js?v=27";
-import { paginate, pagerHtml, bindPagers, resetPage } from "../ui/pagination.js?v=27";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=28";
+import { getSettingRaw } from "../domain/settings.js?v=28";
+import { state } from "../core/state.js?v=28";
+import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=28";
+import { api } from "../core/api-client.js?v=28";
+import { apiMode } from "../core/config.js?v=28";
+import { dataStore } from "../core/data-store.js?v=28";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=28";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=28";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=28";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=28";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=28";
+import { valueHtml } from "../ui/list-engine.js?v=28";
+import { exportCSV, downloadAdminBackup } from "./export-backup.js?v=28";
+import { openDuplicateEmployees } from "./employees.js?v=28";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=28";
+import { render } from "../app/router.js?v=28";
+import { icon } from "../ui/icons.js?v=28";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=28";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
@@ -27,24 +27,35 @@ function fingerprintCardHtml(){return `<div class="card" style="margin-bottom:1r
 function companySettingsCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("building",20)} إعدادات الشركة</h3><div class="form-grid"><label>رقم واتساب الإرسال (للإرسال مستقبلًا)<input id="waSenderNumber" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(getSettingRaw("whatsapp_sender_number"))}"></label><div><button class="btn primary" id="saveWaSender" style="margin-top:1.35rem">حفظ الرقم</button></div></div><p class="muted">يُحفظ الرقم فقط الآن بصيغة سعودية صحيحة، ولا يوجد أي إرسال واتساب حاليًا. يُستخدم مستقبلًا عند تفعيل WhatsApp Business API.</p></div>`}
 function usersToolbarHtml(){return `<div class="toolbar"><input class="search" id="searchInput" placeholder="بحث باسم المستخدم أو الاسم أو الدور…" value="${esc(state.search)}"><div class="spacer"></div><button class="btn" id="exportBtn">تصدير CSV</button><button class="btn primary" id="addUserBtn">${icon("add",16)} إضافة مستخدم</button></div>
  `}
-function usersKpiHtml(){return `<div class="grid kpi">${[["permissions","كل المستخدمين",(state.data.users||[]).length],["crown","مديرو نظام نشطون",(state.data.users||[]).filter(u=>u.role==="admin"&&u.status==="نشط").length],["check","نشطون",(state.data.users||[]).filter(u=>u.status==="نشط").length],["ban","موقوفون",(state.data.users||[]).filter(u=>u.status!=="نشط").length]].map(x=>`<div class="card kpi-card"><div class="icon">${icon(x[0],26)}</div><b>${x[2]}</b><span>${x[1]}</span></div>`).join("")}</div>
+function usersKpiHtml(kpi={}){return `<div class="grid kpi">${[["permissions","كل المستخدمين",kpi.total??"—"],["crown","مديرو نظام نشطون",kpi.adminActive??"—"],["check","نشطون",kpi.active??"—"],["ban","موقوفون",kpi.suspended??"—"]].map(x=>`<div class="card kpi-card"><div class="icon">${icon(x[0],26)}</div><b>${x[2]}</b><span>${x[1]}</span></div>`).join("")}</div>
  `}
-function usersTableHtml(allRows){const page=paginate("users-list",allRows),rows=page.rows;return `<div class="card" style="margin-top:1rem"><div class="toolbar"><b>${allRows.length} مستخدم</b><span class="muted">الأدوار: مدير نظام، شؤون عاملين، رواتب، مدير قسم، مشاهد — والصلاحيات التفصيلية لكل قسم عرض/تعديل/منع، مع نطاق فرع وقسم.</span></div>
+function usersTableHtml(res){const rows=res.rows;return `<div class="card" style="margin-top:1rem"><div class="toolbar"><b>${res.total} مستخدم</b><span class="muted">الأدوار: مدير نظام، شؤون عاملين، رواتب، مدير قسم، مشاهد — والصلاحيات التفصيلية لكل قسم عرض/تعديل/منع، مع نطاق فرع وقسم.</span></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>النطاق</th><th>الصلاحيات</th><th>آخر دخول</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
  ${rows.map(u=>`<tr><td><b dir="ltr">${esc(u.username)}</b>${sameId(u.id,state.user.id)?' <span class="badge gold">أنت</span>':""}</td><td>${esc(u.display_name||"—")}</td><td><span class="badge ${u.role==="admin"?"gold":"blue"}">${esc(ROLE_LABELS[u.role]||u.role)}</span></td><td>${esc(u.branch_scope||"الكل")} / ${esc(u.department_scope||"الكل")}</td><td>${esc(permSummary(u))}</td><td>${esc(u.last_login_at||"لم يدخل بعد")}</td><td>${valueHtml("users",{key:"status"},u)}</td>
  <td><div class="actions"><button class="btn small" data-user-edit="${esc(u.id)}">تعديل والصلاحيات</button><button class="btn small" data-user-reset="${esc(u.id)}">إعادة كلمة المرور</button><button class="btn small" data-user-toggle="${esc(u.id)}">${u.status==="نشط"?"إيقاف":"تفعيل"}</button>${u.role==="employee"?`<button class="btn small" data-emp-pin="${esc(u.id)}">${icon("pin",14)} رقم سري جديد</button><button class="btn small" data-emp-wa="${esc(u.id)}">${icon("whatsapp",14)} واتساب البيانات</button><button class="btn small" data-emp-card="${esc(u.id)}">${icon("iqama",14)} بطاقة</button>`:""}<button class="btn small danger" data-user-delete="${esc(u.id)}">حذف</button></div></td></tr>`).join("")}
  </tbody></table></div>`:`<div class="empty">لا يوجد مستخدمون مطابقون.</div>`}
- ${pagerHtml("users-list",allRows.length)}
+ ${pagerHtml("users-list",res.total)}
  <p class="muted">كلمات المرور 6 حروف على الأقل وتُحفظ مجزأة في الخادم فقط. إيقاف أو حذف أو تغيير دور/صلاحيات أي مستخدم ينهي جلساته. لا يمكن إيقاف أو حذف نفسك أو آخر مدير نظام نشط.</p></div>
  `}
-function auditCardHtml(allAudits){const page=paginate("audit-card",allAudits),audits=page.rows;return `<div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>${pagerHtml("audit-card",allAudits.length)}`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`}
+function auditCardHtml(res){const audits=res.rows;return `<div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>${pagerHtml("audit-card",res.total)}`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`}
 
-export function renderUsers(){
+let usersSearchTimer=null;
+export async function renderUsers(){
  if(state.user.role!=="admin"){$("#content").innerHTML=`<div class="card empty">قسم مديري النظام والصلاحيات للمدير فقط.</div>`;return}
- const rows=filteredRows("users"),audits=[...(state.data.audit||[])];
- $("#content").innerHTML=dupCardHtml()+backupCardHtml()+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml()+usersTableHtml(rows)+auditCardHtml(audits);
- const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;resetPage("users-list");const pos=e.target.selectionStart;renderUsers();const n=$("#searchInput");n.focus();n.setSelectionRange(pos,pos)};
- $("#exportBtn").onclick=guardHandler(()=>exportCSV("users",rows.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)}))));
+ const [usersRes,auditRes,emps,activeRes,adminRes]=await Promise.all([
+   dataStore.fetchPage("users",{page:currentPage("users-list",Number.MAX_SAFE_INTEGER),page_size:pageSize(),search:state.search.trim()}),
+   dataStore.fetchPage("audit",{page:currentPage("audit-card",Number.MAX_SAFE_INTEGER),page_size:pageSize()}),
+   dataStore.fetchLookup("employees",["name_ar","employee_no","branch","department","mobile"]),
+   dataStore.fetchPage("users",{page:1,page_size:1,filters:{status:"نشط"}}),
+   dataStore.fetchPage("users",{page:1,page_size:1,filters:{role:"admin",status:"نشط"}})
+ ]);
+ if(usersRes.stale||auditRes.stale)return;
+ state.data.employees=emps;
+ const totalAll=dataStore.countFor("users")??usersRes.total;
+ const kpi={total:totalAll,adminActive:adminRes.total,active:activeRes.total,suspended:Math.max(0,totalAll-activeRes.total)};
+ $("#content").innerHTML=dupCardHtml()+backupCardHtml()+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
+ const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;resetPage("users-list");const pos=e.target.selectionStart;clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(async()=>{await renderUsers();const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}},300)};
+ $("#exportBtn").onclick=guardHandler(async()=>{const all=await dataStore.fetchAllFiltered("users",{search:state.search.trim()});exportCSV("users",all.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})))});
  const dupB=$("#dupEmployeesBtn");if(dupB)dupB.onclick=guardHandler(()=>withBusy(dupB,openDuplicateEmployees));const dbJ=$("#dbBackupJsonBtn");if(dbJ)dbJ.onclick=guardHandler(()=>withBusy(dbJ,()=>downloadAdminBackup("json")));const dbX=$("#dbBackupExcelBtn");if(dbX)dbX.onclick=guardHandler(()=>withBusy(dbX,()=>downloadAdminBackup("excel")));
  $("#addUserBtn").onclick=()=>openUserForm(null);
  $("#saveWaSender").onclick=guardHandler(()=>withBusy($("#saveWaSender"),async()=>{const mobile=normalizeSaudiMobile($("#waSenderNumber").value);if(!mobile){toast("اكتب رقم جوال سعودي صحيح بصيغة 05xxxxxxxx");return}const value=mobile.intl;const old=(state.data.settings||[]).find(x=>x.key==="whatsapp_sender_number");await saveRow("settings",{id:old?.id||uid("set"),key:"whatsapp_sender_number",value,effective_from:today(),description:"رقم واتساب إرسال الشركة - للإرسال مستقبلًا عند تفعيل WhatsApp Business API"},false);toast("تم حفظ رقم واتساب الإرسال "+value);render()}));

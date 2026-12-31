@@ -97,9 +97,23 @@ globalThis.fetch = async (url, opts) => {
     case "collections": {
       if (serverMode === "legacy") return reply(null, false, "إجراء غير معروف");
       if (serverMode === "expire") return reply(null, false, "انتهت الجلسة، سجل الدخول من جديد");
-      const data = {};
-      for (const k of body.collections) data[k] = DATA[k] || [];
-      return reply({ data, counts: { employees: 2, dependents: 3 }, alert_count: 0 });
+      const data = {}, pagination = {};
+      for (const k of body.collections) {
+        const q = body.queries?.[k];
+        let rows = DATA[k] || [];
+        if (q) {
+          if (q.search) rows = rows.filter(r => JSON.stringify(r).includes(q.search));
+          for (const [fk, fv] of Object.entries(q.filters || {})) rows = rows.filter(r => String(r[fk] ?? "") === String(fv));
+          const total = rows.length;
+          if (!q.export_all) rows = rows.slice(((q.page || 1) - 1) * (q.page_size || 25), (q.page || 1) * (q.page_size || 25));
+          if (q.fields) rows = rows.map(r => Object.fromEntries(["id", ...q.fields].map(f => [f, r[f]])));
+          pagination[k] = { page: q.page || 1, page_size: q.page_size || 25, total, pages: Math.max(1, Math.ceil(total / (q.page_size || 25))), facets: { status: [] }, server_paged: true };
+        }
+        data[k] = rows;
+      }
+      const out = { data, pagination, counts: { employees: 2, dependents: 3 }, alert_count: 0 };
+      if (body.summary) out.summary = { employees_active: 2, saudi_active: 2, departments: [["الإدارة", 1], ["المالية", 1]], alerts_total: 0, alerts_nearest: [], iqamas_expiring_90: 0, leaves_pending: 0, payroll_net: 0, users_total: 1, admin_active: 1 };
+      return reply(out);
     }
     case "bootstrap": return reply({ data: DATA });
     case "save": return reply(body.row);
@@ -111,11 +125,11 @@ globalThis.fetch = async (url, opts) => {
 const tick = () => new Promise(r => setTimeout(r, 20));
 
 test("دخان كامل: تحميل عند الطلب وتوافق رجعي وجلسة", async () => {
-  await import("../js/main.js?v=27");
-  const { goTo } = await import("../js/app/router.js?v=27");
-  const { dataStore } = await import("../js/core/data-store.js?v=27");
-  const { saveRow, deleteRow } = await import("../js/core/repository.js?v=27");
-  const { state } = await import("../js/core/state.js?v=27");
+  await import("../js/main.js?v=28");
+  const { goTo } = await import("../js/app/router.js?v=28");
+  const { dataStore } = await import("../js/core/data-store.js?v=28");
+  const { saveRow, deleteRow } = await import("../js/core/repository.js?v=28");
+  const { state } = await import("../js/core/state.js?v=28");
 
   const login = async () => {
     el("#loginUser").value = "admin";
@@ -124,25 +138,22 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
     await tick();
   };
 
-  // 1) دخول بخادم جديد: login ثم collections لتبعيات اللوحة فقط، بلا bootstrap
+  // 1) دخول بخادم جديد: login ثم ملخص لوحة محسوب خادميًا، بلا أي مجموعة كاملة
   await login();
   assert.deepEqual(actions.map(a => a.action), ["login", "collections"]);
-  const dashCols = actions[1].collections;
-  for (const k of ["employees", "payroll", "iqamas", "leaves", "users", "alerts", "contracts", "custody"]) {
-    assert.ok(dashCols.includes(k), "dashboard deps: " + k);
-  }
-  for (const k of ["dependents", "audit", "mailbox", "gosi", "settings"]) {
-    assert.ok(!dashCols.includes(k), "لا يجلب زائدًا: " + k);
-  }
+  assert.deepEqual(actions[1].collections, []);
+  assert.equal(actions[1].summary, true);
   assert.match(el("#content").innerHTML, /إجمالي العاملين/);
   assert.equal(el("#loginPass").value, ""); // كلمة المرور مُسحت
   assert.equal(storageMap.get("hr_token"), "t1");
 
-  // 2) شاشة التقارير تطلب settings فقط (employees محمّلة)
+  // 2) التقارير: settings + قائمة موظفين خفيفة الحقول فقط
   actions.length = 0;
   await goTo("reports");
-  assert.deepEqual(actions.map(a => a.action), ["collections"]);
+  assert.deepEqual(actions.map(a => a.action), ["collections", "collections"]);
   assert.deepEqual(actions[0].collections, ["settings"]);
+  assert.deepEqual(actions[1].collections, ["employees"]);
+  assert.ok(actions[1].queries.employees.fields.includes("name_ar"));
   assert.match(el("#content").innerHTML, /حاسبة التأمينات/);
 
   // 3) زيارة ثانية للوحة: صفر طلبات
@@ -189,7 +200,7 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
   serverMode = "legacy";
   actions.length = 0;
   await login();
-  assert.deepEqual(actions.map(a => a.action), ["login", "collections", "bootstrap"]);
+  assert.deepEqual(actions.map(a => a.action), ["login", "collections", "collections", "bootstrap"]);
   assert.match(el("#content").innerHTML, /إجمالي العاملين/);
   actions.length = 0;
   await goTo("dependents");
@@ -198,8 +209,8 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
 });
 
 test("تجريبي: بذرة وحفظ وتدقيق محلي بلا شبكة", async () => {
-  const demo = await import("../js/domain/demo-data.js?v=27");
-  const { state } = await import("../js/core/state.js?v=27");
+  const demo = await import("../js/domain/demo-data.js?v=28");
+  const { state } = await import("../js/core/state.js?v=28");
   const data = demo.loadDemo();
   assert.ok(data.employees.length >= 12);
   assert.ok(data.users.some(u => u.username === "admin"));

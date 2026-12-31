@@ -1,12 +1,13 @@
 // نماذج الإدخال والنوافذ المنبثقة والتأكيد.
-import { MODULES } from "../domain/modules-registry.js?v=27";
-import { state } from "../core/state.js?v=27";
-import { canEdit } from "../core/permissions.js?v=27";
-import { saveRow } from "../core/repository.js?v=27";
-import { isRequiredField, sameId } from "../core/validation.js?v=27";
-import { $, esc, uid, today } from "./dom.js?v=27";
-import { toast, withBusy } from "./toast.js?v=27";
-import { errorMessage } from "../core/errors.js?v=27";
+import { MODULES } from "../domain/modules-registry.js?v=28";
+import { state } from "../core/state.js?v=28";
+import { canEdit } from "../core/permissions.js?v=28";
+import { saveRow } from "../core/repository.js?v=28";
+import { isRequiredField, sameId } from "../core/validation.js?v=28";
+import { $, esc, uid, today } from "./dom.js?v=28";
+import { toast, withBusy } from "./toast.js?v=28";
+import { errorMessage } from "../core/errors.js?v=28";
+import { dataStore } from "../core/data-store.js?v=28";
 
 // حقل إدخال واحد: required للحقول الجوهرية، maxlength لآخر 4 آيبان،
 // وقيمة select غير موجودة في الخيارات تُحفظ كخيار محدد بدل تغييرها صامتًا.
@@ -36,8 +37,12 @@ export function fieldInput(moduleKey, f, row) {
   return `<input name="${f.key}" type="${type}"${attrs}${required} value="${esc(v)}">`;
 }
 
-export function openForm(key, row, onDone) {
+export async function openForm(key, row, onDone) {
   if (!canEdit(key)) { toast("صلاحيتك في هذا القسم للعرض فقط"); return; }
+  // قائمة اختيار الموظف خفيفة الحقول وتُجلب عند فتح النموذج فقط.
+  if (MODULES[key]?.fields?.some(f => f.type === "employee")) {
+    try { state.data.employees = await dataStore.fetchLookup("employees", ["name_ar", "employee_no"]); } catch (e) { /* يبقى ما هو محمّل */ }
+  }
   const m = MODULES[key];
   $("#modalTitle").textContent = (row ? "تعديل " : "إضافة ") + m.title;
   $("#modalBody").innerHTML = `<form id="crudForm" novalidate><div class="form-grid">${m.fields.map(f => `<label>${esc(f.label)}${fieldInput(key, f, row)}</label>`).join("")}</div>

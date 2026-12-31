@@ -1,6 +1,6 @@
 // حالة التطبيق المشتركة وتخزين محلي آمن: أي رمي من localStorage (وضع خاص/امتلاء)
 // أو فساد JSON لا يكسر التطبيق، ولا يُخزَّن توكن فارغ/undefined أبدًا.
-import { sameId } from "./validation.js?v=27";
+import { sameId } from "./validation.js?v=28";
 
 function storage(kind) {
   try {
@@ -41,6 +41,7 @@ export const state = {
   search: "",
   statusFilter: "",
   pages: {},
+  sort: {},
   importModule: "",
   token: storageGet("hr_token") || storageGet("hr_token", "session") || ""
 };

@@ -1,19 +1,19 @@
 // العاملون: كشف/دمج المكرر والملف الكامل بتبويبات تُحمَّل عند النقر.
-import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=27";
-import { state } from "../core/state.js?v=27";
-import { canModule, assertAdmin } from "../core/permissions.js?v=27";
-import { api } from "../core/api-client.js?v=27";
-import { apiMode } from "../core/config.js?v=27";
-import { dataStore, ensureCollections, refreshCollections } from "../core/data-store.js?v=27";
-import { audit, saveDemo } from "../core/repository.js?v=27";
-import { EMP_DUP_FIELDS, normalizeEmployeeKey, sameId } from "../core/validation.js?v=27";
-import { $, $$, esc } from "../ui/dom.js?v=27";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=27";
-import { closeModal, confirmModal } from "../ui/modal.js?v=27";
-import { valueHtml } from "../ui/list-engine.js?v=27";
-import { render } from "../app/router.js?v=27";
-import { icon } from "../ui/icons.js?v=27";
-import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=27";
+import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=28";
+import { state } from "../core/state.js?v=28";
+import { canModule, assertAdmin } from "../core/permissions.js?v=28";
+import { api } from "../core/api-client.js?v=28";
+import { apiMode } from "../core/config.js?v=28";
+import { dataStore, refreshCollections } from "../core/data-store.js?v=28";
+import { audit, saveDemo } from "../core/repository.js?v=28";
+import { EMP_DUP_FIELDS, normalizeEmployeeKey, sameId } from "../core/validation.js?v=28";
+import { $, $$, esc } from "../ui/dom.js?v=28";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=28";
+import { closeModal, confirmModal } from "../ui/modal.js?v=28";
+import { valueHtml } from "../ui/list-engine.js?v=28";
+import { render } from "../app/router.js?v=28";
+import { icon } from "../ui/icons.js?v=28";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=28";
 
 function empCompleteness(e){return Object.keys(e).filter(k=>!["id","deleted_at"].includes(k)&&e[k]!==""&&e[k]!=null&&String(e[k]).trim()!=="").length}
 export function localDuplicateGroups(){const emps=state.data.employees||[],parent={};emps.forEach(e=>parent[e.id]=e.id);const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a};EMP_DUP_FIELDS.forEach(([f])=>{const seen={};emps.forEach(e=>{const k=normalizeEmployeeKey(f,e[f]);if(!k)return;if(seen[k])union(seen[k],e.id);else seen[k]=e.id})});const groups={};emps.forEach(e=>{(groups[find(e.id)]=groups[find(e.id)]||[]).push(e)});return Object.values(groups).filter(g=>g.length>1).map(g=>{const sorted=g.slice().sort((a,b)=>empCompleteness(b)-empCompleteness(a));const reasons=EMP_DUP_FIELDS.filter(([f])=>{const vals={};g.forEach(e=>{const k=normalizeEmployeeKey(f,e[f]);if(k)vals[k]=(vals[k]||0)+1});return Object.values(vals).some(n=>n>1)}).map(x=>x[1]);return{ids:sorted.map(e=>e.id),keeper_id:sorted[0].id,reasons,employees:sorted.map(e=>({...e,completeness:empCompleteness(e)}))}})}
@@ -35,8 +35,9 @@ export async function openDuplicateEmployees(){
 }
 
 export async function openProfile(id){
- await ensureCollections(["employees"]);
- const e=(state.data.employees||[]).find(x=>sameId(x.id,id));if(!e)return;
+ let e=(state.data.employees||[]).find(x=>sameId(x.id,id));
+ if(!e||!e.name_ar){const res=await dataStore.fetchPage("employees",{page:1,page_size:1,filters:{id}});e=res.rows[0]||e}
+ if(!e)return;
  const related=["contracts","iqamas","work_permits","passports","gosi","medical","attendance","leaves","payroll","documents","evaluations","discipline","custody","employee_movements","employee_requests","mailbox"].filter(k=>canModule(k));
  $("#drawerTitle").textContent="ملف العامل";
  $("#drawerBody").innerHTML=`<div class="profile-head"><div class="avatar">${esc((e.name_ar||"ع").slice(0,1))}</div><div><h3 style="margin:0">${esc(e.name_ar)}</h3><span class="muted">${esc(e.job)} • ${esc(e.department)} • ${esc(e.employee_no)}</span><br><span class="badge">${esc(e.employment_status)}</span> <span class="badge gold">${esc(e.nationality)}</span></div></div>
@@ -46,9 +47,11 @@ export async function openProfile(id){
  let tabSeq=0;
  const show=async k=>{try{await showInner(k)}catch(err){console.error("profileTab",err);const t=$("#profileTab");if(t)t.innerHTML=`<div class="empty">${esc(err.message||"تعذر العرض")} <button class="btn small primary" id="profileTabRetry">إعادة المحاولة</button></div>`;const rb=$("#profileTabRetry");if(rb)rb.onclick=()=>show(k)}};
  const showInner=async k=>{const seq=++tabSeq;$$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===k));
-  if(!dataStore.isReady(k))$("#profileTab").innerHTML=`<div class="empty">جارٍ تحميل ${esc(MODULES[k].title)}…</div>`;
-  try{await ensureCollections([k])}catch(err){if(seq===tabSeq)$("#profileTab").innerHTML=`<div class="empty">${esc(err.message||"تعذر التحميل")} <button class="btn small primary" id="profileTabRetry">إعادة المحاولة</button></div>`;const rb=$("#profileTabRetry");if(rb)rb.onclick=()=>show(k);return}
-  if(seq!==tabSeq)return;
-  const allRows=(state.data[k]||[]).filter(r=>sameId(r.employee_id,id)),rows=paginate("profile-"+k,allRows).rows,cols=MODULES[k].fields.filter(f=>f.type!=="employee").slice(0,6);$("#profileTab").innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr>${cols.map(f=>`<th>${esc(f.label)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(k,f,r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${pagerHtml("profile-"+k,allRows.length)}`:`<div class="empty">لا سجلات في ${MODULES[k].title}.</div>`;bindPagers(()=>show(k),$("#profileTab"))};
+  $("#profileTab").innerHTML=`<div class="empty">جارٍ تحميل ${esc(MODULES[k].title)}…</div>`;
+  let res;
+  try{res=await dataStore.fetchPage(k,{page:currentPage("profile-"+k,Number.MAX_SAFE_INTEGER),page_size:pageSize(),filters:{employee_id:id}})}
+  catch(err){if(seq===tabSeq)$("#profileTab").innerHTML=`<div class="empty">${esc(err.message||"تعذر التحميل")} <button class="btn small primary" id="profileTabRetry">إعادة المحاولة</button></div>`;const rb=$("#profileTabRetry");if(rb)rb.onclick=()=>show(k);return}
+  if(seq!==tabSeq||res.stale)return;
+  const rows=res.rows,cols=MODULES[k].fields.filter(f=>f.type!=="employee").slice(0,6);$("#profileTab").innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr>${cols.map(f=>`<th>${esc(f.label)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(k,f,r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${pagerHtml("profile-"+k,res.total)}`:`<div class="empty">لا سجلات في ${MODULES[k].title}.</div>`;bindPagers(()=>show(k),$("#profileTab"))};
  $$("[data-tab]").forEach(b=>b.onclick=guardHandler(()=>show(b.dataset.tab)));if(related[0])show(related[0]);
 }

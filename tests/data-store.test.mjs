@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDataStore } from "../js/core/data-store.js?v=27";
-import { state } from "../js/core/state.js?v=27";
-import { ApiError } from "../js/core/errors.js?v=27";
+import { createDataStore } from "../js/core/data-store.js?v=28";
+import { state } from "../js/core/state.js?v=28";
+import { ApiError } from "../js/core/errors.js?v=28";
 
 function mockServer(handlers) {
   const calls = [];
@@ -28,7 +28,7 @@ test("طلب مجمّع واحد + كاش: زيارة ثانية صفر طلبا
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].payload.collections.sort(), ["employees", "leaves"]);
   assert.equal(calls[0].payload.with_counts, true);
-  assert.equal(store.countFor("leaves"), 1); // محمّلة: طولها الفعلي
+  assert.equal(store.countFor("leaves"), 1); // محمّلة كاملة: طولها الفعلي
   assert.equal(store.alertCount(), 7);
   await store.ensureCollections(["employees", "leaves"]);
   assert.equal(calls.length, 1); // كاش
@@ -127,4 +127,40 @@ test("تجريبي: ensure بلا شبكة", async () => {
   await store.ensureCollections(["employees", "leaves"]);
   assert.ok(store.isReady("employees"));
   state.data = {};
+});
+
+test("fetchPage: صفحة واحدة من الخادم وكاش صفحات ورد قديم يُهمل", async () => {
+  const all = Array.from({ length: 30 }, (_, i) => ({ id: "e" + (i + 1), name_ar: "موظف " + (i + 1), status: i % 2 ? "موقوف" : "نشط" }));
+  const { calls, apiFn } = mockServer({
+    collections: ({ collections, queries }) => {
+      const q = queries.employees;
+      let rows = all;
+      if (q.filters?.status) rows = rows.filter(r => r.status === q.filters.status);
+      if (q.search) rows = rows.filter(r => r.name_ar.includes(q.search));
+      const total = rows.length, size = q.page_size, pages = Math.ceil(total / size);
+      return { data: { employees: rows.slice((q.page - 1) * size, q.page * size) }, counts: { employees: 30 },
+        pagination: { employees: { page: q.page, page_size: size, total, pages, facets: { status: ["نشط", "موقوف"] }, server_paged: true } } };
+    }
+  });
+  const store = createDataStore({ apiFn, isApiMode: () => true });
+  const p1 = await store.fetchPage("employees", { page: 1, page_size: 25 });
+  assert.equal(p1.rows.length, 25); assert.equal(p1.total, 30); assert.equal(p1.serverPaged, true);
+  assert.equal(calls[0].payload.queries.employees.page_size, 25);
+  const p2 = await store.fetchPage("employees", { page: 2, page_size: 25 });
+  assert.equal(p2.rows.length, 5);
+  await store.fetchPage("employees", { page: 1, page_size: 25 });
+  assert.equal(calls.length, 2); // صفحة مزورة من الكاش
+  const filtered = await store.fetchPage("employees", { page: 1, page_size: 25, filters: { status: "نشط" } });
+  assert.equal(filtered.total, 15);
+  assert.equal(store.countFor("employees"), 30); // عدّاد إجمالي لا طول صفحة
+});
+
+test("fetchPage: خادم قديم بلا meta = fallback انتقالي موثّق", async () => {
+  const { apiFn } = mockServer({
+    collections: () => ({ data: { employees: [{ id: "e1", name_ar: "أ" }, { id: "e2", name_ar: "ب" }] }, counts: { employees: 2 } })
+  });
+  const store = createDataStore({ apiFn, isApiMode: () => true });
+  const res = await store.fetchPage("employees", { page: 2, page_size: 1 });
+  assert.equal(res.fallback, true); assert.equal(res.rows[0].id, "e2"); assert.equal(res.total, 2);
+  assert.equal(store.isServerPaged(), false);
 });

@@ -28,7 +28,7 @@ function installMockApi(page, calls) {
   const store = { employees: [{ ...SEED_EMPLOYEE }, ...Array.from({ length: 29 }, (_, i) => ({ ...SEED_EMPLOYEE, id: "emp-e2e-" + (i + 2), employee_no: "E2E-" + (i + 2), name_ar: "موظف تجريبي " + (i + 2) }))] };
   return page.route("**://script.google.com/**", async route => {
     const body = JSON.parse(route.request().postData() || "{}");
-    calls.push(body.action);
+    calls.push(body);
     const ok = data => route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -45,9 +45,24 @@ function installMockApi(page, calls) {
         }
         return ok({ token: "e2e-token", user: ADMIN, must_change_password: "" });
       case "collections": {
-        const data = {};
-        for (const key of body.collections || []) data[key] = store[key] || [];
-        return ok({ data, counts: { employees: store.employees.length }, alert_count: 0 });
+        // محاكاة عقد الاستعلام الخادمي: صفحة واحدة فقط في الرد.
+        const data = {}, pagination = {};
+        for (const key of body.collections || []) {
+          let rows = store[key] || [];
+          const q = body.queries?.[key];
+          if (q) {
+            if (q.search) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(q.search.toLowerCase()));
+            for (const [fk, fv] of Object.entries(q.filters || {})) rows = rows.filter(r => String(r[fk] ?? "") === String(fv));
+            const total = rows.length;
+            if (!q.export_all) rows = rows.slice(((q.page || 1) - 1) * (q.page_size || 25), (q.page || 1) * (q.page_size || 25));
+            if (q.fields) rows = rows.map(r => Object.fromEntries(["id", ...q.fields].map(f => [f, r[f]])));
+            pagination[key] = { page: q.page || 1, page_size: q.page_size || 25, total, pages: Math.max(1, Math.ceil(total / (q.page_size || 25))), facets: { status: ["نشط"] }, server_paged: true };
+          }
+          data[key] = rows;
+        }
+        const out = { data, pagination, counts: { employees: store.employees.length }, alert_count: 0 };
+        if (body.summary) out.summary = { employees_active: store.employees.length, saudi_active: 0, departments: [["الاختبار", store.employees.length]], alerts_total: 0, alerts_nearest: [], iqamas_expiring_90: 0, leaves_pending: 0, payroll_net: 0, users_total: 1, admin_active: 1 };
+        return ok(out);
       }
       case "bootstrapLite":
         return ok({ user: ADMIN, settings: [], counts: { employees: store.employees.length }, alert_count: 0 });
@@ -117,8 +132,8 @@ test("دخول وهمي وأقسام وأكورديون أحادي وحفظ وح
   // الدخول نجح ولوحة المعلومات ظهرت.
   await expect(page.locator("#appView")).toBeVisible();
   await expect(page.locator("#pageTitle")).toContainText("لوحة المعلومات");
-  expect(calls).toContain("login");
-  expect(calls).toContain("collections");
+  expect(calls.map(c => c.action)).toContain("login");
+  expect(calls.map(c => c.action)).toContain("collections");
 
   // أكورديون أحادي: فتح مجموعة يقفل أي مجموعة أخرى مفتوحة.
   const heads = page.locator("#sideNav .nav-group-head");
@@ -138,7 +153,11 @@ test("دخول وهمي وأقسام وأكورديون أحادي وحفظ وح
   await expect(page.locator("#pageTitle")).toContainText("ملفات العاملين");
   await expect(page.locator("#content")).toContainText("موظف تجريبي");
 
-  // pagination: 30 موظفًا على صفحتين (25 + 5)، والبحث يعيد للصفحة الأولى.
+  // pagination خادمي: طلب صفحة واحدة (25) لا المجموعة كاملة.
+  const empQuery = calls.filter(c => c.action === "collections" && c.queries?.employees).at(-1);
+  expect(empQuery.queries.employees.page_size).toBe(25);
+  expect(empQuery.collections).toEqual(["employees"]);
+  // 30 موظفًا على صفحتين (25 + 5)، والبحث الخادمي يعيد للصفحة الأولى.
   await expect(page.locator(".pager-range")).toContainText("عرض 1–25 من 30");
   await page.click('[data-pager-key="employees"][data-pager-page="2"]');
   await expect(page.locator(".pager-range")).toContainText("عرض 26–30 من 30");
@@ -157,19 +176,19 @@ test("دخول وهمي وأقسام وأكورديون أحادي وحفظ وح
   await expect(page.locator("#content")).toContainText("31 سجل");
   await page.fill("#searchInput", "موظف محفوظ بالاختبار");
   await expect(page.locator("#content")).toContainText("موظف محفوظ بالاختبار");
-  expect(calls).toContain("save");
+  expect(calls.map(c => c.action)).toContain("save");
 
   // حذف السجل نفسه بعد التأكيد.
   const row = page.locator("#content tr", { hasText: "موظف محفوظ بالاختبار" });
   await row.locator("[data-delete]").click();
   await page.click("#confirmYes");
   await expect(page.locator("#content")).not.toContainText("موظف محفوظ بالاختبار");
-  expect(calls).toContain("delete");
+  expect(calls.map(c => c.action)).toContain("delete");
 
   // الخروج يعيد لشاشة الدخول.
   await page.click("#logoutBtn");
   await expect(page.locator("#loginView")).toBeVisible();
   await expect(page.locator("#appView")).toBeHidden();
-  expect(calls).toContain("logout");
+  expect(calls.map(c => c.action)).toContain("logout");
   expect(consoleErrors).toEqual([]);
 });

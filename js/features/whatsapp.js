@@ -1,16 +1,17 @@
 // خدمات واتساب: القوالب والروابط وسجل الإرسال اليدوي.
-import { state, empName } from "../core/state.js?v=27";
-import { canEdit, assertCanEdit } from "../core/permissions.js?v=27";
-import { getSettingRaw } from "../domain/settings.js?v=27";
-import { computedAlerts } from "../domain/alerts.js?v=27";
-import { companyName } from "../core/config.js?v=27";
-import { saveRow } from "../core/repository.js?v=27";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=27";
-import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=27";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=27";
-import { goTo, render } from "../app/router.js?v=27";
-import { icon } from "../ui/icons.js?v=27";
-import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=27";
+import { state, empName } from "../core/state.js?v=28";
+import { canEdit, assertCanEdit } from "../core/permissions.js?v=28";
+import { getSettingRaw } from "../domain/settings.js?v=28";
+import { computedAlerts } from "../domain/alerts.js?v=28";
+import { companyName } from "../core/config.js?v=28";
+import { saveRow } from "../core/repository.js?v=28";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=28";
+import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=28";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=28";
+import { goTo, render } from "../app/router.js?v=28";
+import { icon } from "../ui/icons.js?v=28";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=28";
+import { dataStore } from "../core/data-store.js?v=28";
 
 export function waSenderNumber(){return getSettingRaw("whatsapp_sender_number").trim()}
 export function waDigits(v){const m=normalizeSaudiMobile(v);return m?m.digits966:""}
@@ -56,17 +57,23 @@ function waItemsHtml(){const page=paginate("whatsapp-items",waItems.map((it,i)=>
  <button class="btn small" data-wa-copy="${i}">نسخ الرسالة</button>${canEdit("whatsapp")?`<button class="btn small" data-wa-log="${i}">تسجيل كمرسل يدويًا</button>`:""}</div></div></div>`}).join(""):`<div class="empty">لا رسائل جاهزة الآن. ستظهر هنا تنبيهات الانتهاء والإجازات المعلقة وإشعارات الراتب وأعذار الحضور.</div>`}
  ${pagerHtml("whatsapp-items",waItems.length)}<div id="waBulkOut"></div></div>
 `}
-function waLogHtml(allLogs){const page=paginate("whatsapp-log",allLogs),logs=page.rows;return ` <div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} سجل إرسال واتساب اليدوي</h3>${logs.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>القالب</th><th>المستلم</th><th>الجوال</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.created_at||"")}</td><td>${esc(l.template||"")}</td><td>${esc(l.recipient_name||empName(l.employee_id))}</td><td dir="ltr">${esc(l.mobile||"")}</td><td>${esc(l.status||"")}</td><td>${esc(l.sent_by||"")}</td></tr>`).join("")}</tbody></table></div>${pagerHtml("whatsapp-log",allLogs.length)}`:`<div class="empty">لا إرسال مسجل بعد.</div>`}</div>`}
+function waLogHtml(res){const logs=res.rows;return ` <div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} سجل إرسال واتساب اليدوي</h3>${logs.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>القالب</th><th>المستلم</th><th>الجوال</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.created_at||"")}</td><td>${esc(l.template||"")}</td><td>${esc(l.recipient_name||empName(l.employee_id))}</td><td dir="ltr">${esc(l.mobile||"")}</td><td>${esc(l.status||"")}</td><td>${esc(l.sent_by||"")}</td></tr>`).join("")}</tbody></table></div>${pagerHtml("whatsapp-log",res.total)}`:`<div class="empty">لا إرسال مسجل بعد.</div>`}</div>`}
 
-export function renderWhatsApp(){
+export async function renderWhatsApp(){
  const sender=waSenderNumber(),senderDigits=waDigits(sender);
  if(!senderDigits){
   $("#content").innerHTML=waGateHtml();
   const b=$("#waGoSettings");if(b)b.onclick=()=>{goTo("users");setTimeout(()=>$("#waSenderNumber")?.focus(),50)};
   return;
  }
+ const [emps,logRes]=await Promise.all([
+   dataStore.fetchLookup("employees",["name_ar","employee_no","mobile","department"]),
+   dataStore.fetchPage("whatsapp",{page:currentPage("whatsapp-log",Number.MAX_SAFE_INTEGER),page_size:pageSize(),sort:{field:"created_at",dir:"desc"}})
+ ]);
+ if(logRes.stale)return;
+ state.data.employees=emps;
  waItems=buildWaItems();
- const logs=[...(state.data.whatsapp||[])],emps=state.data.employees||[];
+ const logs=logRes;
  $("#content").innerHTML=waHeadHtml(sender)+waRequestCardsHtml(sender,emps)+waItemsHtml()+waLogHtml(logs);
  bindPagers(renderWhatsApp);
  const msgOf=i=>document.querySelector(`[data-wa-msg="${i}"]`).value;

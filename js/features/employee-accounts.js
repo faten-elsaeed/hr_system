@@ -1,17 +1,17 @@
 // حسابات دخول الموظفين: التوليد وإعادة الرقم السري والبطاقات وإرسال البيانات.
-import { state } from "../core/state.js?v=27";
-import { userPerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=27";
-import { getSettingRaw } from "../domain/settings.js?v=27";
-import { api } from "../core/api-client.js?v=27";
-import { apiMode } from "../core/config.js?v=27";
-import { dataStore, refreshCollections } from "../core/data-store.js?v=27";
-import { saveRow, saveDemo } from "../core/repository.js?v=27";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=27";
-import { esc, uid } from "../ui/dom.js?v=27";
-import { toast, withBusy } from "../ui/toast.js?v=27";
-import { confirmModal } from "../ui/modal.js?v=27";
-import { waSenderNumber } from "./whatsapp.js?v=27";
-import { render } from "../app/router.js?v=27";
+import { state } from "../core/state.js?v=28";
+import { userPerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=28";
+import { getSettingRaw } from "../domain/settings.js?v=28";
+import { api } from "../core/api-client.js?v=28";
+import { apiMode } from "../core/config.js?v=28";
+import { dataStore } from "../core/data-store.js?v=28";
+import { saveRow, saveDemo } from "../core/repository.js?v=28";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=28";
+import { esc, uid } from "../ui/dom.js?v=28";
+import { toast, withBusy } from "../ui/toast.js?v=28";
+import { confirmModal } from "../ui/modal.js?v=28";
+import { waSenderNumber } from "./whatsapp.js?v=28";
+import { render } from "../app/router.js?v=28";
 
 export function permSummary(u){if(u.role==="admin")return "كل الأقسام: عرض وتعديل";const p=userPerms(u),e=Object.values(p).filter(v=>v==="edit").length,v=Object.values(p).filter(v=>v==="view").length;return e+" تعديل • "+v+" عرض فقط"}
 
@@ -23,7 +23,7 @@ export async function generateEmployeeAccounts(){
  if(!await confirmModal("حسابات الموظفين","توليد حساب اطلاع فقط لكل موظف نشط ليس له حساب، برقم سري مولّد؟ ستظهر الأرقام مرة واحدة للبطاقات والواتساب.","توليد الحسابات"))return;
  await withBusy("generate-employee-accounts",async()=>{try{
   let created=[];
-  if(apiMode()){const r=await api("generateEmployeeAccounts",{});created=(r.created||[]).map(c=>({...c,user_id:c.user_id||c.id||"",name:c.name||c.name_ar||""}));dataStore.invalidateAudit();await refreshCollections(["users"])}
+  if(apiMode()){const r=await api("generateEmployeeAccounts",{});created=(r.created||[]).map(c=>({...c,user_id:c.user_id||c.id||"",name:c.name||c.name_ar||""}));dataStore.invalidateAudit();dataStore.invalidate(["users"])}
   else{const users=[...(state.data.users||[])];(state.data.employees||[]).filter(e=>e.employment_status==="نشط"&&!empAccountUser(e.id)).forEach(e=>{let username=String(e.employee_no||e.national_id||e.mobile||e.id).trim();if(users.some(u=>u.username.toLowerCase()===username.toLowerCase()))username=username+"-"+String(e.id).slice(-4);const pin=genPin();const u={id:uid("usr"),username,display_name:e.name_ar,role:"employee",employee_id:e.id,branch_scope:e.branch||"الكل",department_scope:e.department||"الكل",permissions:JSON.stringify(defaultPerms("employee")),last_login_at:"",status:"نشط",demo_password:pin};users.unshift(u);created.push({user_id:u.id,employee_id:e.id,username,pin,name:e.name_ar})});dataStore.setRows("users",users);saveDemo()}
   created.forEach(c=>lastGeneratedPins[c.user_id]=c.pin);
   toast(created.length?"تم توليد "+created.length+" حساب موظف":"كل الموظفين النشطين لديهم حسابات");
@@ -54,8 +54,14 @@ export async function sendEmployeeWhatsApp(userId){
  window.open("https://wa.me/"+mobile.digits966+"?text="+encodeURIComponent(msg),"_blank","noopener");
  toast("افتح واتساب من حساب الشركة "+sender+" واضغط إرسال");
 }
-export function printEmployeeCards(userIds){
- const users=(state.data.users||[]).filter(u=>u.role==="employee"&&(!userIds||userIds.some(id=>sameId(id,u.id))));
+export async function printEmployeeCards(userIds){
+ let users=(state.data.users||[]).filter(u=>u.role==="employee"&&(!userIds||userIds.some(id=>sameId(id,u.id))));
+ if(apiMode()&&(!userIds||users.length<userIds.length)){
+   // طباعة صريحة: جلب حسابات الموظفين المفلترة وقائمة أسماء خفيفة عند الطلب.
+   const [all,emps]=await Promise.all([dataStore.fetchAllFiltered("users",{filters:{role:"employee"}}),dataStore.fetchLookup("employees",["name_ar","department"])]);
+   state.data.employees=emps;
+   users=all.filter(u=>!userIds||userIds.some(id=>sameId(id,u.id)));
+ }
  if(!users.length){toast("لا توجد حسابات موظفين للطباعة");return}
  const cards=users.map(u=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,u.employee_id))||{};const pin=lastGeneratedPins[u.id]||"•••••• (ولّد رقمًا جديدًا لإظهاره)";return `<div style="border:2px solid #14532d;border-radius:12px;padding:14px;break-inside:avoid"><b>حساب موظف — اطلاع فقط</b><br>${esc(e.name_ar||u.display_name||"")}<br>القسم: ${esc(e.department||"—")}<br>اسم المستخدم: <b dir="ltr">${esc(u.username)}</b><br>الرقم السري: <b dir="ltr">${esc(pin)}</b><br><small>الدخول أيضًا برقم الهوية أو الجوال. لا تشارك الرقم السري.</small></div>`}).join("");
  const w=window.open("","_blank");if(!w){toast("اسمح بالنوافذ المنبثقة لطباعة البطاقات");return}

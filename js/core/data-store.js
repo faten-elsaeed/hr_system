@@ -7,12 +7,12 @@
 // وأي رد من جيل قديم يُهمل كليًا فلا يلوث كاش المستخدم التالي.
 // إبطال مجموعة أثناء تحميلها يعلّمها dirty فتُعاد بعد استقرار الطلب،
 // وحفظ/حذف أثناء التحميل يُحفظ كعملية معلّقة تُطبَّق فوق الرد حتى لا يختفي.
-import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=27";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=27";
-import { state } from "./state.js?v=27";
-import { api } from "./api-client.js?v=27";
-import { apiMode } from "./config.js?v=27";
-import { sameId } from "./validation.js?v=27";
+import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=28";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=28";
+import { state } from "./state.js?v=28";
+import { api } from "./api-client.js?v=28";
+import { apiMode } from "./config.js?v=28";
+import { sameId } from "./validation.js?v=28";
 
 export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   const entries = new Map(); // key -> {status, rows, promise, error, dirty, pendingOps}
@@ -23,6 +23,12 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   let legacyPromise = null;
   let batch = null;          // {keys:Set, promise, resolve, reject, epoch}
   let epoch = 0;             // جيل الجلسة الحالي
+  // pagination خادمي حقيقي: صفحة واحدة تُطلب وتُخزَّن، لا المجموعة كاملة.
+  const pageCache = new Map(); // مفتاح استعلام -> نتيجة صفحة مزورة فقط
+  const pageSeq = new Map();   // آخر طلب لكل مجموعة: الردود القديمة تُهمل
+  let serverPaged = null;      // null=غير معروف، true=خادم جديد، false=fallback انتقالي
+  let summaryCache = null;
+  let summaryPromise = null;
 
   const entry = key => {
     if (!entries.has(key)) {
@@ -51,6 +57,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   function setRows(key, rows) {
     const e = entry(key);
     e.status = "ready";
+    e.full = true;
     e.rows = Array.isArray(rows) ? rows : [];
     e.promise = null;
     e.error = null;
@@ -190,6 +197,10 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
 
   function invalidate(keys) {
     const list = keys || [];
+    for (const cacheKey of [...pageCache.keys()]) {
+      if (list.includes(cacheKey.split("|")[0])) pageCache.delete(cacheKey);
+    }
+    if (list.length) summaryCache = null;
     list.forEach(key => {
       const e = entry(key);
       if (e.status === "loading") e.dirty = true; // تُعاد بعد استقرار الطلب الجاري
@@ -212,6 +223,8 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   // تحديث محلي بعد حفظ ناجح دون إعادة جلب. مجموعة غير محمّلة: عدّاد فقط،
   // وأثناء التحميل عملية معلّقة تُطبَّق فوق الرد القادم.
   function upsertLocal(key, row, { isNew = false } = {}) {
+    for (const ck of [...pageCache.keys()]) if (ck.split("|")[0] === key) pageCache.delete(ck);
+    summaryCache = null;
     const e = entry(key);
     if (e.status === "loading") {
       e.pendingOps.push({ type: "upsert", row });
@@ -235,6 +248,8 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   }
 
   function removeLocal(key, id) {
+    for (const ck of [...pageCache.keys()]) if (ck.split("|")[0] === key) pageCache.delete(ck);
+    summaryCache = null;
     const e = entry(key);
     if (e.status === "loading") {
       e.pendingOps.push({ type: "remove", id });
@@ -259,11 +274,143 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
     legacyMode = false;
     legacyPromise = null;
     batch = null;
+    pageCache.clear();
+    pageSeq.clear();
+    serverPaged = null;
+    summaryCache = null;
+    summaryPromise = null;
     state.data = {};
+  }
+
+
+  // تطبيق الاستعلام محليًا: للوضع التجريبي وللـ fallback الانتقالي فقط
+  // (خادم قديم لم يُنشر تحديثه بعد) — ليس المسار الطبيعي.
+  function applyLocalQuery(all, query = {}) {
+    let rows = [...(all || [])];
+    const facets = { status: [...new Set(rows.map(r => r.status || r.employment_status).filter(Boolean))] };
+    for (const [k, v] of Object.entries(query.filters || {})) {
+      if (v === "" || v === null || v === undefined) continue;
+      const val = r => String(k === "status" ? (r.status || r.employment_status || "") : (r[k] ?? ""));
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        if (v.ne !== undefined) rows = rows.filter(r => val(r) !== String(v.ne));
+        else if (Array.isArray(v.in)) rows = rows.filter(r => v.in.map(String).includes(val(r)));
+      } else rows = rows.filter(r => val(r) === String(v));
+    }
+    const q = String(query.search || "").trim().toLowerCase();
+    if (q) rows = rows.filter(r => Object.values(r).some(v => String(v ?? "").toLowerCase().includes(q)));
+    if (query.sort?.field) {
+      const f = query.sort.field, dir = query.sort.dir === "desc" ? -1 : 1;
+      rows = rows.map((r, i) => [r, i]).sort((a, b) => {
+        const av = a[0][f], bv = b[0][f];
+        const cmp = (av !== "" && bv !== "" && av != null && bv != null && !isNaN(Number(av)) && !isNaN(Number(bv)))
+          ? Number(av) - Number(bv)
+          : String(av ?? "").localeCompare(String(bv ?? ""), "ar");
+        return cmp ? cmp * dir : a[1] - b[1];
+      }).map(x => x[0]);
+    }
+    const total = rows.length;
+    if (query.export_all) return { rows, total, pages: 1, page: 1, page_size: total, facets };
+    const size = Math.min(200, Math.max(1, Math.floor(Number(query.page_size)) || 25));
+    const pages = Math.max(1, Math.ceil(total / size));
+    const page = Math.min(pages, Math.max(1, Math.floor(Number(query.page)) || 1));
+    return { rows: rows.slice((page - 1) * size, page * size), total, pages, page, page_size: size, facets };
+  }
+
+  // طلب صفحة واحدة من الخادم (بحث/فلتر/ترتيب خادميًا). الرد الأقدم من
+  // طلب أحدث لنفس المجموعة يُهمل (stale) حتى لا يطغى على التنقل السريع.
+  async function fetchPage(key, query = {}) {
+    const cacheKey = key + "|" + JSON.stringify(query);
+    if (!query.export_all && pageCache.has(cacheKey)) return pageCache.get(cacheKey);
+    const seq = (pageSeq.get(key) || 0) + 1;
+    pageSeq.set(key, seq);
+    const epochAtStart = epoch;
+    let result;
+    if (!isApiMode()) {
+      result = { ...applyLocalQuery(state.data[key] || [], query), serverPaged: false, demo: true };
+    } else if (serverPaged === false || legacyMode) {
+      // fallback انتقالي فقط: الخادم الحي أقدم من عقد الاستعلام، فنجلب
+      // المجموعة مرة ونقطّع محليًا حتى يُنشر السكريبت الجديد.
+      await ensureCollections([key]);
+      result = { ...applyLocalQuery(entry(key).rows || [], query), serverPaged: false, fallback: true };
+    } else {
+      try {
+        const payload = { collections: [key], queries: { [key]: query } };
+        if (!countsRequested) payload.with_counts = true;
+        const res = await apiFn("collections", payload);
+        if (epochAtStart !== epoch) return { stale: true, rows: [], total: 0, pages: 1, page: 1 };
+        if (!res || typeof res !== "object" || !res.data) throw new Error("رد غير مفهوم من الخادم، حدّث الصفحة وحاول مرة أخرى");
+        countsRequested = true;
+        if (res.counts) counts = { ...counts, ...res.counts };
+        if (typeof res.alert_count === "number") alertCount = res.alert_count;
+        const meta = res.pagination && res.pagination[key];
+        if (meta && meta.server_paged) {
+          serverPaged = true;
+          result = { rows: res.data[key] || [], total: meta.total, pages: meta.pages, page: meta.page, page_size: meta.page_size, facets: meta.facets || { status: [] }, serverPaged: true };
+          state.data[key] = result.rows; // مرآة الصفحة الحالية فقط للتعديل/الحذف
+        } else {
+          // خادم قديم تجاهل الاستعلام وأرجع الكل: fallback انتقالي موثّق.
+          serverPaged = false;
+          setRows(key, res.data[key] || []);
+          result = { ...applyLocalQuery(entry(key).rows || [], query), serverPaged: false, fallback: true };
+        }
+      } catch (err) {
+        if (err && err.kind === "unknown_action" && !legacyMode) {
+          serverPaged = false;
+          await legacyBootstrap(epochAtStart);
+          result = { ...applyLocalQuery(entry(key).rows || [], query), serverPaged: false, fallback: true };
+        } else throw err;
+      }
+    }
+    if (seq !== pageSeq.get(key) || epochAtStart !== epoch) return { ...result, stale: true };
+    if (!query.export_all) pageCache.set(cacheKey, result);
+    return result;
+  }
+
+  // كل النتائج المفلترة عند طلب صريح فقط (تصدير) — لا عند فتح القسم.
+  async function fetchAllFiltered(key, query = {}) {
+    const res = await fetchPage(key, { ...query, export_all: true, page: 1 });
+    return res.rows || [];
+  }
+
+  // قائمة اختيار خفيفة بحقول محددة فقط (اسم الموظف ورقمه مثلًا).
+  async function fetchLookup(key, fields) {
+    const res = await fetchPage(key, { export_all: true, fields, sort: { field: "name_ar", dir: "asc" } });
+    return res.rows || [];
+  }
+
+  // ملخص لوحة المعلومات محسوب خادميًا؛ null يعني خادمًا قديمًا (fallback).
+  async function fetchSummary() {
+    if (summaryCache) return summaryCache;
+    if (summaryPromise) return summaryPromise;
+    summaryPromise = fetchSummaryInner().finally(() => { summaryPromise = null; });
+    return summaryPromise;
+  }
+  async function fetchSummaryInner() {
+    if (!isApiMode() || serverPaged === false || legacyMode) return null;
+    try {
+      const payload = { collections: [], summary: true };
+      if (!countsRequested) payload.with_counts = true;
+      const res = await apiFn("collections", payload);
+      countsRequested = true;
+      if (res && res.counts) counts = { ...counts, ...res.counts };
+      if (res && typeof res.alert_count === "number") alertCount = res.alert_count;
+      if (res && res.summary) { serverPaged = true; summaryCache = res.summary; return summaryCache; }
+      serverPaged = false;
+      return null;
+    } catch (err) {
+      if (err && err.kind === "unknown_action") { serverPaged = false; return null; }
+      throw err;
+    }
   }
 
   return {
     ensureCollections,
+    fetchPage,
+    fetchAllFiltered,
+    fetchLookup,
+    fetchSummary,
+    applyLocalQuery,
+    isServerPaged: () => serverPaged,
     invalidate,
     invalidateAlertCount,
     invalidateAudit,
@@ -278,8 +425,9 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
     allReady: keys => (keys || []).every(k => !COLLECTION_KEYS.includes(k) || entry(k).status === "ready"),
     statusOf: key => entry(key).status,
     rows: key => entry(key).rows || [],
-    countFor: key => entry(key).status === "ready" ? entry(key).rows.length
-      : (typeof counts[key] === "number" ? counts[key] : null),
+    countFor: key => entry(key).status === "ready" && entry(key).full ? entry(key).rows.length
+      : (typeof counts[key] === "number" ? counts[key]
+        : (entry(key).status === "ready" ? entry(key).rows.length : null)),
     alertCount: () => alertCount,
     setCounts: (c, a) => seedAll(null, { counts: c, alertCount: a }),
     isLegacyMode: () => legacyMode

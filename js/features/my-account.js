@@ -1,20 +1,22 @@
 // حسابي كموظف: بياناتي وسجل حركاتي وعهدي والتواصل مع شؤون العاملين.
-import { MODULES } from "../domain/modules-registry.js?v=27";
-import { getSettingRaw } from "../domain/settings.js?v=27";
-import { state } from "../core/state.js?v=27";
-import { canModule } from "../core/permissions.js?v=27";
-import { saveRow } from "../core/repository.js?v=27";
-import { sameId } from "../core/validation.js?v=27";
-import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=27";
-import { withBusy, guardHandler } from "../ui/toast.js?v=27";
-import { goTo, render } from "../app/router.js?v=27";
-import { icon } from "../ui/icons.js?v=27";
-import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=27";
+import { MODULES } from "../domain/modules-registry.js?v=28";
+import { getSettingRaw } from "../domain/settings.js?v=28";
+import { state } from "../core/state.js?v=28";
+import { canModule } from "../core/permissions.js?v=28";
+import { saveRow } from "../core/repository.js?v=28";
+import { sameId } from "../core/validation.js?v=28";
+import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=28";
+import { withBusy, guardHandler } from "../ui/toast.js?v=28";
+import { goTo, render } from "../app/router.js?v=28";
+import { icon } from "../ui/icons.js?v=28";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=28";
+import { dataStore } from "../core/data-store.js?v=28";
 
 // الموظف المرتبط بالحساب فقط — بلا رجوع لأول موظف عند غياب الربط.
 export function myEmployee(){const own=state.user?.employee_id;if(!own)return null;return (state.data.employees||[]).find(e=>sameId(e.id,own))||null}
-export function rowsForEmployee(key,id){return (state.data[key]||[]).filter(r=>sameId(r.employee_id,id)||sameId(r.sender_employee_id,id))}
+export function rowsForEmployee(key,id){const src=myPages[key]?.rows||state.data[key]||[];return src.filter(r=>sameId(r.employee_id,id)||sameId(r.sender_employee_id,id))}
 
+let myPages={}; // صفحات مفلترة بالموظف من الخادم (لا مجموعات كاملة)
 function employeeTimelineHtml(e){
  const ev=[];const add=(date,type,title,details,status)=>{if(date)ev.push({date:String(date).slice(0,10),type,title,details:details||"",status:status||""})};
  rowsForEmployee("employee_movements",e.id).forEach(x=>add(x.movement_date,x.movement_type,x.title,(x.from_value||x.to_value)?`${x.from_value||""} ← ${x.to_value||""} • ${x.details||""}`:x.details,x.status));
@@ -29,16 +31,27 @@ function employeeTimelineHtml(e){
  ev.sort((a,b)=>b.date.localeCompare(a.date));const page=paginate("my-timeline",ev);
  return `<div class="card" style="margin-top:1rem"><h3>${icon("movements",20)} سجل حركاتي</h3><p class="muted">إجازات وجزاءات ونقل وترقيات وتغييرات راتب وتجديد عقود وحضور وعهد ورسائل وطلبات واعتمادات، مرتبة من الأحدث.</p>${page.rows.map(x=>`<div class="detail" style="margin:.5rem 0"><span>${fmtDate(x.date)} • ${esc(x.type)} ${x.status?"• "+esc(x.status):""}</span><b>${esc(x.title)}</b><p>${esc(x.details)}</p></div>`).join("")||'<p class="muted">لا حركات بعد.</p>'}${pagerHtml("my-timeline",ev.length)}</div>`;
 }
-export function renderMyAccount(){
- const e=myEmployee();if(!e){$("#content").innerHTML='<div class="empty">لا يوجد موظف مرتبط بهذا الحساب بعد. اطلب من مدير النظام ربط الحساب بملفك.</div>';return}
+export async function renderMyAccount(){
+ let e=myEmployee();
+ if(!e&&state.user.employee_id){
+   const own=await dataStore.fetchPage("employees",{page:1,page_size:1,filters:{id:state.user.employee_id}});
+   e=own.rows[0]||null; if(e)state.data.employees=[e];
+ }
+ if(!e){$("#content").innerHTML='<div class="empty">لا يوجد موظف مرتبط بهذا الحساب بعد. اطلب من مدير النظام ربط الحساب بملفك.</div>';return}
+ const relKeys=["contracts","iqamas","medical","attendance","leaves","payroll","documents","custody","employee_requests","mailbox","employee_movements","discipline"].filter(k=>canModule(k));
+ const fetched=await Promise.all(relKeys.map(k=>dataStore.fetchPage(k,{page:1,page_size:100,filters:k==="mailbox"?{}:{employee_id:e.id}}).catch(()=>({rows:[],total:0}))));
+ myPages={};relKeys.forEach((k,i)=>{myPages[k]=fetched[i]});
+ // عهدي الحالية صفحة خادمية مفلترة بالحالة أيضًا
+ const custodyRes=await dataStore.fetchPage("custody",{page:currentPage("my-custody",Number.MAX_SAFE_INTEGER),page_size:pageSize(),filters:{employee_id:e.id,status:"مع الموظف"}}).catch(()=>null);
+ if(custodyRes&&!custodyRes.stale)myPages.custodyCurrent=custodyRes;
  const rel=[["contracts","العقود"],["iqamas","الإقامة"],["medical","التأمين الطبي"],["attendance","الحضور"],["leaves","الإجازات"],["payroll","الرواتب"],["documents","المستندات"],["custody","العهد"],["employee_requests","طلباتي"],["mailbox","رسائلي"]].filter(([k])=>canModule(k));
  $("#content").innerHTML=`<div class="card"><div class="profile-head"><div class="avatar">${esc((e.name_ar||"ع").slice(0,1))}</div><div><h3 style="margin:0">${esc(e.name_ar)}</h3><span class="muted">${esc(e.job)} • ${esc(e.department)} • ${esc(e.branch)} • ${esc(e.employee_no)}</span><br><span class="badge">${esc(e.employment_status)}</span> <span class="badge gold">${esc(e.email||"")}</span></div></div>
  <div class="detail-grid" style="margin-top:1rem">${[["الجوال",e.mobile],["البريد",e.email],["تاريخ التعيين",fmtDate(e.hire_date)],["المدير المباشر",e.manager],["الراتب الأساسي",fmtMoney(e.basic_salary)],["بدل السكن",fmtMoney(e.housing)],["بدل النقل",fmtMoney(e.transport)]].map(x=>`<div class="detail"><span>${x[0]}</span><b>${esc(x[1]||"—")}</b></div>`).join("")}</div></div>
- <div class="grid cards" style="margin-top:1rem">${rel.map(([k,t])=>`<button class="card report-btn" data-my="${k}"><span><b>${icon(MODULES[k].icon,18)} ${t}</b><br><span class="muted">${rowsForEmployee(k,e.id).length} سجل</span></span><span>${icon("back",18)}</span></button>`).join("")}</div>
- ${employeeTimelineHtml(e)}${hrContactsHtml()}<div class="card" style="margin-top:1rem"><h3>${icon("custody",20)} عهدي الحالية</h3>${paginate("my-custody",rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف")).rows.map(x=>`<p><b>${esc(x.asset_name)}</b> • ${esc(x.serial_no)} • ${esc(x.condition)} • الإرجاع ${fmtDate(x.return_due)} • ${esc(x.acknowledgment)} ${state.user.role==="employee"&&x.acknowledgment!=="أقر بالاستلام"?`<button class="btn small primary" data-ack="${esc(x.id)}">أقر بالاستلام</button>`:""}</p>`).join("")||'<p class="muted">لا عهد حالية.</p>'}${pagerHtml("my-custody",rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف").length)}</div>`;
+ <div class="grid cards" style="margin-top:1rem">${rel.map(([k,t])=>`<button class="card report-btn" data-my="${k}"><span><b>${icon(MODULES[k].icon,18)} ${t}</b><br><span class="muted">${myPages[k]?.total??rowsForEmployee(k,e.id).length} سجل</span></span><span>${icon("back",18)}</span></button>`).join("")}</div>
+ ${employeeTimelineHtml(e)}${hrContactsHtml()}<div class="card" style="margin-top:1rem"><h3>${icon("custody",20)} عهدي الحالية</h3>${(myPages.custodyCurrent?.rows||rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف")).map(x=>`<p><b>${esc(x.asset_name)}</b> • ${esc(x.serial_no)} • ${esc(x.condition)} • الإرجاع ${fmtDate(x.return_due)} • ${esc(x.acknowledgment)} ${state.user.role==="employee"&&x.acknowledgment!=="أقر بالاستلام"?`<button class="btn small primary" data-ack="${esc(x.id)}">أقر بالاستلام</button>`:""}</p>`).join("")||'<p class="muted">لا عهد حالية.</p>'}${pagerHtml("my-custody",myPages.custodyCurrent?.total??rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف").length)}</div>`;
  bindPagers(renderMyAccount);
  $$("[data-my]").forEach(b=>b.onclick=()=>goTo(b.dataset.my));
- $$("[data-ack]").forEach(b=>b.onclick=guardHandler(()=>withBusy(b,async()=>{const x=(state.data.custody||[]).find(r=>sameId(r.id,b.dataset.ack));if(x){await saveRow("custody",{...x,acknowledgment:"أقر بالاستلام",acknowledged_at:new Date().toISOString()});render()}})));
+ $$("[data-ack]").forEach(b=>b.onclick=guardHandler(()=>withBusy(b,async()=>{const x=(myPages.custodyCurrent?.rows||state.data.custody||[]).find(r=>sameId(r.id,b.dataset.ack));if(x){await saveRow("custody",{...x,acknowledgment:"أقر بالاستلام",acknowledged_at:new Date().toISOString()});render()}})));
 }
 
 // بطاقة التواصل مع شؤون العاملين (الأرقام من إعدادات مدير النظام).

@@ -204,11 +204,26 @@ test("عقود خادم: حسابات ومكررون وcollections وإعداد�
   const paged = server.post({ action: "collections", token: admin.token, collections: ["employees"], pagination: { employees: { page: 2, page_size: 1 } } });
   assert.ok(paged.ok, JSON.stringify(paged));
   assert.equal(paged.data.data.employees.length, Math.min(1, Math.max(0, totalEmps - 1)));
-  assert.deepEqual(paged.data.pagination.employees, { page: Math.min(2, Math.max(1, totalEmps)), page_size: 1, total: totalEmps, pages: Math.max(1, totalEmps) });
+  assert.equal(paged.data.pagination.employees.page, Math.min(2, Math.max(1, totalEmps)));
+  assert.equal(paged.data.pagination.employees.total, totalEmps);
+  assert.equal(paged.data.pagination.employees.server_paged, true);
   assert.equal(paged.data.counts.employees, totalEmps);
   const clamped = server.post({ action: "collections", token: admin.token, collections: ["employees"], pagination: { employees: { page: 999, page_size: 9999 } } });
   assert.equal(clamped.data.pagination.employees.page_size, 200);
   assert.equal(clamped.data.pagination.employees.page, 1);
+
+  // استعلام خادمي كامل: بحث وفلترة وترتيب وإسقاط حقول وملخص لوحة
+  const queried = server.post({ action: "collections", token: admin.token, collections: ["employees"],
+    queries: { employees: { page: 1, page_size: 25, search: "E1", filters: { status: "نشط" }, sort: { field: "name_ar", dir: "desc" } } } });
+  assert.ok(queried.ok, JSON.stringify(queried));
+  assert.ok(queried.data.data.employees.every(e => JSON.stringify(e).includes("E1")));
+  assert.ok(queried.data.pagination.employees.facets.status.length >= 1);
+  const lookup = server.post({ action: "collections", token: admin.token, collections: ["employees"],
+    queries: { employees: { export_all: true, fields: ["name_ar"] } } });
+  assert.ok(lookup.data.data.employees.every(e => Object.keys(e).sort().join(",") === "id,name_ar"));
+  const summary = server.post({ action: "collections", token: admin.token, collections: [], summary: true, with_counts: true });
+  assert.ok(summary.ok && typeof summary.data.summary.employees_active === "number");
+  assert.equal(summary.data.server_version, "hr-server-pagination-2026-12-31");
 
   // إعدادات مفلترة: موظف/HR/رواتب/مدير/مشاهد يرون العامة فقط،
   // والمدير يرى IP البصمة، ورمز البصمة لا يخرج لأي دور.
