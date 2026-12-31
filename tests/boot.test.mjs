@@ -55,11 +55,11 @@ test("script load error triggers one cache-busting recovery and diagnostic messa
   const { sandbox, forms } = loadBoot();
   // محاكاة فشل تحميل وحدة التطبيق في متصفح المستخدم
   for (const fn of sandbox.__windowListeners.error || []) {
-    fn({ target: { tagName: "SCRIPT", src: "https://faten-elsaeed.github.io/hr_system/js/main.js?v=40" } });
+    fn({ target: { tagName: "SCRIPT", src: "https://faten-elsaeed.github.io/hr_system/js/main.js?v=41" } });
   }
   // الاسترداد يحقن script type=module بكسر كاش؛ نحاكي فشله فيظهر التشخيص
   assert.equal(sandbox.__injected.type, "module");
-  assert.match(sandbox.__injected.src, /main\.js\?v=40&retry=/);
+  assert.match(sandbox.__injected.src, /main\.js\?v=41&retry=/);
   sandbox.__injected.onerror();
   await new Promise(r => setTimeout(r, 50));
   assert.match(forms.loginError.textContent, /تعذر تحميل النظام/);

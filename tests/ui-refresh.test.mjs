@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=40";
-import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=40";
+import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=41";
+import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=41";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = p => readFileSync(join(root, p), "utf8");
@@ -71,8 +71,8 @@ test("دارك مود شامل: أسطح الجدول والقائمة والت�
 
 test("لوجو الدارك وشارات الحالات سطر واحد", () => {
   const logo = read("css/logo.css");
-  assert.match(logo, /\[data-theme="dark"\] \.school-logo\{background-color:rgba\(255,255,255,\.82\);background-image:url\("\.\.\/assets\/school-logo-dark\.svg/);
-  assert.match(logo, /@media print\{.*\[data-theme="dark"\] \.school-logo\{background-color:#fff;background-image:url\("\.\.\/assets\/school-logo\.svg/);
+  assert.match(logo, /\[data-theme="dark"\] \.school-logo\{background-color:transparent;border-color:transparent;background-image:url\("\.\.\/assets\/school-logo-dark\.svg/);
+  assert.match(logo, /@media print\{.*\[data-theme="dark"\] \.school-logo\{background-color:#fff;border-color:var\(--line\);background-image:url\("\.\.\/assets\/school-logo\.svg/);
   const base = read("css/base.css");
   assert.match(base, /\.badge\{[^}]*white-space:nowrap/);
   assert.match(base, /\.badge\{[^}]*font-size:\.76rem/);

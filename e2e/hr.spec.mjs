@@ -503,6 +503,13 @@ test("دارك مود شامل: لا أسطح بيضاء وتباين مقروء
 
   // شاشة الدخول في الدارك: بطاقة وعنوان بلا سطح أبيض.
   let seen = await probe();
+  // لوجو الدارك مستخدم فعلًا: أصل شفاف (نص أورانج) بلا خلفية تظهر ككتلة رصاصية.
+  const darkLogo = await page.evaluate(() => {
+    const cs = window.getComputedStyle(document.querySelector(".login-logo"));
+    return { image: cs.backgroundImage, bg: cs.backgroundColor };
+  });
+  expect(darkLogo.image).toContain("school-logo-dark.svg");
+  expect(darkLogo.bg).toBe("rgba(0, 0, 0, 0)");
   expect(seen.loginCard.bgLum).toBeLessThan(0.05);
   expect(seen.loginTitle.contrast).toBeGreaterThan(4.5);
 
@@ -542,12 +549,34 @@ test("دارك مود شامل: لا أسطح بيضاء وتباين مقروء
     expect(seen[name].color).toBe("rgb(255, 255, 255)");
   }
   expect(seen.pagerIdle.image).not.toContain("linear-gradient");
+  // شارة حالة طويلة («منتهية خدمته») سطر واحد دائمًا وبخط أصغر، حتى في عمود ضيق.
+  const badgeProbe = await page.evaluate(() => {
+    const td = document.querySelector("#content tbody td");
+    td.style.width = "70px"; td.style.maxWidth = "70px";
+    td.innerHTML = '<span class="badge blue">منتهية خدمته</span>';
+    const badge = td.querySelector(".badge");
+    const range = document.createRange();
+    range.selectNodeContents(badge);
+    const cs = window.getComputedStyle(badge);
+    return { lines: range.getClientRects().length, whiteSpace: cs.whiteSpace, fontSize: parseFloat(cs.fontSize) };
+  });
+  expect(badgeProbe.whiteSpace).toBe("nowrap");
+  expect(badgeProbe.lines).toBe(1);
+  expect(badgeProbe.fontSize).toBeLessThan(12.5);
   expect(seen.pagerActive.bg + seen.pagerActive.image).not.toBe(seen.pagerIdle.bg + seen.pagerIdle.image);
 
   // الرجوع للفاتح: الأسطح الفاتحة كما كانت (جدول أبيض).
   await page.click("#themeBtn");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   seen = await probe();
+  // الفاتح باللوجو الأصلي على أبيض كامل.
+  const lightLogo = await page.evaluate(() => {
+    const cs = window.getComputedStyle(document.querySelector(".side-logo"));
+    return { image: cs.backgroundImage, bg: cs.backgroundColor };
+  });
+  expect(lightLogo.image).toContain("school-logo.svg");
+  expect(lightLogo.image).not.toContain("school-logo-dark");
+  expect(lightLogo.bg).toBe("rgb(255, 255, 255)");
   expect(seen.tableWrap.bgLum).toBeGreaterThan(0.8);
   expect(seen.sideSearch.bgLum).toBeGreaterThan(0.8);
 });
