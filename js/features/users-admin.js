@@ -1,25 +1,25 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=34";
-import { getSettingRaw } from "../domain/settings.js?v=34";
-import { state } from "../core/state.js?v=34";
-import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=34";
-import { api } from "../core/api-client.js?v=34";
-import { apiMode } from "../core/config.js?v=34";
-import { dataStore } from "../core/data-store.js?v=34";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=34";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=34";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=34";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=34";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=34";
-import { valueHtml } from "../ui/list-engine.js?v=34";
-import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=34";
-import { openDuplicateEmployees } from "./employees.js?v=34";
-import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=34";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=34";
-import { render } from "../app/router.js?v=34";
-import { icon } from "../ui/icons.js?v=34";
-import { loaderHtml } from "../ui/loader.js?v=34";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=34";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=35";
+import { getSettingRaw } from "../domain/settings.js?v=35";
+import { state } from "../core/state.js?v=35";
+import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=35";
+import { api } from "../core/api-client.js?v=35";
+import { apiMode } from "../core/config.js?v=35";
+import { dataStore } from "../core/data-store.js?v=35";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=35";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=35";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=35";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=35";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=35";
+import { valueHtml } from "../ui/list-engine.js?v=35";
+import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=35";
+import { openDuplicateEmployees } from "./employees.js?v=35";
+import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=35";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=35";
+import { render } from "../app/router.js?v=35";
+import { icon } from "../ui/icons.js?v=35";
+import { loaderHtml, withPageLoader } from "../ui/loader.js?v=35";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=35";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
@@ -67,7 +67,7 @@ export async function renderUsers(){
  const kpi={total:totalAll,adminActive:adminRes?adminRes.total:undefined,active:activeRes?activeRes.total:undefined,suspended:activeRes?Math.max(0,totalAll-activeRes.total):undefined};
  const errorLogRes=errorLogSettled.status==="fulfilled"?errorLogSettled.value:null;
  $("#content").innerHTML=dupCardHtml()+backupCardHtml()+errorLogCardHtml(errorLogRes)+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
- const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;resetPage("users-list");const pos=e.target.selectionStart;clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(async()=>{await renderUsers();const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}},300)};
+ const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;resetPage("users-list");const pos=e.target.selectionStart;clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(async()=>{await withPageLoader(()=>renderUsers());const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}},300)};
  $("#exportBtn").onclick=guardHandler(async()=>{const all=await dataStore.fetchAllFiltered("users",{search:state.search.trim()});exportCSV("users",all.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})))});
  fetchBackupStatus().then(paintBackupStatus);
  const bkNow=$("#dbBackupNowBtn");if(bkNow)bkNow.onclick=guardHandler(()=>withBusy(bkNow,async()=>{const st=await runDriveBackup();if(st)paintBackupStatus(st)}));

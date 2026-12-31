@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=34";
-import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=34";
+import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=35";
+import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=35";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = p => readFileSync(join(root, p), "utf8");

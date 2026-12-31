@@ -1,23 +1,23 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=34";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=34";
-import { state } from "../core/state.js?v=34";
-import { canModule } from "../core/permissions.js?v=34";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=34";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=34";
-import { renderNav } from "../ui/nav.js?v=34";
-import { renderList } from "../ui/list-engine.js?v=34";
-import { renderDashboard } from "../features/dashboard.js?v=34";
-import { renderReports } from "../features/reports.js?v=34";
-import { renderUsers } from "../features/users-admin.js?v=34";
-import { renderWhatsApp } from "../features/whatsapp.js?v=34";
-import { renderMyAccount } from "../features/my-account.js?v=34";
-import { renderMailbox } from "../features/mailbox.js?v=34";
-import { renderAbout } from "../features/about.js?v=34";
-import { icon } from "../ui/icons.js?v=34";
-import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=34";
-import { t, moduleTitle, isEn } from "../core/i18n.js?v=34";
+import { MODULES } from "../domain/modules-registry.js?v=35";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=35";
+import { state } from "../core/state.js?v=35";
+import { canModule } from "../core/permissions.js?v=35";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=35";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=35";
+import { renderNav } from "../ui/nav.js?v=35";
+import { renderList } from "../ui/list-engine.js?v=35";
+import { renderDashboard } from "../features/dashboard.js?v=35";
+import { renderReports } from "../features/reports.js?v=35";
+import { renderUsers } from "../features/users-admin.js?v=35";
+import { renderWhatsApp } from "../features/whatsapp.js?v=35";
+import { renderMyAccount } from "../features/my-account.js?v=35";
+import { renderMailbox } from "../features/mailbox.js?v=35";
+import { renderAbout } from "../features/about.js?v=35";
+import { icon } from "../ui/icons.js?v=35";
+import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=35";
+import { t, moduleTitle, isEn } from "../core/i18n.js?v=35";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.
@@ -101,8 +101,10 @@ async function renderInner(seq) {
   // مؤشر تحميل فوري عند كل تنقّل: الشاشات تطلب صفحاتها بنفسها بعد
   // التبعيات، وبدون هذا يبقى محتوى القسم السابق ظاهرًا صامتًا طوال
   // انتظار الخادم (علّق «مديرو النظام» هكذا فوق محتوى التنبيهات).
-  showPageLoader();
+  // اللودر الداخلي أولًا: يكفي وحده، والتنسيق المركزي في loader.js
+  // يمنع overlay الصفحة من الظهور معه (لودر واحد بس — قاعدة اللودر الواحد).
   $("#content").innerHTML = pageLoaderHtml(t("loading") + " — " + moduleTitle(key, m.title));
+  showPageLoader();
   if (!dataStore.allReady(deps)) {
     try {
       await ensureCollections(deps);

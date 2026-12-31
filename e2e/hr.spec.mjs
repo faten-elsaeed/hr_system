@@ -24,7 +24,7 @@ const SEED_EMPLOYEE = {
 };
 
 // خادم وهمي في ذاكرة الاختبار: يحتفظ بالصفوف المحفوظة ليثبت الحفظ/الحذف.
-function installMockApi(page, calls) {
+function installMockApi(page, calls, opts = {}) {
   const store = { employees: [{ ...SEED_EMPLOYEE }, ...Array.from({ length: 29 }, (_, i) => ({ ...SEED_EMPLOYEE, id: "emp-e2e-" + (i + 2), employee_no: "E2E-" + (i + 2), name_ar: "موظف تجريبي " + (i + 2) }))] };
   return page.route("**://script.google.com/**", async route => {
     const body = JSON.parse(route.request().postData() || "{}");
@@ -45,6 +45,9 @@ function installMockApi(page, calls) {
         }
         return ok({ token: "e2e-token", user: ADMIN, must_change_password: "" });
       case "collections": {
+        // تأخير اختياري لاختبار اللودر أثناء الجلب.
+        const delay = opts.delayCollections ? opts.delayCollections() : 0;
+        if (delay) await new Promise(r => setTimeout(r, delay));
         // محاكاة عقد الاستعلام الخادمي: صفحة واحدة فقط في الرد.
         const data = {}, pagination = {};
         for (const key of body.collections || []) {
@@ -317,4 +320,41 @@ test("لغة إنجليزية عميقة: لوحة ومديرون ونموذج،
   await page.click("#langBtn");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("#pageTitle")).toContainText("ملفات العاملين");
+});
+
+test("لودر واحد بس: التنقّل داخلي فقط، وpagination overlay فوق الصفحة", async ({ page }) => {
+  const calls = [];
+  let delay = 800;
+  await installMockApi(page, calls, { delayCollections: () => delay });
+  await page.goto("/index.html");
+  await page.waitForFunction(() => window.__hrAppReady === true);
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+
+  // أثناء تحميل لوحة المعلومات: لودر داخلي واحد فقط، بلا overlay صفحة.
+  await expect(page.locator("#content .hr-page-loader .hr-loader")).toBeVisible();
+  await expect(page.locator("#pageLoader")).toBeHidden();
+  expect(await page.locator(".hr-loader:visible").count()).toBe(1);
+  await expect(page.locator("#pageTitle")).toContainText("لوحة المعلومات");
+  await expect(page.locator(".hr-loader:visible")).toHaveCount(0);
+
+  // تنقّل لقسم: داخلي فقط أيضًا.
+  const employeesItem = page.locator('#sideNav [data-module="employees"]');
+  await page.locator("#sideNav .nav-group-head", { hasText: "العاملون" }).first().click();
+  await expect(employeesItem).toBeVisible();
+  await employeesItem.click();
+  await expect(page.locator("#content .hr-page-loader .hr-loader")).toBeVisible();
+  await expect(page.locator("#pageLoader")).toBeHidden();
+  expect(await page.locator(".hr-loader:visible").count()).toBe(1);
+  await expect(page.locator(".pager-range")).toContainText("عرض 1–25 من 30");
+
+  // pagination: overlay فوق الصفحة أثناء الجلب، بلا لودر داخلي، ويختفي بعده.
+  await page.click('[data-pager-key="employees"][data-pager-page="2"]');
+  await expect(page.locator("#pageLoader")).toBeVisible();
+  await expect(page.locator("#content .hr-loader")).toHaveCount(0);
+  expect(await page.locator(".hr-loader:visible").count()).toBe(1);
+  await expect(page.locator(".pager-range")).toContainText("عرض 26–30 من 30");
+  await expect(page.locator("#pageLoader")).toBeHidden();
+  delay = 0;
 });

@@ -2,10 +2,10 @@
 // رسائل عربية، إعادة محاولة للقراءة فقط، ومعالجة مركزية لانتهاء الجلسة
 // وإجبار تغيير كلمة المرور المؤقتة. عقد الطلب كما هو: POST نصي JSON
 // بصيغة {...payload, action, token} حتى لا يغيّر payload الحقلين المحجوزين.
-import { HR_CONFIG } from "./config.js?v=34";
-import { state } from "./state.js?v=34";
-import { ApiError, classifyServerMessage } from "./errors.js?v=34";
-import { reportApiError } from "./error-reporter.js?v=34";
+import { HR_CONFIG } from "./config.js?v=35";
+import { state } from "./state.js?v=35";
+import { ApiError, classifyServerMessage } from "./errors.js?v=35";
+import { reportApiError } from "./error-reporter.js?v=35";
 
 export const READ_ACTIONS = new Set(["collections", "bootstrap", "bootstrapLite"]);
 const NO_SESSION_HANDLER = new Set(["login", "logout"]);

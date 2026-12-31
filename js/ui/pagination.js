@@ -1,9 +1,10 @@
 // مكوّن pagination موحّد لكل قوائم النظام: صفحة محفوظة لكل قائمة في
 // الجلسة، حجم صفحة قابل للضبط ومحفوظ على الجهاز، وأزرار سابق/التالي
 // وأرقام صفحات وعدد النتائج. البحث والفلترة يعيدان للصفحة الأولى.
-import { state, storageGet, storageSet } from "../core/state.js?v=34";
-import { esc } from "./dom.js?v=34";
-import { icon } from "./icons.js?v=34";
+import { state, storageGet, storageSet } from "../core/state.js?v=35";
+import { esc } from "./dom.js?v=35";
+import { icon } from "./icons.js?v=35";
+import { withPageLoader } from "./loader.js?v=35";
 
 export const PAGE_SIZES = [10, 25, 50, 100];
 export const DEFAULT_PAGE_SIZE = 25;
@@ -96,18 +97,20 @@ export function pagerHtml(key, total, size = pageSize()) {
 }
 
 // يربط أزرار كل القوائم الظاهرة؛ rerender يعيد رسم الشاشة الحالية.
+// تغيير الصفحة/الحجم يعيد الجلب فوق قائمة معروضة بلا لودر داخلي،
+// فيظهر overlay الصفحة أثناء الجلب ويختفي بعده (قاعدة اللودر الواحد).
 export function bindPagers(rerender, root = document) {
   root.querySelectorAll("[data-pager-page]").forEach(b => {
     b.onclick = () => {
       if (b.disabled) return;
       setPage(b.dataset.pagerKey, Number(b.dataset.pagerPage));
-      rerender();
+      withPageLoader(() => rerender());
     };
   });
   root.querySelectorAll("[data-pager-size]").forEach(sel => {
     sel.onchange = () => {
       setPageSize(sel.value);
-      rerender();
+      withPageLoader(() => rerender());
     };
   });
 }
