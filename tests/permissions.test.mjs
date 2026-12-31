@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "../js/core/state.js?v=24";
-import { parsePerms, defaultPerms, userPerms, canEdit, canModule, canWriteMailbox } from "../js/core/permissions.js?v=24";
-import { MODULES, ROLE_MODULES, PERM_MODULES, COLLECTION_KEYS } from "../js/domain/modules-registry.js?v=24";
-import { assertCanWrite } from "../js/core/repository.js?v=24";
+import { state } from "../js/core/state.js?v=25";
+import { parsePerms, defaultPerms, userPerms, canEdit, canModule, canWriteMailbox } from "../js/core/permissions.js?v=25";
+import { MODULES, ROLE_MODULES, PERM_MODULES, COLLECTION_KEYS } from "../js/domain/modules-registry.js?v=25";
+import { assertCanWrite } from "../js/core/repository.js?v=25";
 
 function as(user) { state.user = user; }
 

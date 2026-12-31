@@ -1,28 +1,34 @@
 // نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
 // البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
-import { apiMode, demoMode } from "./core/config.js?v=24";
-import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=24";
-import { api, configureApi } from "./core/api-client.js?v=24";
-import { dataStore, ensureCollections } from "./core/data-store.js?v=24";
-import { setDemoAdapter } from "./core/repository.js?v=24";
-import { canModule } from "./core/permissions.js?v=24";
-import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=24";
-import { errorMessage } from "./core/errors.js?v=24";
-import { $ } from "./ui/dom.js?v=24";
-import { MODULES } from "./domain/modules-registry.js?v=24";
-import { toast, withBusy, guardHandler } from "./ui/toast.js?v=24";
-import { closeModal } from "./ui/modal.js?v=24";
-import { renderNav } from "./ui/nav.js?v=24";
-import { render, goTo, depsFor } from "./app/router.js?v=24";
-import { importFile } from "./features/employee-import.js?v=24";
-import { hydrateIcons } from "./ui/icons.js?v=24";
+import { apiMode, demoMode } from "./core/config.js?v=25";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=25";
+import { api, configureApi } from "./core/api-client.js?v=25";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=25";
+import { setDemoAdapter } from "./core/repository.js?v=25";
+import { canModule } from "./core/permissions.js?v=25";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=25";
+import { errorMessage } from "./core/errors.js?v=25";
+import { $ } from "./ui/dom.js?v=25";
+import { MODULES } from "./domain/modules-registry.js?v=25";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=25";
+import { closeModal } from "./ui/modal.js?v=25";
+import { renderNav } from "./ui/nav.js?v=25";
+import { render, goTo, depsFor } from "./app/router.js?v=25";
+import { importFile } from "./features/employee-import.js?v=25";
+import { hydrateIcons } from "./ui/icons.js?v=25";
+
+// حارس تنفيذ مزدوج: استرداد حارس الإقلاع قد يعيد استيراد هذه الوحدة
+// بمعامل كسر كاش؛ المعالجات بالتعيين تُستبدل بأمان، لكن استعادة الجلسة
+// ومستمع لوحة المفاتيح يجب ألا يتكررا.
+const hrMainAlreadyStarted = typeof window !== "undefined" && window.__hrMainStarted;
+if (typeof window !== "undefined") window.__hrMainStarted = true;
 
 // الأيقونات تجميلية: فشلها لا يمنع ربط الدخول أبدًا.
 try { hydrateIcons(); } catch (e) { console.warn("hydrateIcons", e); }
 let demoModule = null;
 async function ensureDemo() {
   if (!demoModule) {
-    demoModule = await import("./domain/demo-data.js?v=24"); // كسول: تجريبي فقط
+    demoModule = await import("./domain/demo-data.js?v=25"); // كسول: تجريبي فقط
     setDemoAdapter(demoModule);
   }
   return demoModule;
@@ -203,7 +209,7 @@ $("#menuBtn").onclick = () => {
   const open = $("#sidebar").classList.toggle("open");
   $("#menuBtn").setAttribute("aria-expanded", String(open));
 };
-document.addEventListener("keydown", e => {
+if (!hrMainAlreadyStarted) document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     closeOverlays();
     $("#menuBtn").setAttribute("aria-expanded", "false");
@@ -234,7 +240,7 @@ if (demoMode()) {
 // استعادة الجلسة: إظهار التطبيق فورًا بالمستخدم المحفوظ، والتحقق والعدّادات
 // والإعدادات من bootstrapLite بالخلفية؛ خادم قديم يرجع بنا لمسار bootstrap.
 (async () => {
-  if (!apiMode() || !state.token) return;
+  if (hrMainAlreadyStarted || !apiMode() || !state.token) return;
   const tokenAtStart = state.token;
   const epochAtStart = dataStore.epoch();
   // حارس سباق: خروج/دخول آخر أثناء الطلب يجعل الرد قديمًا فيُهمل كليًا

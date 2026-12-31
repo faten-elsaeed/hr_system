@@ -1,18 +1,18 @@
 // العاملون: كشف/دمج المكرر والملف الكامل بتبويبات تُحمَّل عند النقر.
-import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=24";
-import { state } from "../core/state.js?v=24";
-import { canModule, assertAdmin } from "../core/permissions.js?v=24";
-import { api } from "../core/api-client.js?v=24";
-import { apiMode } from "../core/config.js?v=24";
-import { dataStore, ensureCollections, refreshCollections } from "../core/data-store.js?v=24";
-import { audit, saveDemo } from "../core/repository.js?v=24";
-import { EMP_DUP_FIELDS, normalizeEmployeeKey, sameId } from "../core/validation.js?v=24";
-import { $, $$, esc } from "../ui/dom.js?v=24";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=24";
-import { closeModal, confirmModal } from "../ui/modal.js?v=24";
-import { valueHtml } from "../ui/list-engine.js?v=24";
-import { render } from "../app/router.js?v=24";
-import { icon } from "../ui/icons.js?v=24";
+import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=25";
+import { state } from "../core/state.js?v=25";
+import { canModule, assertAdmin } from "../core/permissions.js?v=25";
+import { api } from "../core/api-client.js?v=25";
+import { apiMode } from "../core/config.js?v=25";
+import { dataStore, ensureCollections, refreshCollections } from "../core/data-store.js?v=25";
+import { audit, saveDemo } from "../core/repository.js?v=25";
+import { EMP_DUP_FIELDS, normalizeEmployeeKey, sameId } from "../core/validation.js?v=25";
+import { $, $$, esc } from "../ui/dom.js?v=25";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=25";
+import { closeModal, confirmModal } from "../ui/modal.js?v=25";
+import { valueHtml } from "../ui/list-engine.js?v=25";
+import { render } from "../app/router.js?v=25";
+import { icon } from "../ui/icons.js?v=25";
 
 function empCompleteness(e){return Object.keys(e).filter(k=>!["id","deleted_at"].includes(k)&&e[k]!==""&&e[k]!=null&&String(e[k]).trim()!=="").length}
 export function localDuplicateGroups(){const emps=state.data.employees||[],parent={};emps.forEach(e=>parent[e.id]=e.id);const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a};EMP_DUP_FIELDS.forEach(([f])=>{const seen={};emps.forEach(e=>{const k=normalizeEmployeeKey(f,e[f]);if(!k)return;if(seen[k])union(seen[k],e.id);else seen[k]=e.id})});const groups={};emps.forEach(e=>{(groups[find(e.id)]=groups[find(e.id)]||[]).push(e)});return Object.values(groups).filter(g=>g.length>1).map(g=>{const sorted=g.slice().sort((a,b)=>empCompleteness(b)-empCompleteness(a));const reasons=EMP_DUP_FIELDS.filter(([f])=>{const vals={};g.forEach(e=>{const k=normalizeEmployeeKey(f,e[f]);if(k)vals[k]=(vals[k]||0)+1});return Object.values(vals).some(n=>n>1)}).map(x=>x[1]);return{ids:sorted.map(e=>e.id),keeper_id:sorted[0].id,reasons,employees:sorted.map(e=>({...e,completeness:empCompleteness(e)}))}})}

@@ -1,22 +1,22 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=24";
-import { getSettingRaw } from "../domain/settings.js?v=24";
-import { state } from "../core/state.js?v=24";
-import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=24";
-import { api } from "../core/api-client.js?v=24";
-import { apiMode } from "../core/config.js?v=24";
-import { dataStore } from "../core/data-store.js?v=24";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=24";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=24";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=24";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=24";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=24";
-import { valueHtml, filteredRows } from "../ui/list-engine.js?v=24";
-import { exportCSV, downloadAdminBackup } from "./export-backup.js?v=24";
-import { openDuplicateEmployees } from "./employees.js?v=24";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=24";
-import { render } from "../app/router.js?v=24";
-import { icon } from "../ui/icons.js?v=24";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=25";
+import { getSettingRaw } from "../domain/settings.js?v=25";
+import { state } from "../core/state.js?v=25";
+import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=25";
+import { api } from "../core/api-client.js?v=25";
+import { apiMode } from "../core/config.js?v=25";
+import { dataStore } from "../core/data-store.js?v=25";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=25";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=25";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=25";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=25";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=25";
+import { valueHtml, filteredRows } from "../ui/list-engine.js?v=25";
+import { exportCSV, downloadAdminBackup } from "./export-backup.js?v=25";
+import { openDuplicateEmployees } from "./employees.js?v=25";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=25";
+import { render } from "../app/router.js?v=25";
+import { icon } from "../ui/icons.js?v=25";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}

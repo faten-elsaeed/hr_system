@@ -14,10 +14,13 @@ function loadBoot() {
       requestSubmit() { this.resubmitted++; }
     };
   }
+  const windowListeners = {};
   const sandbox = {
     console, setTimeout, clearTimeout, Event: class { constructor(type) { this.type = type; } },
-    document: { getElementById: id => forms[id] || null }
+    document: { getElementById: id => forms[id] || null },
+    addEventListener(type, fn) { (windowListeners[type] = windowListeners[type] || []).push(fn); }
   };
+  sandbox.__windowListeners = windowListeners;
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(readFileSync(new URL("../js/boot.js", import.meta.url), "utf8"), sandbox);
@@ -42,4 +45,25 @@ test("index loads boot guard before the app module", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(html.indexOf("js/boot.js") > -1);
   assert.ok(html.indexOf("js/boot.js") < html.indexOf("js/main.js"));
+});
+
+test("script load error triggers one cache-busting recovery and diagnostic message", async () => {
+  const { sandbox, forms } = loadBoot();
+  // محاكاة فشل تحميل وحدة التطبيق في متصفح المستخدم
+  for (const fn of sandbox.__windowListeners.error || []) {
+    fn({ target: { tagName: "SCRIPT", src: "https://faten-elsaeed.github.io/hr_system/js/main.js?v=25" } });
+  }
+  // الاسترداد عبر import() سيفشل في بيئة الاختبار (مسار نسبي) فيظهر التشخيص
+  await new Promise(r => setTimeout(r, 300));
+  assert.match(forms.loginError.textContent, /تعذر تحميل النظام/);
+  assert.match(forms.loginError.textContent, /تفاصيل تقنية للنسخ/);
+  assert.match(forms.loginError.textContent, /main\.js failed to load/);
+  assert.doesNotMatch(forms.loginError.textContent, /https?:\/\//);
+});
+
+test("boot guard source has single-recovery and error capture", () => {
+  const src = readFileSync(new URL("../js/boot.js", import.meta.url), "utf8");
+  assert.match(src, /recoveryTried/);
+  assert.match(src, /unhandledrejection/);
+  assert.match(src, /retry=/);
 });
