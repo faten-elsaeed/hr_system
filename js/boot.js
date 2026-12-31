@@ -26,6 +26,21 @@
     window.queueMicrotask = function (fn) { Promise.resolve().then(fn); };
   }
 
+  // منع وميض الدخول عند التحديث: HTML يبدأ بلودر الإقلاع والدخول مخفي،
+  // وهنا نقرر فورًا (قبل وحدة التطبيق): جلسة محفوظة ⇒ يبقى اللودر حتى
+  // تستعيدها الوحدة أو ترفضها؛ بلا جلسة ⇒ الدخول مباشرة.
+  function hasSavedSession() {
+    try { return Boolean(window.localStorage && window.localStorage.getItem("hr_token")); }
+    catch (e) { return false; }
+  }
+  function revealLogin() {
+    var boot = document.getElementById("bootView");
+    var login = document.getElementById("loginView");
+    if (boot && boot.classList) boot.classList.add("hidden");
+    if (login && login.classList) login.classList.remove("hidden");
+  }
+  if (!hasSavedSession()) revealLogin();
+
   var queuedFormId = null;
   var failTimer = null;
   var recoveryTried = false;
@@ -75,6 +90,7 @@
 
   function showFailure() {
     if (window.__hrAppReady) return;
+    revealLogin(); // لا لودر إقلاع عالقًا عند فشل التحميل: الدخول + التشخيص
     var el = errorEl(queuedFormId);
     if (!el) return;
     var detail = diagnostics.length ? " تفاصيل تقنية للنسخ: [" + diagnostics.join(" | ") + "]" : "";
@@ -94,7 +110,7 @@
     try {
       var script = document.createElement("script");
       script.type = "module";
-      script.src = "js/main.js?v=36&retry=" + Date.now();
+      script.src = "js/main.js?v=37&retry=" + Date.now();
       script.onload = function () {
         // نجاح التحميل يعني أن main نفّذت ونادت __hrMarkReady،
         // فيُعاد الإرسال المحجوز تلقائيًا.

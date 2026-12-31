@@ -1,16 +1,16 @@
 // حسابي كموظف: بياناتي وسجل حركاتي وعهدي والتواصل مع شؤون العاملين.
-import { MODULES } from "../domain/modules-registry.js?v=36";
-import { getSettingRaw } from "../domain/settings.js?v=36";
-import { state } from "../core/state.js?v=36";
-import { canModule } from "../core/permissions.js?v=36";
-import { saveRow } from "../core/repository.js?v=36";
-import { sameId } from "../core/validation.js?v=36";
-import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=36";
-import { withBusy, guardHandler } from "../ui/toast.js?v=36";
-import { goTo, render } from "../app/router.js?v=36";
-import { icon } from "../ui/icons.js?v=36";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=36";
-import { dataStore } from "../core/data-store.js?v=36";
+import { MODULES } from "../domain/modules-registry.js?v=37";
+import { getSettingRaw } from "../domain/settings.js?v=37";
+import { state } from "../core/state.js?v=37";
+import { canModule } from "../core/permissions.js?v=37";
+import { saveRow } from "../core/repository.js?v=37";
+import { sameId } from "../core/validation.js?v=37";
+import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=37";
+import { withBusy, guardHandler } from "../ui/toast.js?v=37";
+import { goTo, render } from "../app/router.js?v=37";
+import { icon } from "../ui/icons.js?v=37";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=37";
+import { dataStore } from "../core/data-store.js?v=37";
 
 // الموظف المرتبط بالحساب فقط — بلا رجوع لأول موظف عند غياب الربط.
 export function myEmployee(){const own=state.user?.employee_id;if(!own)return null;return (state.data.employees||[]).find(e=>sameId(e.id,own))||null}

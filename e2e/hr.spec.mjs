@@ -68,6 +68,7 @@ function installMockApi(page, calls, opts = {}) {
         return ok(out);
       }
       case "bootstrapLite":
+        if (opts.expiredSession) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false, error: "انتهت الجلسة" }) });
         return ok({ user: ADMIN, settings: [], counts: { employees: store.employees.length }, alert_count: 0 });
       case "save": {
         const rows = store[body.collection] || (store[body.collection] = []);
@@ -368,4 +369,46 @@ test("لودر واحد بس: التنقّل داخلي فقط، وpagination ov
   await expect(page.locator(".pager-range")).toContainText("عرض 26–30 من 30");
   await expect(page.locator("#pageLoader")).toBeHidden();
   delay = 0;
+});
+
+test("تحديث بجلسة صالحة بلا وميض دخول، وبلا جلسة دخول مباشرة، ومنتهية دخول بعد التحقق", async ({ page }) => {
+  const calls = [];
+  await installMockApi(page, calls);
+  // مراقب DOM من قبل أي سكريبت صفحة: يسجل أي لحظة تظهر فيها شاشة الدخول.
+  await page.addInitScript(() => {
+    window.__loginSeen = false;
+    const check = () => {
+      const el = document.getElementById("loginView");
+      if (el && !el.classList.contains("hidden") && el.getClientRects().length) window.__loginSeen = true;
+    };
+    new window.MutationObserver(check).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    window.setInterval(check, 5);
+  });
+  // بلا جلسة: الدخول مباشرة.
+  await page.goto("/index.html");
+  await expect(page.locator("#loginView")).toBeVisible();
+  await expect(page.locator("#bootView")).toBeHidden();
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator("#appView")).toBeVisible();
+  // تحديث بجلسة صالحة: لا ظهور للدخول في أي لحظة.
+  await page.reload();
+  await expect(page.locator("#appView")).toBeVisible();
+  await expect(page.locator("#pageTitle")).toContainText("لوحة المعلومات");
+  expect(await page.evaluate(() => window.__loginSeen)).toBe(false);
+  await expect(page.locator("#bootView")).toBeHidden();
+});
+
+test("جلسة منتهية: لودر إقلاع ثم دخول بعد رفض الخادم", async ({ page }) => {
+  const calls = [];
+  await installMockApi(page, calls, { expiredSession: true });
+  await page.addInitScript(user => {
+    localStorage.setItem("hr_token", "expired-token");
+    localStorage.setItem("hr_user", JSON.stringify(user));
+  }, ADMIN);
+  await page.goto("/index.html");
+  await expect(page.locator("#loginView")).toBeVisible();
+  await expect(page.locator("#bootView")).toBeHidden();
+  await expect(page.locator("#appView")).toBeHidden();
 });

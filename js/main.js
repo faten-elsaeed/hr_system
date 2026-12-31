@@ -1,27 +1,27 @@
 // نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
 // البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
-import { apiMode, demoMode } from "./core/config.js?v=36";
-import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=36";
-import { api, configureApi } from "./core/api-client.js?v=36";
-import { installErrorReporting } from "./core/error-reporter.js?v=36";
-import { dataStore, ensureCollections } from "./core/data-store.js?v=36";
-import { setDemoAdapter } from "./core/repository.js?v=36";
-import { canModule } from "./core/permissions.js?v=36";
-import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=36";
-import { errorMessage } from "./core/errors.js?v=36";
-import { $ } from "./ui/dom.js?v=36";
-import { MODULES } from "./domain/modules-registry.js?v=36";
-import { toast, withBusy, guardHandler } from "./ui/toast.js?v=36";
-import { closeModal } from "./ui/modal.js?v=36";
-import { renderNav } from "./ui/nav.js?v=36";
-import { render, goTo, depsFor } from "./app/router.js?v=36";
-import { importFile } from "./features/employee-import.js?v=36";
-import { hydrateIcons, icon } from "./ui/icons.js?v=36";
-import { applyLang, setLang, lang, t } from "./core/i18n.js?v=36";
-import { storageGet, storageSet } from "./core/state.js?v=36";
-import { getSettingRaw } from "./domain/settings.js?v=36";
-import { printDisplayed } from "./ui/list-engine.js?v=36";
-import { esc } from "./ui/dom.js?v=36";
+import { apiMode, demoMode } from "./core/config.js?v=37";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=37";
+import { api, configureApi } from "./core/api-client.js?v=37";
+import { installErrorReporting } from "./core/error-reporter.js?v=37";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=37";
+import { setDemoAdapter } from "./core/repository.js?v=37";
+import { canModule } from "./core/permissions.js?v=37";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=37";
+import { errorMessage } from "./core/errors.js?v=37";
+import { $ } from "./ui/dom.js?v=37";
+import { MODULES } from "./domain/modules-registry.js?v=37";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=37";
+import { closeModal } from "./ui/modal.js?v=37";
+import { renderNav } from "./ui/nav.js?v=37";
+import { render, goTo, depsFor } from "./app/router.js?v=37";
+import { importFile } from "./features/employee-import.js?v=37";
+import { hydrateIcons, icon } from "./ui/icons.js?v=37";
+import { applyLang, setLang, lang, t } from "./core/i18n.js?v=37";
+import { storageGet, storageSet } from "./core/state.js?v=37";
+import { getSettingRaw } from "./domain/settings.js?v=37";
+import { printDisplayed } from "./ui/list-engine.js?v=37";
+import { esc } from "./ui/dom.js?v=37";
 
 // حارس تنفيذ مزدوج: استرداد حارس الإقلاع قد يعيد استيراد هذه الوحدة
 // بمعامل كسر كاش؛ المعالجات بالتعيين تُستبدل بأمان، لكن استعادة الجلسة
@@ -39,7 +39,7 @@ try { hydrateIcons(); } catch (e) { console.warn("hydrateIcons", e); }
 let demoModule = null;
 async function ensureDemo() {
   if (!demoModule) {
-    demoModule = await import("./domain/demo-data.js?v=36"); // كسول: تجريبي فقط
+    demoModule = await import("./domain/demo-data.js?v=37"); // كسول: تجريبي فقط
     setDemoAdapter(demoModule);
   }
   return demoModule;
@@ -51,7 +51,13 @@ function closeOverlays() {
   $("#sidebar").classList.remove("open");
 }
 
+function hideBoot() {
+  const boot = $("#bootView");
+  if (boot) boot.classList.add("hidden");
+}
+
 function showLogin() {
+  hideBoot();
   closeOverlays();
   $("#appView").classList.add("hidden");
   $("#changePassView").classList.add("hidden");
@@ -62,6 +68,7 @@ function showLogin() {
 
 export function showChangePassword(user) {
   if (user) state.user = user;
+  hideBoot();
   closeOverlays();
   $("#loginView").classList.add("hidden");
   $("#appView").classList.add("hidden");
@@ -71,6 +78,7 @@ export function showChangePassword(user) {
 }
 
 function enterApp(user) {
+  hideBoot();
   state.user = user;
   $("#loginView").classList.add("hidden");
   $("#changePassView").classList.add("hidden");
@@ -107,7 +115,9 @@ function onSessionExpired() {
 }
 
 function onMustChange() {
-  if (state.user) showChangePassword(state.user);
+  // حتى بلا مستخدم في الذاكرة (توكن محفوظ فقط): شاشة التغيير مباشرة،
+  // لا وميض دخول ولا لودر إقلاع عالق.
+  showChangePassword(state.user || loadUserLocal() || undefined);
 }
 
 configureApi({ onSessionExpired, onMustChange });
@@ -289,6 +299,8 @@ if (demoMode()) {
 } else if (!apiMode()) {
   $("#demoBox").innerHTML = "<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>";
 }
+
+if (!hrMainAlreadyStarted && (!apiMode() || !state.token)) showLogin();
 
 // استعادة الجلسة: إظهار التطبيق فورًا بالمستخدم المحفوظ، والتحقق والعدّادات
 // والإعدادات من bootstrapLite بالخلفية؛ خادم قديم يرجع بنا لمسار bootstrap.

@@ -55,11 +55,11 @@ test("script load error triggers one cache-busting recovery and diagnostic messa
   const { sandbox, forms } = loadBoot();
   // محاكاة فشل تحميل وحدة التطبيق في متصفح المستخدم
   for (const fn of sandbox.__windowListeners.error || []) {
-    fn({ target: { tagName: "SCRIPT", src: "https://faten-elsaeed.github.io/hr_system/js/main.js?v=36" } });
+    fn({ target: { tagName: "SCRIPT", src: "https://faten-elsaeed.github.io/hr_system/js/main.js?v=37" } });
   }
   // الاسترداد يحقن script type=module بكسر كاش؛ نحاكي فشله فيظهر التشخيص
   assert.equal(sandbox.__injected.type, "module");
-  assert.match(sandbox.__injected.src, /main\.js\?v=36&retry=/);
+  assert.match(sandbox.__injected.src, /main\.js\?v=37&retry=/);
   sandbox.__injected.onerror();
   await new Promise(r => setTimeout(r, 50));
   assert.match(forms.loginError.textContent, /تعذر تحميل النظام/);
@@ -73,4 +73,16 @@ test("boot guard source has single-recovery and error capture", () => {
   assert.match(src, /recoveryTried/);
   assert.match(src, /unhandledrejection/);
   assert.match(src, /retry=/);
+});
+
+test("saved session keeps boot loader and login hidden; no session reveals login", () => {
+  // loadBoot sandbox has no localStorage/views: guard must not throw and
+  // index must start with boot loader visible + login hidden (no flash).
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="bootView" class="boot-wrap"/);
+  assert.match(html, /id="loginView" class="login-wrap hidden"/);
+  assert.ok(html.indexOf('id="bootView"') < html.indexOf('id="loginView"'));
+  const src = readFileSync(new URL("../js/boot.js", import.meta.url), "utf8");
+  assert.match(src, /hr_token/);
+  assert.match(src, /if \(!hasSavedSession\(\)\) revealLogin\(\);/);
 });

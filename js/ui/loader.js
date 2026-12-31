@@ -5,8 +5,8 @@
 // (داخل المحتوى/بطاقة) له الأولوية ويكفي وحده؛ overlay الصفحة لا يظهر
 // معه أبدًا، ويظهر فقط في تحميل بلا مؤشر داخلي — كتغيير صفحة
 // pagination أو بحث/فلتر يعيد الجلب فوق قائمة معروضة.
-import { esc } from "./dom.js?v=36";
-import { t } from "../core/i18n.js?v=36";
+import { esc } from "./dom.js?v=37";
+import { t } from "../core/i18n.js?v=37";
 
 export function loaderHtml(label, size = "") {
   const text = label == null ? t("loading") : label;
