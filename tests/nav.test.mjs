@@ -1,9 +1,9 @@
 // اختبار نموذج القائمة الجانبية: بحث وترتيب وأيقونات المجموعات
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterNavGroups, normalizeSearch, sortNavGroups, groupIcon } from "../js/ui/nav-model.js?v=22";
-import { MODULES } from "../js/domain/modules-registry.js?v=22";
-import { hasIcon } from "../js/ui/icons.js?v=22";
+import { filterNavGroups, normalizeSearch, sortNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup } from "../js/ui/nav-model.js?v=23";
+import { MODULES } from "../js/domain/modules-registry.js?v=23";
+import { hasIcon } from "../js/ui/icons.js?v=23";
 
 const groups = () => {
   const g = {};
@@ -34,4 +34,19 @@ test("ترتيب المجموعات: الرئيسية وإدارة النظام 
 test("كل مجموعة لها أيقونة موجودة في السجل", () => {
   for (const [g] of groups()) assert.ok(hasIcon(groupIcon(g)), g);
   assert.equal(normalizeSearch("الإقامات"), "الاقامات");
+});
+
+test("Accordion أحادي: مجموعة واحدة مفتوحة وفتح أخرى يقفل السابقة", () => {
+  // الافتراضي: مجموعة القسم الحالي
+  assert.equal(resolveOpenGroup(undefined, "العاملون"), "العاملون");
+  assert.equal(resolveOpenGroup(undefined, undefined), null);
+  // فتح مجموعة جديدة يستبدل المفتوحة (لا تتجمع)
+  let open = nextOpenGroup(undefined, "العاملون", "الرواتب");
+  assert.equal(open, "الرواتب");
+  open = nextOpenGroup(open, "العاملون", "التأمينات");
+  assert.equal(open, "التأمينات");
+  // الضغط على المفتوحة نفسها يقفلها
+  assert.equal(nextOpenGroup(open, "العاملون", "التأمينات"), null);
+  // بعد قفل الكل، الفتح من جديد يعمل
+  assert.equal(nextOpenGroup(null, "العاملون", "العاملون"), "العاملون");
 });

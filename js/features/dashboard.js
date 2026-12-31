@@ -1,10 +1,10 @@
 // لوحة المعلومات.
-import { state } from "../core/state.js?v=22";
-import { canModule } from "../core/permissions.js?v=22";
-import { allAlerts } from "../domain/alerts.js?v=22";
-import { $, $$, esc, daysUntil, fmtMoney, fmtDate } from "../ui/dom.js?v=22";
-import { goTo } from "../app/router.js?v=22";
-import { icon } from "../ui/icons.js?v=22";
+import { state } from "../core/state.js?v=23";
+import { canModule } from "../core/permissions.js?v=23";
+import { allAlerts } from "../domain/alerts.js?v=23";
+import { $, $$, esc, daysUntil, fmtMoney, fmtDate } from "../ui/dom.js?v=23";
+import { goTo } from "../app/router.js?v=23";
+import { icon } from "../ui/icons.js?v=23";
 
 export function renderDashboard(){
  const emps=state.data.employees||[],active=emps.filter(e=>e.employment_status==="نشط"),saudi=active.filter(e=>e.is_saudi==="نعم").length,alerts=allAlerts(),payroll=state.data.payroll||[];

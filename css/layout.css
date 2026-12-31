@@ -13,9 +13,13 @@
 .nav-card.active{background:var(--primary-gradient);color:#fff;box-shadow:0 8px 18px rgba(95,55,32,.28)}
 .nav-card.active .icon-svg{color:#fff}
 .nav-card span{flex:1}
-.nav-chevron{color:var(--muted)!important}
+.nav-chevron{color:var(--muted)!important;transition:transform .35s ease}
 .nav-card.active .nav-chevron{color:#fff!important}
-.nav-items{display:grid;gap:.1rem;padding:.45rem .35rem .2rem}
+.nav-group.open .nav-chevron{transform:rotate(-90deg)}
+/* Accordion أحادي: الفتح والقفل بأنيميشن ارتفاع وشفافية ناعم */
+.nav-items-wrap{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .3s ease}
+.nav-group.open .nav-items-wrap{grid-template-rows:1fr;opacity:1}
+.nav-items{display:grid;gap:.1rem;padding:.45rem .35rem .2rem;overflow:hidden;min-height:0}
 .nav-item{width:100%;display:flex;align-items:center;gap:.55rem;border:0;background:transparent;color:#4a382c;padding:.48rem .7rem;border-radius:10px;cursor:pointer;text-align:right;font-weight:600;font-size:.86rem}
 .nav-item .icon-svg{color:var(--primary-light)}
 .nav-item span{flex:1}

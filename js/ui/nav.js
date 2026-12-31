@@ -2,16 +2,16 @@
 // على طريقة كروت بيضاء فوق خلفية كريمي، والمجموعة المفتوحة بنية.
 // العدّادات من المجموعات المحمّلة أو عدّادات الخادم، وشارة التنبيهات
 // من الحزمة المحمّلة أو alert_count القادم من الخادم.
-import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=22";
-import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=22";
-import { state } from "../core/state.js?v=22";
-import { canModule } from "../core/permissions.js?v=22";
-import { dataStore } from "../core/data-store.js?v=22";
-import { apiMode, companyName } from "../core/config.js?v=22";
-import { $, $$, esc } from "./dom.js?v=22";
-import { goTo } from "../app/router.js?v=22";
-import { icon } from "./icons.js?v=22";
-import { filterNavGroups, groupIcon, sortNavGroups } from "./nav-model.js?v=22";
+import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=23";
+import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=23";
+import { state } from "../core/state.js?v=23";
+import { canModule } from "../core/permissions.js?v=23";
+import { dataStore } from "../core/data-store.js?v=23";
+import { apiMode, companyName } from "../core/config.js?v=23";
+import { $, $$, esc } from "./dom.js?v=23";
+import { goTo } from "../app/router.js?v=23";
+import { icon } from "./icons.js?v=23";
+import { filterNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup, sortNavGroups } from "./nav-model.js?v=23";
 
 function navCount(key) {
   if (key === "alerts") {
@@ -23,8 +23,9 @@ function navCount(key) {
   return dataStore.countFor(key);
 }
 
-// حالة الطي داخل الجلسة فقط؛ null يعني الافتراضي: مجموعة القسم الحالي مفتوحة
-let openGroups = null;
+// Accordion أحادي الفتح: مجموعة واحدة فقط مفتوحة في أي وقت.
+// undefined = لم يختر المستخدم بعد (مجموعة القسم الحالي)، null = الكل مقفل.
+let openGroup;
 const countBadge = key => {
   const n = navCount(key);
   return n != null ? `<small class="nav-count">${n}</small>` : "";
@@ -45,8 +46,10 @@ export function renderNav() {
     .forEach(([k, m]) => { (groups[m.group] = groups[m.group] || []).push([k, m]); });
   const visible = filterNavGroups(sortNavGroups(Object.entries(groups)), query);
   const currentGroup = MODULES[state.module]?.group;
+  const searching = Boolean(query.trim());
+  // أثناء البحث تظهر كل المطابقات مفتوحة؛ عند مسحه نعود لمجموعة واحدة.
   const isOpen = group =>
-    Boolean(query.trim()) || (openGroups ? openGroups.has(group) : group === currentGroup);
+    searching || group === resolveOpenGroup(openGroup, currentGroup);
 
   $("#sideNav").innerHTML = visible.length ? visible.map(([group, items]) => {
     if (items.length === 1) {
@@ -54,9 +57,11 @@ export function renderNav() {
       return `<button class="nav-card ${state.module === k ? "active" : ""}" data-module="${k}">${icon(m.icon, 18)}<span>${esc(m.title)}</span>${countBadge(k)}</button>`;
     }
     const open = isOpen(group);
-    return `<div class="nav-group ${open ? "open" : ""}">
-      <button class="nav-card nav-group-head ${open ? "active" : ""}" data-group="${esc(group)}" aria-expanded="${open}">${icon(groupIcon(group), 18)}<span>${esc(group)}</span>${icon(open ? "chevron-up" : "chevron-left", 16, "nav-chevron")}</button>
-      ${open ? `<div class="nav-items">${items.map(itemRow).join("")}</div>` : ""}
+    // العناصر موجودة دائمًا في DOM والفتح/القفل بكلاس فقط، حتى يعمل
+    // أنيميشن الارتفاع في CSS دون إعادة رسم تقتله.
+    return `<div class="nav-group ${open ? "open" : ""}" data-group-wrap="${esc(group)}">
+      <button class="nav-card nav-group-head ${open ? "active" : ""}" data-group="${esc(group)}" aria-expanded="${open}">${icon(groupIcon(group), 18)}<span>${esc(group)}</span>${icon("chevron-left", 16, "nav-chevron")}</button>
+      <div class="nav-items-wrap" ${open ? "" : "inert"}><div class="nav-items">${items.map(itemRow).join("")}</div></div>
     </div>`;
   }).join("") : `<p class="nav-empty">لا توجد أقسام مطابقة للبحث</p>`;
 
@@ -66,9 +71,18 @@ export function renderNav() {
     goTo(b.dataset.module);
   });
   $$("#sideNav [data-group]").forEach(b => b.onclick = () => {
-    if (!openGroups) openGroups = new Set(currentGroup ? [currentGroup] : []);
-    openGroups.has(b.dataset.group) ? openGroups.delete(b.dataset.group) : openGroups.add(b.dataset.group);
-    renderNav();
+    if (searching) return; // أثناء البحث المطابقات مفتوحة كلها
+    openGroup = nextOpenGroup(openGroup, currentGroup, b.dataset.group);
+    // تبديل الكلاسات فقط دون إعادة رسم: المفتوحة سابقًا تقفل بأنيميشن
+    // والجديدة تفتح بأنيميشن في نفس الوقت.
+    $$("#sideNav .nav-group").forEach(wrap => {
+      const open = wrap.dataset.groupWrap === openGroup;
+      wrap.classList.toggle("open", open);
+      const head = wrap.querySelector(".nav-group-head");
+      head.classList.toggle("active", open);
+      head.setAttribute("aria-expanded", String(open));
+      wrap.querySelector(".nav-items-wrap").toggleAttribute("inert", !open);
+    });
   });
   $("#userChip").innerHTML = `<b>${esc(state.user.display_name || state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(ROLE_LABELS[state.user.role] || state.user.role)}</span>`;
   const ac = navCount("alerts"); $("#alertCount").textContent = ac != null ? ac : "…";
