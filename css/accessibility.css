@@ -1,4 +1,4 @@
-/* الوصول والتباين وتقليل الحركة — جزء من تقسيم app.css؛ ترتيب التحميل في index.html يحفظ cascade */
+/* الوصول والتباين وتقليل الحركة — ترتيب التحميل في index.html يحفظ cascade (identity بعد responsive مقصود) */
 
 /* فحص 2026-12-25: وصول وتباين */
 :focus-visible{outline:3px solid #7a3b12;outline-offset:2px}

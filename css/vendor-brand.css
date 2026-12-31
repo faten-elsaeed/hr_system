@@ -1,4 +1,4 @@
-/* هوية فاتن للحلول البرمجية — جزء من تقسيم app.css؛ ترتيب التحميل في index.html يحفظ cascade */
+/* هوية فاتن للحلول البرمجية — ترتيب التحميل في index.html يحفظ cascade (identity بعد responsive مقصود) */
 
 /* هوية فاتن للحلول البرمجية */
 .vendor-brand{display:flex;align-items:center;gap:.75rem;text-align:start}

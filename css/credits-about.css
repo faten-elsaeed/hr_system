@@ -1,4 +1,4 @@
-/* الاعتماد وحول النظام — جزء من تقسيم app.css؛ ترتيب التحميل في index.html يحفظ cascade */
+/* الاعتماد وحول النظام — ترتيب التحميل في index.html يحفظ cascade (identity بعد responsive مقصود) */
 
 /* اعتماد فكرة وإشراف وتصميم وبرمجة النظام */
 .system-credits{margin-top:1rem;background:linear-gradient(135deg,#fff8ef,#fff3d6);border:1px solid #ecd9ae;border-inline-start:5px solid var(--yellow);border-radius:16px;padding:.85rem 1rem;display:grid;gap:.35rem;color:var(--brown);font-size:.94rem;line-height:1.7}

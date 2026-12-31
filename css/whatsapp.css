@@ -1,4 +1,4 @@
-/* خدمات واتساب — جزء من تقسيم app.css؛ ترتيب التحميل في index.html يحفظ cascade */
+/* خدمات واتساب — ترتيب التحميل في index.html يحفظ cascade (identity بعد responsive مقصود) */
 
 /* خدمات واتساب */
 .wa-gate{text-align:center;padding:2.2rem 1.2rem}.wa-gate-icon{font-size:3rem}.wa-head{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}

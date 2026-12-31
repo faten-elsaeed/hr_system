@@ -1,0 +1,1 @@
+{"description":"نظام شؤون العاملين — واجهة ES modules بلا خطوة بناء","name":"hr-system","private":true,"scripts":{"check":"for f in $(find js tests -name '*.js' -o -name '*.mjs' | sort); do node --check \"$f\" || exit 1; done; echo OK","test":"node --test tests/*.test.mjs"},"type":"module"}
