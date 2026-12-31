@@ -86,24 +86,27 @@
     failTimer = setTimeout(showFailure, ms);
   }
 
-  // استرداد واحد فقط: إعادة استيراد وحدة التطبيق بمعامل كسر كاش فريد.
-  // import() عبر Function حتى لا يكسر تحليلُه متصفحًا أقدم لا يعرفه.
+  // استرداد واحد فقط: حقن عنصر script type=module برابط كسر كاش فريد.
+  // بلا eval/Function إطلاقًا، فلا يصطدم بـ CSP (script-src 'self').
   function recover() {
     if (recoveryTried || window.__hrAppReady) return;
     recoveryTried = true;
-    var url = "js/main.js?v=25&retry=" + Date.now();
     try {
-      var dynamicImport = new Function("u", "return import(u)");
-      dynamicImport(url).then(function () {
-        // نجاح الاستيراد يعني أن main نفّذت ونادت __hrMarkReady،
+      var script = document.createElement("script");
+      script.type = "module";
+      script.src = "js/main.js?v=26&retry=" + Date.now();
+      script.onload = function () {
+        // نجاح التحميل يعني أن main نفّذت ونادت __hrMarkReady،
         // فيُعاد الإرسال المحجوز تلقائيًا.
         if (!window.__hrAppReady) armFailureTimer(3000);
-      }, function (err) {
-        record("retry", (err && err.message) || err || "import failed");
+      };
+      script.onerror = function () {
+        record("retry", "main.js module failed to load");
         showFailure();
-      });
+      };
+      (document.head || document.documentElement).appendChild(script);
     } catch (err) {
-      record("retry", (err && err.message) || err || "import unsupported");
+      record("retry", (err && err.message) || err || "recovery unsupported");
       showFailure();
     }
   }

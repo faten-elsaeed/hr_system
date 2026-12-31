@@ -17,7 +17,11 @@ function loadBoot() {
   const windowListeners = {};
   const sandbox = {
     console, setTimeout, clearTimeout, Event: class { constructor(type) { this.type = type; } },
-    document: { getElementById: id => forms[id] || null },
+    document: {
+      getElementById: id => forms[id] || null,
+      createElement: () => ({}),
+      head: { appendChild: el => { sandbox.__injected = el; } }
+    },
     addEventListener(type, fn) { (windowListeners[type] = windowListeners[type] || []).push(fn); }
   };
   sandbox.__windowListeners = windowListeners;
@@ -51,10 +55,13 @@ test("script load error triggers one cache-busting recovery and diagnostic messa
   const { sandbox, forms } = loadBoot();
   // محاكاة فشل تحميل وحدة التطبيق في متصفح المستخدم
   for (const fn of sandbox.__windowListeners.error || []) {
-    fn({ target: { tagName: "SCRIPT", src: "https://faten-elsaeed.github.io/hr_system/js/main.js?v=25" } });
+    fn({ target: { tagName: "SCRIPT", src: "https://faten-elsaeed.github.io/hr_system/js/main.js?v=26" } });
   }
-  // الاسترداد عبر import() سيفشل في بيئة الاختبار (مسار نسبي) فيظهر التشخيص
-  await new Promise(r => setTimeout(r, 300));
+  // الاسترداد يحقن script type=module بكسر كاش؛ نحاكي فشله فيظهر التشخيص
+  assert.equal(sandbox.__injected.type, "module");
+  assert.match(sandbox.__injected.src, /main\.js\?v=26&retry=/);
+  sandbox.__injected.onerror();
+  await new Promise(r => setTimeout(r, 50));
   assert.match(forms.loginError.textContent, /تعذر تحميل النظام/);
   assert.match(forms.loginError.textContent, /تفاصيل تقنية للنسخ/);
   assert.match(forms.loginError.textContent, /main\.js failed to load/);

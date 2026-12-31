@@ -44,6 +44,16 @@ export function filterNavGroups(groups, query) {
     .filter(([, items]) => items.length);
 }
 
+// Accordion أحادي الفتح: مجموعة واحدة مفتوحة في أي وقت.
+// openGroup: اسم المجموعة المفتوحة، أو null (الكل مقفل)، أو undefined
+// (لم يختر المستخدم بعد → مجموعة القسم الحالي).
+export function resolveOpenGroup(openGroup, currentGroup) {
+  return openGroup === undefined ? (currentGroup || null) : openGroup;
+}
+export function nextOpenGroup(openGroup, currentGroup, clickedGroup) {
+  return resolveOpenGroup(openGroup, currentGroup) === clickedGroup ? null : clickedGroup;
+}
+
 const GROUP_ORDER = ["الرئيسية", "إدارة النظام"];
 export function sortNavGroups(groups) {
   return [...groups].sort((a, b) => {

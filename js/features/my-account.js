@@ -1,14 +1,14 @@
 // حسابي كموظف: بياناتي وسجل حركاتي وعهدي والتواصل مع شؤون العاملين.
-import { MODULES } from "../domain/modules-registry.js?v=25";
-import { getSettingRaw } from "../domain/settings.js?v=25";
-import { state } from "../core/state.js?v=25";
-import { canModule } from "../core/permissions.js?v=25";
-import { saveRow } from "../core/repository.js?v=25";
-import { sameId } from "../core/validation.js?v=25";
-import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=25";
-import { withBusy, guardHandler } from "../ui/toast.js?v=25";
-import { goTo, render } from "../app/router.js?v=25";
-import { icon } from "../ui/icons.js?v=25";
+import { MODULES } from "../domain/modules-registry.js?v=26";
+import { getSettingRaw } from "../domain/settings.js?v=26";
+import { state } from "../core/state.js?v=26";
+import { canModule } from "../core/permissions.js?v=26";
+import { saveRow } from "../core/repository.js?v=26";
+import { sameId } from "../core/validation.js?v=26";
+import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=26";
+import { withBusy, guardHandler } from "../ui/toast.js?v=26";
+import { goTo, render } from "../app/router.js?v=26";
+import { icon } from "../ui/icons.js?v=26";
 
 // الموظف المرتبط بالحساب فقط — بلا رجوع لأول موظف عند غياب الربط.
 export function myEmployee(){const own=state.user?.employee_id;if(!own)return null;return (state.data.employees||[]).find(e=>sameId(e.id,own))||null}

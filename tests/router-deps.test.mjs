@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "../js/core/state.js?v=25";
-import { depsFor } from "../js/app/router.js?v=25";
-import { ALERT_BUNDLE } from "../js/domain/alerts.js?v=25";
+import { state } from "../js/core/state.js?v=26";
+import { depsFor } from "../js/app/router.js?v=26";
+import { ALERT_BUNDLE } from "../js/domain/alerts.js?v=26";
 
 const as = role => { state.user = { username: "u", role, employee_id: "emp1" }; };
 const set = arr => new Set(arr);
