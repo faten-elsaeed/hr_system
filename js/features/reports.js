@@ -1,19 +1,20 @@
 // التقارير والحاسبات.
-import { state } from "../core/state.js?v=18";
-import { canModule, canEdit } from "../core/permissions.js?v=18";
-import { getSetting } from "../domain/settings.js?v=18";
-import { saveRow } from "../core/repository.js?v=18";
-import { ensureCollections } from "../core/data-store.js?v=18";
-import { sameId } from "../core/validation.js?v=18";
-import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=18";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=18";
-import { goTo } from "../app/router.js?v=18";
+import { state } from "../core/state.js?v=19";
+import { canModule, canEdit } from "../core/permissions.js?v=19";
+import { getSetting } from "../domain/settings.js?v=19";
+import { saveRow } from "../core/repository.js?v=19";
+import { ensureCollections } from "../core/data-store.js?v=19";
+import { sameId } from "../core/validation.js?v=19";
+import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=19";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=19";
+import { goTo } from "../app/router.js?v=19";
+import { icon } from "../ui/icons.js?v=19";
 
 export function renderReports(){
  const emps=state.data.employees||[];
  $("#content").innerHTML=`<div class="report-credit"><span>فاتن للحلول البرمجية · تصميم وبرمجة التقارير: <b>المهندسة فاتن السعيد البيلي</b></span><small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></div><div class="grid two">
  <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
- ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ←</span></button>`).join("")}
+ ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ${icon("back",15)}</span></button>`).join("")}
  </div><p class="muted">التصدير متاح لمن له صلاحية تعديل القسم فقط، وراجع البيانات الحساسة قبل مشاركتها.</p></div>
  <div class="grid">
   <div class="card"><h3>حاسبة التأمينات GOSI</h3><div class="form-grid"><label>أجر الاشتراك<input id="gosiWage" type="number" min="0" value="10000"></label><label>الجنسية<select id="gosiType"><option value="saudi">سعودي</option><option value="non">غير سعودي</option></select></label></div><div id="gosiResult" class="calc-result"></div><p class="muted">النسب من الإعدادات وبتاريخ سريان، وراجع GOSI قبل الاعتماد النهائي.</p></div>

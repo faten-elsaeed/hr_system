@@ -28,7 +28,7 @@ h2{color:var(--brown);font-size:1.7rem;margin:0 0 .8rem}
 .lead{color:var(--muted);line-height:1.9}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:1.2rem;box-shadow:0 8px 24px rgba(75,42,23,.07)}
-.card .icon{font-size:1.8rem}
+.card .icon{font-size:1.8rem;color:var(--orange);line-height:0}.icon-svg{vertical-align:-.125em;flex:none}
 .card h3{margin:.5rem 0;color:var(--brown)}
 .card p,.card li{color:var(--muted);line-height:1.85}
 .card ul{margin:.4rem 0;padding-inline-start:1.2rem}
@@ -56,7 +56,7 @@ footer b{color:#fff}
 <body>
 <main class="wrap">
   <div class="toolbar">
-    <button class="btn primary" type="button" onclick="window.print()">🖨 طباعة / حفظ PDF</button>
+    <button class="btn primary" type="button" onclick="window.print()"><span data-icon="print" data-icon-size="17"></span> طباعة / حفظ PDF</button>
     <a class="btn" href="index.html">فتح نظام شؤون العاملين</a>
     <span class="lead">الهوية أدناه تُقرأ من إعدادات الشركة المحفوظة في هذا المتصفح.</span>
   </div>
@@ -77,15 +77,15 @@ footer b{color:#fff}
     <h2>ماذا يدير النظام؟</h2>
     <p class="lead">أقسام مترابطة حول ملف العامل، مع تنبيهات استباقية لتواريخ الانتهاء وبحث وتصدير وطباعة في كل قسم.</p>
     <div class="grid">
-      <article class="card"><div class="icon">👥</div><h3>ملفات العاملين والمعالون</h3><p>بيانات العامل والفرع والقسم والمسمى والمدير وتاريخ التعيين وحالة العمل والراتب والبدلات، وملف موحد يجمع السجلات المرتبطة.</p></article>
-      <article class="card"><div class="icon">📝</div><h3>العقود وقوى</h3><p>أنواع العقود وفترة التجربة والأجور وساعات العمل ورقم عقد قوى وحالة التوثيق، مع تنبيه قبل انتهاء العقد.</p></article>
-      <article class="card"><div class="icon">🪪</div><h3>الإقامات ورخص العمل والجوازات</h3><p>متابعة الإصدار والانتهاء والمهنة والكفيل والتأشيرات وآخر موعد عودة، ومهام حكومية مرتبطة بقوى ومقيم وأبشر أعمال والتأمينات ومدد.</p></article>
-      <article class="card"><div class="icon">🛡</div><h3>التأمينات والتأمين الطبي</h3><p>تسجيل GOSI وأجر الاشتراك وحصص العامل والمنشأة، ووثائق التأمين الطبي والفئة والشبكة والمعالين وتواريخ الانتهاء.</p></article>
-      <article class="card"><div class="icon">⏰</div><h3>الحضور والإجازات والإضافي</h3><p>حضور وانصراف وتأخير وغياب، وإجازات باعتماد المدير وشؤون العاملين، وعمل إضافي بمعامل أجر قابل للضبط.</p></article>
-      <article class="card"><div class="icon">💰</div><h3>الرواتب وحماية الأجور</h3><p>توليد مسير الرواتب من الأساسي والبدلات والإضافي والتأمينات والسلف والخصومات، وحالة مدد/WPS، وسلف ونهاية خدمة.</p></article>
-      <article class="card"><div class="icon">⚖</div><h3>الانضباط والتقييم والتدريب</h3><p>مخالفات وتحقيق ودفاع العامل وجزاءات، وتقييمات وأهداف ودورات وشهادات وتواريخ انتهائها.</p></article>
-      <article class="card"><div class="icon">🇸🇦</div><h3>نطاقات والمستندات والتنبيهات</h3><p>نسبة السعودة والمستهدف، ومستندات بروابط خاصة وصلاحيات ظهور، وتنبيهات محسوبة لانتهاء العقود والإقامات والوثائق.</p></article>
-      <article class="card"><div class="icon">📊</div><h3>التقارير والحاسبات</h3><p>حاسبات التأمينات ونهاية الخدمة والعمل الإضافي، وتصدير CSV ونسخة احتياطية JSON واستيراد بيانات العاملين وطباعة بهوية الشركة.</p></article>
+      <article class="card"><div class="icon" data-icon="employees" data-icon-size="30"></div><h3>ملفات العاملين والمعالون</h3><p>بيانات العامل والفرع والقسم والمسمى والمدير وتاريخ التعيين وحالة العمل والراتب والبدلات، وملف موحد يجمع السجلات المرتبطة.</p></article>
+      <article class="card"><div class="icon" data-icon="contracts" data-icon-size="30"></div><h3>العقود وقوى</h3><p>أنواع العقود وفترة التجربة والأجور وساعات العمل ورقم عقد قوى وحالة التوثيق، مع تنبيه قبل انتهاء العقد.</p></article>
+      <article class="card"><div class="icon" data-icon="iqama" data-icon-size="30"></div><h3>الإقامات ورخص العمل والجوازات</h3><p>متابعة الإصدار والانتهاء والمهنة والكفيل والتأشيرات وآخر موعد عودة، ومهام حكومية مرتبطة بقوى ومقيم وأبشر أعمال والتأمينات ومدد.</p></article>
+      <article class="card"><div class="icon" data-icon="insurance" data-icon-size="30"></div><h3>التأمينات والتأمين الطبي</h3><p>تسجيل GOSI وأجر الاشتراك وحصص العامل والمنشأة، ووثائق التأمين الطبي والفئة والشبكة والمعالين وتواريخ الانتهاء.</p></article>
+      <article class="card"><div class="icon" data-icon="attendance" data-icon-size="30"></div><h3>الحضور والإجازات والإضافي</h3><p>حضور وانصراف وتأخير وغياب، وإجازات باعتماد المدير وشؤون العاملين، وعمل إضافي بمعامل أجر قابل للضبط.</p></article>
+      <article class="card"><div class="icon" data-icon="payroll" data-icon-size="30"></div><h3>الرواتب وحماية الأجور</h3><p>توليد مسير الرواتب من الأساسي والبدلات والإضافي والتأمينات والسلف والخصومات، وحالة مدد/WPS، وسلف ونهاية خدمة.</p></article>
+      <article class="card"><div class="icon" data-icon="discipline" data-icon-size="30"></div><h3>الانضباط والتقييم والتدريب</h3><p>مخالفات وتحقيق ودفاع العامل وجزاءات، وتقييمات وأهداف ودورات وشهادات وتواريخ انتهائها.</p></article>
+      <article class="card"><div class="icon" data-icon="nitaqat" data-icon-size="30"></div><h3>نطاقات والمستندات والتنبيهات</h3><p>نسبة السعودة والمستهدف، ومستندات بروابط خاصة وصلاحيات ظهور، وتنبيهات محسوبة لانتهاء العقود والإقامات والوثائق.</p></article>
+      <article class="card"><div class="icon" data-icon="reports" data-icon-size="30"></div><h3>التقارير والحاسبات</h3><p>حاسبات التأمينات ونهاية الخدمة والعمل الإضافي، وتصدير CSV ونسخة احتياطية JSON واستيراد بيانات العاملين وطباعة بهوية الشركة.</p></article>
     </div>
   </section>
 
@@ -103,13 +103,13 @@ footer b{color:#fff}
   <section>
     <h2>صلاحيات وخدمات واتساب</h2>
     <div class="grid">
-      <article class="card"><div class="icon">🔐</div><h3>مديرو النظام والصلاحيات</h3><ul>
+      <article class="card"><div class="icon" data-icon="permissions" data-icon-size="30"></div><h3>مديرو النظام والصلاحيات</h3><ul>
         <li>إضافة وتعديل وإيقاف وحذف المستخدمين وإعادة كلمات المرور.</li>
         <li>أدوار: مدير نظام، شؤون عاملين، رواتب، مدير قسم، مشاهد.</li>
         <li>صلاحية لكل قسم: منع أو عرض فقط أو عرض وتعديل.</li>
         <li>نطاق فرع وقسم لكل مستخدم، وسجل تدقيق للنشاط.</li>
       </ul></article>
-      <article class="card"><div class="icon">💬</div><h3>خدمات واتساب برقم الشركة</h3><ul>
+      <article class="card"><div class="icon" data-icon="whatsapp" data-icon-size="30"></div><h3>خدمات واتساب برقم الشركة</h3><ul>
         <li>لا تعمل الخدمات حتى يُدخل مدير النظام رقم واتساب الشركة.</li>
         <li>رسائل جاهزة لانتهاء الإقامة والعقد والمستندات واعتماد الإجازة وإشعار الراتب وعذر الحضور.</li>
         <li>طلب مستند من العامل وطلب خدمة ذاتية يولّد رابطًا إلى رقم الشركة.</li>
@@ -160,5 +160,6 @@ footer b{color:#fff}
   document.getElementById("contactFooter").textContent=parts.join(" · ");
 })();
 </script>
+<script type="module">import{hydrateIcons}from"./js/ui/icons.js?v=19";hydrateIcons();</script>
 </body>
 </html>

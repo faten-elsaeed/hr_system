@@ -1,20 +1,21 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=18";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=18";
-import { state } from "../core/state.js?v=18";
-import { canModule } from "../core/permissions.js?v=18";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=18";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=18";
-import { renderNav } from "../ui/nav.js?v=18";
-import { renderList } from "../ui/list-engine.js?v=18";
-import { renderDashboard } from "../features/dashboard.js?v=18";
-import { renderReports } from "../features/reports.js?v=18";
-import { renderUsers } from "../features/users-admin.js?v=18";
-import { renderWhatsApp } from "../features/whatsapp.js?v=18";
-import { renderMyAccount } from "../features/my-account.js?v=18";
-import { renderMailbox } from "../features/mailbox.js?v=18";
-import { renderAbout } from "../features/about.js?v=18";
+import { MODULES } from "../domain/modules-registry.js?v=19";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=19";
+import { state } from "../core/state.js?v=19";
+import { canModule } from "../core/permissions.js?v=19";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=19";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=19";
+import { renderNav } from "../ui/nav.js?v=19";
+import { renderList } from "../ui/list-engine.js?v=19";
+import { renderDashboard } from "../features/dashboard.js?v=19";
+import { renderReports } from "../features/reports.js?v=19";
+import { renderUsers } from "../features/users-admin.js?v=19";
+import { renderWhatsApp } from "../features/whatsapp.js?v=19";
+import { renderMyAccount } from "../features/my-account.js?v=19";
+import { renderMailbox } from "../features/mailbox.js?v=19";
+import { renderAbout } from "../features/about.js?v=19";
+import { icon } from "../ui/icons.js?v=19";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 const SCREEN_DEPS = {
@@ -85,7 +86,7 @@ async function renderInner() {
   const key = state.module;
   renderNav();
   const m = MODULES[key];
-  $("#pageTitle").textContent = m.icon + " " + m.title;
+  $("#pageTitle").innerHTML = icon(m.icon, 26) + " " + esc(m.title);
   document.title = m.title + " | شؤون العاملين | مدارس أجيال الحديثة الأهلية";
   $("#printTitle").textContent = m.title;
   $("#printDate").textContent = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", year: "numeric", month: "long", day: "numeric" });

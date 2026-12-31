@@ -1,17 +1,18 @@
 // محرك عرض القوائم: القيم والفلترة وشريط الأدوات والجداول.
-import { MODULES } from "../domain/modules-registry.js?v=18";
-import { allAlerts, computedAlerts } from "../domain/alerts.js?v=18";
-import { state, empName } from "../core/state.js?v=18";
-import { canEdit } from "../core/permissions.js?v=18";
-import { saveRow, deleteRow } from "../core/repository.js?v=18";
-import { httpsUrl, sameId } from "../core/validation.js?v=18";
-import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=18";
-import { toast, withBusy, guardHandler } from "./toast.js?v=18";
-import { openForm, confirmModal } from "./modal.js?v=18";
-import { openProfile } from "../features/employees.js?v=18";
-import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=18";
-import { generatePayroll } from "../features/payroll.js?v=18";
-import { render } from "../app/router.js?v=18";
+import { MODULES } from "../domain/modules-registry.js?v=19";
+import { allAlerts, computedAlerts } from "../domain/alerts.js?v=19";
+import { state, empName } from "../core/state.js?v=19";
+import { canEdit } from "../core/permissions.js?v=19";
+import { saveRow, deleteRow } from "../core/repository.js?v=19";
+import { httpsUrl, sameId } from "../core/validation.js?v=19";
+import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=19";
+import { toast, withBusy, guardHandler } from "./toast.js?v=19";
+import { openForm, confirmModal } from "./modal.js?v=19";
+import { openProfile } from "../features/employees.js?v=19";
+import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=19";
+import { generatePayroll } from "../features/payroll.js?v=19";
+import { render } from "../app/router.js?v=19";
+import { icon } from "./icons.js?v=19";
 
 export function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=empName(v);
@@ -33,9 +34,9 @@ export function toolbar(key){
  const statuses=[...new Set((state.data[key]||[]).map(r=>r.status||r.employment_status).filter(Boolean))];
  return `<div class="toolbar"><input class="search" id="searchInput" placeholder="بحث بالاسم أو الرقم أو أي معلومة…" value="${esc(state.search)}">
  <select id="statusFilter"><option value="">كل الحالات</option>${statuses.map(s=>`<option ${state.statusFilter===s?"selected":""}>${esc(s)}</option>`).join("")}</select><div class="spacer"></div>
- ${key==="payroll"&&canEdit(key)?`<button class="btn gold" id="generatePayroll">توليد مسير الشهر</button><button class="btn" id="wpsExport">تصدير CSV مراجعة داخلي</button>`:""}
- ${key==="alerts"&&canEdit(key)?`<button class="btn gold" id="saveAlerts">حفظ التنبيهات المحسوبة</button>`:""}
- ${canEdit(key)?`<button class="btn" id="exportBtn">تصدير CSV</button>`:""}${key==="employees"&&state.user?.role==="admin"?`<button class="btn" id="backupBtn">نسخة احتياطية JSON</button><button class="btn" id="templateBtn">قالب استيراد الموظفين</button><button class="btn danger" id="deleteDemoBtn">حذف الموظفين التجريبيين</button><button class="btn danger" id="deleteAllEmpBtn">حذف كل الموظفين</button>`:""}${canEdit(key)&&key!=="audit"&&key!=="users"?`<button class="btn" id="importBtn">${key==="employees"?"استيراد CSV/Excel":"استيراد CSV/JSON"}</button><button class="btn primary" id="addBtn">＋ إضافة</button>`:""}</div>`;
+ ${key==="payroll"&&canEdit(key)?`<button class="btn gold" id="generatePayroll">${icon("payroll",16)} توليد مسير الشهر</button><button class="btn" id="wpsExport">${icon("download",16)} تصدير CSV مراجعة داخلي</button>`:""}
+ ${key==="alerts"&&canEdit(key)?`<button class="btn gold" id="saveAlerts">${icon("save",16)} حفظ التنبيهات المحسوبة</button>`:""}
+ ${canEdit(key)?`<button class="btn" id="exportBtn">${icon("download",16)} تصدير CSV</button>`:""}${key==="employees"&&state.user?.role==="admin"?`<button class="btn" id="backupBtn">${icon("database",16)} نسخة احتياطية JSON</button><button class="btn" id="templateBtn">${icon("file",16)} قالب استيراد الموظفين</button><button class="btn danger" id="deleteDemoBtn">${icon("delete",16)} حذف الموظفين التجريبيين</button><button class="btn danger" id="deleteAllEmpBtn">${icon("delete",16)} حذف كل الموظفين</button>`:""}${canEdit(key)&&key!=="audit"&&key!=="users"?`<button class="btn" id="importBtn">${icon("upload",16)} ${key==="employees"?"استيراد CSV/Excel":"استيراد CSV/JSON"}</button><button class="btn primary" id="addBtn">${icon("add",16)} إضافة</button>`:""}</div>`;
 }
 export function renderList(key){try{renderListInner(key)}catch(err){console.error("renderList",err);renderErrorCard(err,()=>renderList(key))}}
 function renderListInner(key){
@@ -43,8 +44,8 @@ function renderListInner(key){
  $("#content").innerHTML=toolbar(key)+`<div class="card"><div class="toolbar"><b>${rows.length} سجل</b><span class="muted">${key==="alerts"?"تشمل تنبيهات محسوبة تلقائيًا من تواريخ الانتهاء":""}</span></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr>${cols.map(f=>`<th>${esc(f.label)}</th>`).join("")}<th>إجراءات</th></tr></thead><tbody>
  ${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(key,f,r)}</td>`).join("")}<td><div class="actions">
- ${key==="employees"?`<button class="btn small gold" data-profile="${esc(r.id)}">الملف الكامل</button>`:""}
- ${canEdit(key)&&!String(r.id).startsWith("calc_")?`<button class="btn small" data-edit="${esc(r.id)}">تعديل</button><button class="btn small danger" data-delete="${esc(r.id)}">حذف</button>`:""}
+ ${key==="employees"?`<button class="btn small gold" data-profile="${esc(r.id)}">${icon("account",14)} الملف الكامل</button>`:""}
+ ${canEdit(key)&&!String(r.id).startsWith("calc_")?`<button class="btn small" data-edit="${esc(r.id)}">${icon("edit",14)} تعديل</button><button class="btn small danger" data-delete="${esc(r.id)}">${icon("delete",14)} حذف</button>`:""}
  </div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا توجد سجلات مطابقة.</div>`}</div>`;
  bindToolbar(key);
  $$("[data-edit]").forEach(b=>b.onclick=()=>openForm(key,(state.data[key]||[]).find(r=>sameId(r.id,b.dataset.edit)),render));

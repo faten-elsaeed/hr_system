@@ -1,13 +1,14 @@
 // حسابي كموظف: بياناتي وسجل حركاتي وعهدي والتواصل مع شؤون العاملين.
-import { MODULES } from "../domain/modules-registry.js?v=18";
-import { getSettingRaw } from "../domain/settings.js?v=18";
-import { state } from "../core/state.js?v=18";
-import { canModule } from "../core/permissions.js?v=18";
-import { saveRow } from "../core/repository.js?v=18";
-import { sameId } from "../core/validation.js?v=18";
-import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=18";
-import { withBusy, guardHandler } from "../ui/toast.js?v=18";
-import { goTo, render } from "../app/router.js?v=18";
+import { MODULES } from "../domain/modules-registry.js?v=19";
+import { getSettingRaw } from "../domain/settings.js?v=19";
+import { state } from "../core/state.js?v=19";
+import { canModule } from "../core/permissions.js?v=19";
+import { saveRow } from "../core/repository.js?v=19";
+import { sameId } from "../core/validation.js?v=19";
+import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=19";
+import { withBusy, guardHandler } from "../ui/toast.js?v=19";
+import { goTo, render } from "../app/router.js?v=19";
+import { icon } from "../ui/icons.js?v=19";
 
 // الموظف المرتبط بالحساب فقط — بلا رجوع لأول موظف عند غياب الربط.
 export function myEmployee(){const own=state.user?.employee_id;if(!own)return null;return (state.data.employees||[]).find(e=>sameId(e.id,own))||null}
@@ -25,15 +26,15 @@ function employeeTimelineHtml(e){
  rowsForEmployee("employee_requests",e.id).forEach(x=>add(x.created_at,"طلب",x.title,x.response||x.details,x.status));
  rowsForEmployee("payroll",e.id).forEach(x=>add(x.period+"-01","تغيير راتب","مسير راتب "+x.period,"الصافي "+fmtMoney(x.net),x.status));
  ev.sort((a,b)=>b.date.localeCompare(a.date));
- return `<div class="card" style="margin-top:1rem"><h3>🧭 سجل حركاتي</h3><p class="muted">إجازات وجزاءات ونقل وترقيات وتغييرات راتب وتجديد عقود وحضور وعهد ورسائل وطلبات واعتمادات، مرتبة من الأحدث.</p>${ev.slice(0,60).map(x=>`<div class="detail" style="margin:.5rem 0"><span>${fmtDate(x.date)} • ${esc(x.type)} ${x.status?"• "+esc(x.status):""}</span><b>${esc(x.title)}</b><p>${esc(x.details)}</p></div>`).join("")||'<p class="muted">لا حركات بعد.</p>'}</div>`;
+ return `<div class="card" style="margin-top:1rem"><h3>${icon("movements",20)} سجل حركاتي</h3><p class="muted">إجازات وجزاءات ونقل وترقيات وتغييرات راتب وتجديد عقود وحضور وعهد ورسائل وطلبات واعتمادات، مرتبة من الأحدث.</p>${ev.slice(0,60).map(x=>`<div class="detail" style="margin:.5rem 0"><span>${fmtDate(x.date)} • ${esc(x.type)} ${x.status?"• "+esc(x.status):""}</span><b>${esc(x.title)}</b><p>${esc(x.details)}</p></div>`).join("")||'<p class="muted">لا حركات بعد.</p>'}</div>`;
 }
 export function renderMyAccount(){
  const e=myEmployee();if(!e){$("#content").innerHTML='<div class="empty">لا يوجد موظف مرتبط بهذا الحساب بعد. اطلب من مدير النظام ربط الحساب بملفك.</div>';return}
  const rel=[["contracts","العقود"],["iqamas","الإقامة"],["medical","التأمين الطبي"],["attendance","الحضور"],["leaves","الإجازات"],["payroll","الرواتب"],["documents","المستندات"],["custody","العهد"],["employee_requests","طلباتي"],["mailbox","رسائلي"]].filter(([k])=>canModule(k));
  $("#content").innerHTML=`<div class="card"><div class="profile-head"><div class="avatar">${esc((e.name_ar||"ع").slice(0,1))}</div><div><h3 style="margin:0">${esc(e.name_ar)}</h3><span class="muted">${esc(e.job)} • ${esc(e.department)} • ${esc(e.branch)} • ${esc(e.employee_no)}</span><br><span class="badge">${esc(e.employment_status)}</span> <span class="badge gold">${esc(e.email||"")}</span></div></div>
  <div class="detail-grid" style="margin-top:1rem">${[["الجوال",e.mobile],["البريد",e.email],["تاريخ التعيين",fmtDate(e.hire_date)],["المدير المباشر",e.manager],["الراتب الأساسي",fmtMoney(e.basic_salary)],["بدل السكن",fmtMoney(e.housing)],["بدل النقل",fmtMoney(e.transport)]].map(x=>`<div class="detail"><span>${x[0]}</span><b>${esc(x[1]||"—")}</b></div>`).join("")}</div></div>
- <div class="grid cards" style="margin-top:1rem">${rel.map(([k,t])=>`<button class="card report-btn" data-my="${k}"><span><b>${MODULES[k].icon} ${t}</b><br><span class="muted">${rowsForEmployee(k,e.id).length} سجل</span></span><span>←</span></button>`).join("")}</div>
- ${employeeTimelineHtml(e)}${hrContactsHtml()}<div class="card" style="margin-top:1rem"><h3>🎒 عهدي الحالية</h3>${rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف").map(x=>`<p><b>${esc(x.asset_name)}</b> • ${esc(x.serial_no)} • ${esc(x.condition)} • الإرجاع ${fmtDate(x.return_due)} • ${esc(x.acknowledgment)} ${state.user.role==="employee"&&x.acknowledgment!=="أقر بالاستلام"?`<button class="btn small primary" data-ack="${esc(x.id)}">أقر بالاستلام</button>`:""}</p>`).join("")||'<p class="muted">لا عهد حالية.</p>'}</div>`;
+ <div class="grid cards" style="margin-top:1rem">${rel.map(([k,t])=>`<button class="card report-btn" data-my="${k}"><span><b>${icon(MODULES[k].icon,18)} ${t}</b><br><span class="muted">${rowsForEmployee(k,e.id).length} سجل</span></span><span>${icon("back",18)}</span></button>`).join("")}</div>
+ ${employeeTimelineHtml(e)}${hrContactsHtml()}<div class="card" style="margin-top:1rem"><h3>${icon("custody",20)} عهدي الحالية</h3>${rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف").map(x=>`<p><b>${esc(x.asset_name)}</b> • ${esc(x.serial_no)} • ${esc(x.condition)} • الإرجاع ${fmtDate(x.return_due)} • ${esc(x.acknowledgment)} ${state.user.role==="employee"&&x.acknowledgment!=="أقر بالاستلام"?`<button class="btn small primary" data-ack="${esc(x.id)}">أقر بالاستلام</button>`:""}</p>`).join("")||'<p class="muted">لا عهد حالية.</p>'}</div>`;
  $$("[data-my]").forEach(b=>b.onclick=()=>goTo(b.dataset.my));
  $$("[data-ack]").forEach(b=>b.onclick=guardHandler(()=>withBusy(b,async()=>{const x=(state.data.custody||[]).find(r=>sameId(r.id,b.dataset.ack));if(x){await saveRow("custody",{...x,acknowledgment:"أقر بالاستلام",acknowledged_at:new Date().toISOString()});render()}})));
 }
@@ -41,7 +42,7 @@ export function renderMyAccount(){
 // بطاقة التواصل مع شؤون العاملين (الأرقام من إعدادات مدير النظام).
 function hrContactsHtml(){
  const raw=String(getSettingRaw("hr_contacts")).trim();
- if(!raw)return `<div class="card" style="margin-top:1rem"><h3>📞 التواصل مع شؤون العاملين</h3><p class="muted">حسابك للاطلاع فقط دون تعديل. إذا وجدت مشكلة في بياناتك تواصل مع شؤون العاملين.</p></div>`;
+ if(!raw)return `<div class="card" style="margin-top:1rem"><h3>${icon("phone",20)} التواصل مع شؤون العاملين</h3><p class="muted">حسابك للاطلاع فقط دون تعديل. إذا وجدت مشكلة في بياناتك تواصل مع شؤون العاملين.</p></div>`;
  const rows=raw.split(/\n+/).map(line=>{const m=line.match(/(05\d{8}|\+?9665\d{8})/);const num=m?m[1].replace(/^\+?966/,"0"):"";const label=line.replace(/[:：]?\s*(05\d{8}|\+?9665\d{8})/,"").trim()||"شؤون العاملين";return num?`<p><b>${esc(label)}</b> <span dir="ltr">${esc(num)}</span> <a class="btn small" href="tel:${esc(num)}">اتصال</a> <a class="btn small" target="_blank" rel="noopener" href="https://wa.me/966${esc(num.slice(1))}">واتساب</a></p>`:`<p>${esc(line)}</p>`}).join("");
- return `<div class="card" style="margin-top:1rem"><h3>📞 التواصل مع شؤون العاملين</h3><p class="muted">حسابك للاطلاع فقط دون تعديل. إذا وجدت مشكلة في بياناتك تواصل معنا:</p>${rows}</div>`;
+ return `<div class="card" style="margin-top:1rem"><h3>${icon("phone",20)} التواصل مع شؤون العاملين</h3><p class="muted">حسابك للاطلاع فقط دون تعديل. إذا وجدت مشكلة في بياناتك تواصل معنا:</p>${rows}</div>`;
 }

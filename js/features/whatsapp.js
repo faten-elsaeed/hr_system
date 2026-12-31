@@ -1,14 +1,15 @@
 // خدمات واتساب: القوالب والروابط وسجل الإرسال اليدوي.
-import { state, empName } from "../core/state.js?v=18";
-import { canEdit, assertCanEdit } from "../core/permissions.js?v=18";
-import { getSettingRaw } from "../domain/settings.js?v=18";
-import { computedAlerts } from "../domain/alerts.js?v=18";
-import { companyName } from "../core/config.js?v=18";
-import { saveRow } from "../core/repository.js?v=18";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=18";
-import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=18";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=18";
-import { goTo, render } from "../app/router.js?v=18";
+import { state, empName } from "../core/state.js?v=19";
+import { canEdit, assertCanEdit } from "../core/permissions.js?v=19";
+import { getSettingRaw } from "../domain/settings.js?v=19";
+import { computedAlerts } from "../domain/alerts.js?v=19";
+import { companyName } from "../core/config.js?v=19";
+import { saveRow } from "../core/repository.js?v=19";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=19";
+import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=19";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=19";
+import { goTo, render } from "../app/router.js?v=19";
+import { icon } from "../ui/icons.js?v=19";
 
 export function waSenderNumber(){return getSettingRaw("whatsapp_sender_number").trim()}
 export function waDigits(v){const m=normalizeSaudiMobile(v);return m?m.digits966:""}
@@ -26,20 +27,20 @@ export function buildWaItems(){
 }
 
 // قوالب حرفية مستخرجة من renderWhatsApp دون تغيير HTML الناتج.
-function waGateHtml(){return `<div class="card wa-gate"><div class="wa-gate-icon">💬</div><h3>لا يوجد رقم واتساب إرسال للشركة</h3>
+function waGateHtml(){return `<div class="card wa-gate"><div class="wa-gate-icon">${icon("whatsapp",48)}</div><h3>لا يوجد رقم واتساب إرسال للشركة</h3>
   <p>خدمات واتساب متوقفة الآن، ولابد من إضافة رقم واتساب إرسال الشركة أولًا حتى يمكن تجهيز الرسائل وروابط الإرسال للعاملين.</p>
   ${state.user.role==="admin"?`<button class="btn primary big" id="waGoSettings">إضافة رقم واتساب الإرسال من إعدادات الشركة</button>`:`<p class="muted">اطلب من مدير النظام إضافة الرقم من قسم «مديرو النظام والصلاحيات» ← إعدادات الشركة.</p>`}
   <p class="muted">لن يتم إرسال أي رسالة قبل إضافة الرقم.</p></div>`}
 function waHeadHtml(sender){return `
- <div class="card wa-head"><div><h3>💬 خدمات واتساب</h3><p>رقم إرسال الشركة: <b dir="ltr">${esc(sender)}</b></p>
+ <div class="card wa-head"><div><h3>${icon("whatsapp",20)} خدمات واتساب</h3><p>رقم إرسال الشركة: <b dir="ltr">${esc(sender)}</b></p>
  <p class="muted">الروابط تفتح واتساب بالرسالة جاهزة، والإرسال الفعلي يتم يدويًا من حساب واتساب. الإرسال التلقائي من رقم الشركة يحتاج تفعيل WhatsApp Business API واعتماد قوالب Meta، وهو غير مفعّل الآن.</p></div>
  <div class="actions"><button class="btn" id="waCopySelected">نسخ روابط المحدد</button><button class="btn gold" id="waSelectAll">تحديد الكل</button></div></div>
 `}
 function waRequestCardsHtml(sender,emps){return ` <div class="grid two" style="margin-top:1rem">
-  <div class="card"><h3>📄 طلب مستند من عامل</h3><div class="form-grid"><label>العامل<select id="waDocEmp">${emps.map(e=>`<option value="${esc(e.id)}">${esc(e.name_ar)} - ${esc(e.employee_no||"")}</option>`).join("")}</select></label>
+  <div class="card"><h3>${icon("file",20)} طلب مستند من عامل</h3><div class="form-grid"><label>العامل<select id="waDocEmp">${emps.map(e=>`<option value="${esc(e.id)}">${esc(e.name_ar)} - ${esc(e.employee_no||"")}</option>`).join("")}</select></label>
   <label>المستند المطلوب<select id="waDocType"><option>صورة الهوية / الإقامة</option><option>صورة الجواز</option><option>العقد الموقع</option><option>شهادة أو مؤهل</option><option>تقرير طبي</option><option>مستند آخر</option></select></label></div>
   <textarea id="waDocMsg" rows="5" style="width:100%;margin-top:.7rem"></textarea><div class="actions" style="margin-top:.6rem"><a class="btn primary" id="waDocOpen" target="_blank" rel="noopener">فتح واتساب</a><button class="btn" id="waDocCopy">نسخ</button>${canEdit("whatsapp")?`<button class="btn" id="waDocLog">تسجيل كمرسل يدويًا</button>`:""}</div></div>
-  <div class="card"><h3>🙋 طلب خدمة ذاتية من العامل</h3><p class="muted">يعبئ العامل الطلب فيتولد رابط واتساب إلى رقم الشركة <b dir="ltr">${esc(sender)}</b> لإرساله بنفسه.</p>
+  <div class="card"><h3>${icon("self-service",20)} طلب خدمة ذاتية من العامل</h3><p class="muted">يعبئ العامل الطلب فيتولد رابط واتساب إلى رقم الشركة <b dir="ltr">${esc(sender)}</b> لإرساله بنفسه.</p>
   <div class="form-grid"><label>اسم العامل<input id="waSelfName"></label><label>الرقم الوظيفي<input id="waSelfNo"></label>
   <label>نوع الطلب<select id="waSelfType"><option>طلب إجازة</option><option>تعريف راتب</option><option>تحديث بيانات</option><option>استفسار عن إقامة أو عقد</option><option>طلب مستند</option><option>أخرى</option></select></label>
   <label>التفاصيل<input id="waSelfDetails"></label></div>
@@ -54,7 +55,7 @@ function waItemsHtml(){return ` <div class="card" style="margin-top:1rem"><div c
  <button class="btn small" data-wa-copy="${i}">نسخ الرسالة</button>${canEdit("whatsapp")?`<button class="btn small" data-wa-log="${i}">تسجيل كمرسل يدويًا</button>`:""}</div></div></div>`}).join(""):`<div class="empty">لا رسائل جاهزة الآن. ستظهر هنا تنبيهات الانتهاء والإجازات المعلقة وإشعارات الراتب وأعذار الحضور.</div>`}
  <div id="waBulkOut"></div></div>
 `}
-function waLogHtml(logs){return ` <div class="card" style="margin-top:1rem"><h3>🧾 سجل إرسال واتساب اليدوي</h3>${logs.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>القالب</th><th>المستلم</th><th>الجوال</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.created_at||"")}</td><td>${esc(l.template||"")}</td><td>${esc(l.recipient_name||empName(l.employee_id))}</td><td dir="ltr">${esc(l.mobile||"")}</td><td>${esc(l.status||"")}</td><td>${esc(l.sent_by||"")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا إرسال مسجل بعد.</div>`}</div>`}
+function waLogHtml(logs){return ` <div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} سجل إرسال واتساب اليدوي</h3>${logs.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>القالب</th><th>المستلم</th><th>الجوال</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.created_at||"")}</td><td>${esc(l.template||"")}</td><td>${esc(l.recipient_name||empName(l.employee_id))}</td><td dir="ltr">${esc(l.mobile||"")}</td><td>${esc(l.status||"")}</td><td>${esc(l.sent_by||"")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا إرسال مسجل بعد.</div>`}</div>`}
 
 export function renderWhatsApp(){
  const sender=waSenderNumber(),senderDigits=waDigits(sender);

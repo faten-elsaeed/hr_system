@@ -1,13 +1,14 @@
 // قائمة التنقل الجانبية وعدّاداتها: من المجموعات المحمّلة أو عدّادات الخادم،
 // وشارة التنبيهات من الحزمة المحمّلة أو alert_count القادم من الخادم.
-import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=18";
-import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=18";
-import { state } from "../core/state.js?v=18";
-import { canModule } from "../core/permissions.js?v=18";
-import { dataStore } from "../core/data-store.js?v=18";
-import { apiMode, companyName } from "../core/config.js?v=18";
-import { $, $$, esc } from "./dom.js?v=18";
-import { goTo } from "../app/router.js?v=18";
+import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=19";
+import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=19";
+import { state } from "../core/state.js?v=19";
+import { canModule } from "../core/permissions.js?v=19";
+import { dataStore } from "../core/data-store.js?v=19";
+import { apiMode, companyName } from "../core/config.js?v=19";
+import { $, $$, esc } from "./dom.js?v=19";
+import { goTo } from "../app/router.js?v=19";
+import { icon } from "./icons.js?v=19";
 
 function navCount(key) {
   if (key === "alerts") {
@@ -23,7 +24,7 @@ export function renderNav(){
  if(!state.user)return;
  const groups={};Object.entries(MODULES).filter(([k])=>canModule(k)).forEach(([k,m])=>{(groups[m.group]=groups[m.group]||[]).push([k,m])});
  const groupOrder=["الرئيسية","إدارة النظام"];const sortedGroups=Object.entries(groups).sort((a,b)=>{const ia=groupOrder.indexOf(a[0]),ib=groupOrder.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)});
- $("#sideNav").innerHTML=sortedGroups.map(([g,items])=>`<div class="side-nav-group">${esc(g)}</div>`+items.map(([k,m])=>`<button class="nav-btn ${state.module===k?"active":""}" data-module="${k}"><span>${m.icon} ${esc(m.title)}</span>${navCount(k)!=null?`<small>${navCount(k)}</small>`:""}</button>`).join("")).join("");
+ $("#sideNav").innerHTML=sortedGroups.map(([g,items])=>`<div class="side-nav-group">${esc(g)}</div>`+items.map(([k,m])=>`<button class="nav-btn ${state.module===k?"active":""}" data-module="${k}"><span>${icon(m.icon,19)}${esc(m.title)}</span>${navCount(k)!=null?`<small>${navCount(k)}</small>`:""}</button>`).join("")).join("");
  $$("#sideNav [data-module]").forEach(b=>b.onclick=()=>{state.search="";state.statusFilter="";$("#sidebar").classList.remove("open");goTo(b.dataset.module)});
  $("#userChip").innerHTML=`<b>${esc(state.user.display_name||state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(ROLE_LABELS[state.user.role]||state.user.role)}</span>`;
  const ac=navCount("alerts");$("#alertCount").textContent=ac!=null?ac:"…";

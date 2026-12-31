@@ -5,18 +5,19 @@
 <title>شؤون العاملين | مدارس أجيال الحديثة الأهلية في المدينة المنورة</title>
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="نظام ويب عربي لشؤون العاملين: ملفات وعقود وإقامات وتأمينات وحضور وإجازات ورواتب وحماية أجور وتقارير.">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=18">
-<link rel="stylesheet" href="css/base.css?v=18">
-<link rel="stylesheet" href="css/layout.css?v=18">
-<link rel="stylesheet" href="css/components.css?v=18">
-<link rel="stylesheet" href="css/responsive.css?v=18">
-<link rel="stylesheet" href="css/identity.css?v=18">
-<link rel="stylesheet" href="css/credits-about.css?v=18">
-<link rel="stylesheet" href="css/logo.css?v=18">
-<link rel="stylesheet" href="css/users-permissions.css?v=18">
-<link rel="stylesheet" href="css/whatsapp.css?v=18">
-<link rel="stylesheet" href="css/accessibility.css?v=18">
-<link rel="stylesheet" href="css/vendor-brand.css?v=18">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=19">
+<link rel="stylesheet" href="css/base.css?v=19">
+<link rel="stylesheet" href="css/layout.css?v=19">
+<link rel="stylesheet" href="css/components.css?v=19">
+<link rel="stylesheet" href="css/icons.css?v=19">
+<link rel="stylesheet" href="css/responsive.css?v=19">
+<link rel="stylesheet" href="css/identity.css?v=19">
+<link rel="stylesheet" href="css/credits-about.css?v=19">
+<link rel="stylesheet" href="css/logo.css?v=19">
+<link rel="stylesheet" href="css/users-permissions.css?v=19">
+<link rel="stylesheet" href="css/whatsapp.css?v=19">
+<link rel="stylesheet" href="css/accessibility.css?v=19">
+<link rel="stylesheet" href="css/vendor-brand.css?v=19">
 </head>
 <body>
 <div id="loginView" class="login-wrap">
@@ -25,7 +26,7 @@
     <h1>شؤون العاملين</h1>
     <p class="company-title">مدارس أجيال الحديثة الأهلية في المدينة المنورة</p><p class="identity-slogan">صناعة التميز</p>
     <p class="muted">نظام الموارد البشرية السعودي — ملفات، إقامات، تأمينات، حضور، رواتب وتقارير في مكان واحد.</p>
-    <div class="system-credits" aria-label="اعتماد النظام"><div class="vendor-brand"><img src="assets/faten-software-logo.svg?v=18" alt="شعار فاتن للحلول البرمجية"><div><b>فاتن للحلول البرمجية</b><small dir="ltr">Faten Software Solutions</small><span>إدارة: المهندسة فاتن السعيد البيلي</span></div></div><span><b>تصميم وبرمجة:</b> المهندسة فاتن السعيد البيلي <small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></span></div>
+    <div class="system-credits" aria-label="اعتماد النظام"><div class="vendor-brand"><img src="assets/faten-software-logo.svg?v=19" alt="شعار فاتن للحلول البرمجية"><div><b>فاتن للحلول البرمجية</b><small dir="ltr">Faten Software Solutions</small><span>إدارة: المهندسة فاتن السعيد البيلي</span></div></div><span><b>تصميم وبرمجة:</b> المهندسة فاتن السعيد البيلي <small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></span></div>
     <form id="loginForm">
       <label>اسم المستخدم أو رقم الهوية أو الجوال<input id="loginUser" autocomplete="username" required placeholder="اسم المستخدم / الهوية / الجوال"></label>
       <label>كلمة المرور<input id="loginPass" type="password" autocomplete="current-password" minlength="6" required></label>
@@ -58,7 +59,7 @@
       <label>كلمة المرور الجديدة<input id="cpNew" type="password" autocomplete="new-password" minlength="6" required></label>
       <label>تأكيد كلمة المرور الجديدة<input id="cpConfirm" type="password" autocomplete="new-password" minlength="6" required></label>
       <button class="btn primary big" type="submit">تغيير كلمة المرور والدخول</button>
-      <button class="btn ghost" type="button" id="cpLogoutBtn">تسجيل الخروج</button>
+      <button class="btn ghost" type="button" id="cpLogoutBtn"><span data-icon="logout" data-icon-size="17"></span> تسجيل الخروج</button>
       <p id="cpError" class="error"></p>
     </form>
   </section>
@@ -71,17 +72,17 @@
     <div class="side-foot">
       <div class="side-credits"><span class="vendor-line">فاتن للحلول البرمجية · <bdi dir="ltr">Faten Software Solutions</bdi></span><span>إدارة: المهندسة فاتن السعيد البيلي</span><span>تصميم وبرمجة: المهندسة فاتن السعيد البيلي</span><small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></div>
       <div id="userChip"></div>
-      <button class="btn ghost" id="logoutBtn">تسجيل الخروج</button>
+      <button class="btn ghost" id="logoutBtn"><span data-icon="logout" data-icon-size="17"></span> تسجيل الخروج</button>
     </div>
   </aside>
   <main class="main">
     <header class="topbar">
-      <button class="icon-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false" aria-controls="sidebar">☰</button><div class="school-logo top-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div>
+      <button class="icon-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false" aria-controls="sidebar" data-icon="menu" data-icon-size="22"></button><div class="school-logo top-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div>
       <div><h2 id="pageTitle">لوحة المعلومات</h2><p id="pageSub" class="muted"></p></div>
       <div class="top-actions">
         <span id="modeBadge" class="badge gold">وضع تجريبي</span>
-        <button class="btn" id="alertsBtn">🔔 التنبيهات <b id="alertCount">0</b></button>
-        <button class="btn" id="printBtn">🖨 طباعة</button>
+        <button class="btn" id="alertsBtn"><span data-icon="alerts" data-icon-size="17"></span> التنبيهات <b id="alertCount">0</b></button>
+        <button class="btn" id="printBtn"><span data-icon="print" data-icon-size="17"></span> طباعة</button>
       </div>
     </header>
     <div class="print-head"><div class="school-logo print-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div><div><b>مدارس أجيال الحديثة الأهلية في المدينة المنورة</b><span>صناعة التميز · نظام شؤون العاملين</span><span class="print-credit">فاتن للحلول البرمجية · تصميم وبرمجة: المهندسة فاتن السعيد البيلي · <bdi dir="ltr">Eng. Faten Elsaid Elbeyaly</bdi></span></div><div class="print-meta"><b id="printTitle">تقرير</b><span id="printDate"></span></div></div>
@@ -90,9 +91,9 @@
   </main>
 </div>
 
-<div id="modal" class="modal hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose">×</button></div><div id="modalBody"></div></div></div>
-<div id="drawer" class="drawer hidden"><div class="drawer-card" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><div class="modal-head"><h3 id="drawerTitle"></h3><button class="icon-btn" id="drawerClose">×</button></div><div id="drawerBody"></div></div></div>
+<div id="modal" class="modal hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose" aria-label="إغلاق" data-icon="close" data-icon-size="20"></button></div><div id="modalBody"></div></div></div>
+<div id="drawer" class="drawer hidden"><div class="drawer-card" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><div class="modal-head"><h3 id="drawerTitle"></h3><button class="icon-btn" id="drawerClose" aria-label="إغلاق" data-icon="close" data-icon-size="20"></button></div><div id="drawerBody"></div></div></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <input type="file" id="importFile" accept=".csv,.json,.xlsx" class="hidden">
-<script type="module" src="js/main.js?v=18"></script>
+<script type="module" src="js/main.js?v=19"></script>
 </body></html>

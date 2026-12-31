@@ -1,0 +1,13 @@
+/* الأيقونات SVG من js/ui/icons.js: لونها من النص الحالي وحجمها من icon() */
+.icon-svg{vertical-align:-.125em;flex:none}
+.nav-btn>span{display:inline-flex;align-items:center;gap:.55rem}
+.nav-btn .icon-svg{color:var(--gold2)}
+.nav-btn.active .icon-svg{color:#fff}
+#pageTitle{display:flex;align-items:center;gap:.55rem}
+#pageTitle .icon-svg{color:var(--orange)}
+h3 .icon-svg{color:var(--orange)}
+.kpi-card .icon{color:var(--orange);line-height:0}
+.about-icon{color:#fff}
+.wa-gate-icon{color:#1faa59;line-height:0}
+.btn .icon-svg,.tab .icon-svg,.perm-item .icon-svg{margin-inline-end:.1rem}
+.icon-btn{display:inline-grid;place-items:center}

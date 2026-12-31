@@ -29,6 +29,7 @@ js/
     demo-data.js            بيانات تجريبية — تُحمَّل كسولًا في الوضع التجريبي فقط
   ui/
     dom.js  toast.js  modal.js  list-engine.js  nav.js
+    icons.js                سجل الأيقونات الوحيد: أسماء دلالية ← SVG (Lucide, ISC)
   features/
     dashboard.js  reports.js  users-admin.js  whatsapp.js  my-account.js
     mailbox.js  about.js  employees.js  employee-accounts.js
@@ -52,7 +53,7 @@ docs/architecture.md        شرح معماري قصير
 ## كيف تضيف قسمًا جديدًا
 
 1. **عرّفه** في `js/domain/modules-registry.js`: أضف مدخلًا في `MODULES`
-   (عنوان/أيقونة/مجموعة/`fields` عبر `F(key,label,type,options)`)،
+   (عنوان/`icon` اسم دلالي من `js/ui/icons.js`/مجموعة/`fields` عبر `F(key,label,type,options)`)،
    وأضف مفتاحه لأدوار `ROLE_MODULES` المناسبة. بهذا وحده يعمل كشاشة قائمة
    كاملة (بحث/فلترة/إضافة/تعديل/حذف/استيراد/تصدير) عبر `ui/list-engine.js`،
    ويُجلب عند الطلب مع `employees` تلقائيًا إن كان فيه حقل نوعه `employee`.
@@ -62,8 +63,16 @@ docs/architecture.md        شرح معماري قصير
    وسجّلها في `SCREENS` وتبعياتها في `SCREEN_DEPS` داخل `js/app/router.js`.
 4. **تحقق**: `npm test` و`npm run check`، وجرّب القسم بدور مدير وبدور عرض فقط.
 
-ملحوظة كاش: رقم إصدار موحد `?v=18` على كل الاستيرادات الداخلية والديناميكية
+ملحوظة كاش: رقم إصدار موحد `?v=19` على كل الاستيرادات الداخلية والديناميكية
 ووسم `js/main.js` وملفات CSS والأصول في `index.html` و`css/logo.css`، حتى لا
 يختلط كاش قديم بجديد وتبقى الوحدات singleton واحدة. عند أي إصدار جديد استبدل
-`v=18` بالرقم التالي في كل ملفات `js/` و`tests/` و`index.html` و`css/logo.css`
+`v=19` بالرقم التالي في كل ملفات `js/` و`tests/` و`index.html` و`css/logo.css`
 دفعة واحدة؛ اختبار في `tests/review-fixes.test.mjs` يفشل إن اختلف رقم واحد.
+
+
+## الأيقونات
+
+كل أيقونات الواجهة SVG خطية من سجل واحد `js/ui/icons.js` (مسارات بأسلوب
+Lucide، رخصة ISC، مضمّنة محليًا بلا CDN): `icon("dashboard", 20)` في القوالب،
+و`data-icon="alerts"` في الصفحات الثابتة. لا إيموجي أيقونات ولا SVG مبعثرة؛
+إضافة أيقونة = مدخل واحد في `ICONS`، واختبار `tests/icons.test.mjs` يحرسها.
