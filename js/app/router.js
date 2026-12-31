@@ -1,21 +1,21 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=26";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=26";
-import { state } from "../core/state.js?v=26";
-import { canModule } from "../core/permissions.js?v=26";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=26";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=26";
-import { renderNav } from "../ui/nav.js?v=26";
-import { renderList } from "../ui/list-engine.js?v=26";
-import { renderDashboard } from "../features/dashboard.js?v=26";
-import { renderReports } from "../features/reports.js?v=26";
-import { renderUsers } from "../features/users-admin.js?v=26";
-import { renderWhatsApp } from "../features/whatsapp.js?v=26";
-import { renderMyAccount } from "../features/my-account.js?v=26";
-import { renderMailbox } from "../features/mailbox.js?v=26";
-import { renderAbout } from "../features/about.js?v=26";
-import { icon } from "../ui/icons.js?v=26";
+import { MODULES } from "../domain/modules-registry.js?v=27";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=27";
+import { state } from "../core/state.js?v=27";
+import { canModule } from "../core/permissions.js?v=27";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=27";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=27";
+import { renderNav } from "../ui/nav.js?v=27";
+import { renderList } from "../ui/list-engine.js?v=27";
+import { renderDashboard } from "../features/dashboard.js?v=27";
+import { renderReports } from "../features/reports.js?v=27";
+import { renderUsers } from "../features/users-admin.js?v=27";
+import { renderWhatsApp } from "../features/whatsapp.js?v=27";
+import { renderMyAccount } from "../features/my-account.js?v=27";
+import { renderMailbox } from "../features/mailbox.js?v=27";
+import { renderAbout } from "../features/about.js?v=27";
+import { icon } from "../ui/icons.js?v=27";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 const SCREEN_DEPS = {

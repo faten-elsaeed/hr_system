@@ -199,6 +199,17 @@ test("عقود خادم: حسابات ومكررون وcollections وإعداد�
   assert.deepEqual(cols.data.unknown_collections, ["bogus_xyz"]);
   assert.deepEqual(cols.data.denied_collections, []);
 
+  // عقد pagination: صفحة واحدة + meta، والإجمالي في counts، وبلا معامل يرجع الكل.
+  const totalEmps = cols.data.data.employees.length;
+  const paged = server.post({ action: "collections", token: admin.token, collections: ["employees"], pagination: { employees: { page: 2, page_size: 1 } } });
+  assert.ok(paged.ok, JSON.stringify(paged));
+  assert.equal(paged.data.data.employees.length, Math.min(1, Math.max(0, totalEmps - 1)));
+  assert.deepEqual(paged.data.pagination.employees, { page: Math.min(2, Math.max(1, totalEmps)), page_size: 1, total: totalEmps, pages: Math.max(1, totalEmps) });
+  assert.equal(paged.data.counts.employees, totalEmps);
+  const clamped = server.post({ action: "collections", token: admin.token, collections: ["employees"], pagination: { employees: { page: 999, page_size: 9999 } } });
+  assert.equal(clamped.data.pagination.employees.page_size, 200);
+  assert.equal(clamped.data.pagination.employees.page, 1);
+
   // إعدادات مفلترة: موظف/HR/رواتب/مدير/مشاهد يرون العامة فقط،
   // والمدير يرى IP البصمة، ورمز البصمة لا يخرج لأي دور.
   const settingKeys = token => {

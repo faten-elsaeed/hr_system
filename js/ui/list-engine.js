@@ -1,18 +1,19 @@
 // محرك عرض القوائم: القيم والفلترة وشريط الأدوات والجداول.
-import { MODULES } from "../domain/modules-registry.js?v=26";
-import { allAlerts, computedAlerts } from "../domain/alerts.js?v=26";
-import { state, empName } from "../core/state.js?v=26";
-import { canEdit } from "../core/permissions.js?v=26";
-import { saveRow, deleteRow } from "../core/repository.js?v=26";
-import { httpsUrl, sameId } from "../core/validation.js?v=26";
-import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=26";
-import { toast, withBusy, guardHandler } from "./toast.js?v=26";
-import { openForm, confirmModal } from "./modal.js?v=26";
-import { openProfile } from "../features/employees.js?v=26";
-import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=26";
-import { generatePayroll } from "../features/payroll.js?v=26";
-import { render } from "../app/router.js?v=26";
-import { icon } from "./icons.js?v=26";
+import { MODULES } from "../domain/modules-registry.js?v=27";
+import { allAlerts, computedAlerts } from "../domain/alerts.js?v=27";
+import { state, empName } from "../core/state.js?v=27";
+import { canEdit } from "../core/permissions.js?v=27";
+import { saveRow, deleteRow } from "../core/repository.js?v=27";
+import { httpsUrl, sameId } from "../core/validation.js?v=27";
+import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=27";
+import { toast, withBusy, guardHandler } from "./toast.js?v=27";
+import { openForm, confirmModal } from "./modal.js?v=27";
+import { openProfile } from "../features/employees.js?v=27";
+import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=27";
+import { generatePayroll } from "../features/payroll.js?v=27";
+import { render } from "../app/router.js?v=27";
+import { icon } from "./icons.js?v=27";
+import { paginate, pagerHtml, bindPagers, resetPage } from "./pagination.js?v=27";
 
 export function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=empName(v);
@@ -40,21 +41,21 @@ export function toolbar(key){
 }
 export function renderList(key){try{renderListInner(key)}catch(err){console.error("renderList",err);renderErrorCard(err,()=>renderList(key))}}
 function renderListInner(key){
- const m=MODULES[key],rows=filteredRows(key),cols=key==="employees"?m.fields.filter(f=>["employee_no","name_ar","department","job","branch","employment_status","mobile"].includes(f.key)):(m.fields||[]).slice(0,7);
+ const m=MODULES[key],rows=filteredRows(key),page=paginate(key,rows),cols=key==="employees"?m.fields.filter(f=>["employee_no","name_ar","department","job","branch","employment_status","mobile"].includes(f.key)):(m.fields||[]).slice(0,7);
  $("#content").innerHTML=toolbar(key)+`<div class="card"><div class="toolbar"><b>${rows.length} سجل</b><span class="muted">${key==="alerts"?"تشمل تنبيهات محسوبة تلقائيًا من تواريخ الانتهاء":""}</span></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr>${cols.map(f=>`<th>${esc(f.label)}</th>`).join("")}<th>إجراءات</th></tr></thead><tbody>
- ${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(key,f,r)}</td>`).join("")}<td><div class="actions">
+ ${page.rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(key,f,r)}</td>`).join("")}<td><div class="actions">
  ${key==="employees"?`<button class="btn small gold" data-profile="${esc(r.id)}">${icon("account",14)} الملف الكامل</button>`:""}
  ${canEdit(key)&&!String(r.id).startsWith("calc_")?`<button class="btn small" data-edit="${esc(r.id)}">${icon("edit",14)} تعديل</button><button class="btn small danger" data-delete="${esc(r.id)}">${icon("delete",14)} حذف</button>`:""}
- </div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا توجد سجلات مطابقة.</div>`}</div>`;
- bindToolbar(key);
+ </div></td></tr>`).join("")}</tbody></table></div>${pagerHtml(key,rows.length)}`:`<div class="empty">لا توجد سجلات مطابقة.</div>`}</div>`;
+ bindToolbar(key);bindPagers(()=>renderList(key));
  $$("[data-edit]").forEach(b=>b.onclick=()=>openForm(key,(state.data[key]||[]).find(r=>sameId(r.id,b.dataset.edit)),render));
  $$("[data-delete]").forEach(b=>b.onclick=guardHandler(async()=>{if(!await confirmModal("حذف السجل","حذف هذا السجل؟ يكون الحذف ناعمًا ومسجلًا في التدقيق.","حذف"))return;await withBusy(b,async()=>{await deleteRow(key,b.dataset.delete);render()})}));
  $$("[data-profile]").forEach(b=>b.onclick=guardHandler(()=>openProfile(b.dataset.profile)));
 }
 export function bindToolbar(key){
- const s=$("#searchInput");if(s)s.oninput=e=>{state.search=e.target.value;const pos=e.target.selectionStart;renderList(key);const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}};
- const f=$("#statusFilter");if(f)f.onchange=e=>{state.statusFilter=e.target.value;renderList(key)};
+ const s=$("#searchInput");if(s)s.oninput=e=>{state.search=e.target.value;resetPage(key);const pos=e.target.selectionStart;renderList(key);const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}};
+ const f=$("#statusFilter");if(f)f.onchange=e=>{state.statusFilter=e.target.value;resetPage(key);renderList(key)};
  const add=$("#addBtn");if(add)add.onclick=()=>openForm(key,null,render);
  const exp=$("#exportBtn");if(exp)exp.onclick=guardHandler(()=>exportCSV(key,filteredRows(key)));
  const imp=$("#importBtn");if(imp)imp.onclick=()=>{state.importModule=key;$("#importFile").click()};

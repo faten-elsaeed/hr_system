@@ -25,7 +25,7 @@ const SEED_EMPLOYEE = {
 
 // خادم وهمي في ذاكرة الاختبار: يحتفظ بالصفوف المحفوظة ليثبت الحفظ/الحذف.
 function installMockApi(page, calls) {
-  const store = { employees: [{ ...SEED_EMPLOYEE }] };
+  const store = { employees: [{ ...SEED_EMPLOYEE }, ...Array.from({ length: 29 }, (_, i) => ({ ...SEED_EMPLOYEE, id: "emp-e2e-" + (i + 2), employee_no: "E2E-" + (i + 2), name_ar: "موظف تجريبي " + (i + 2) }))] };
   return page.route("**://script.google.com/**", async route => {
     const body = JSON.parse(route.request().postData() || "{}");
     calls.push(body.action);
@@ -138,12 +138,24 @@ test("دخول وهمي وأقسام وأكورديون أحادي وحفظ وح
   await expect(page.locator("#pageTitle")).toContainText("ملفات العاملين");
   await expect(page.locator("#content")).toContainText("موظف تجريبي");
 
+  // pagination: 30 موظفًا على صفحتين (25 + 5)، والبحث يعيد للصفحة الأولى.
+  await expect(page.locator(".pager-range")).toContainText("عرض 1–25 من 30");
+  await page.click('[data-pager-key="employees"][data-pager-page="2"]');
+  await expect(page.locator(".pager-range")).toContainText("عرض 26–30 من 30");
+  await expect(page.locator("#content")).toContainText("موظف تجريبي 30");
+  await page.fill("#searchInput", "موظف تجريبي 30");
+  await expect(page.locator(".pager-range")).toContainText("عرض 1–1 من 1");
+  await page.fill("#searchInput", "");
+  await expect(page.locator(".pager-range")).toContainText("عرض 1–25 من 30");
+
   // حفظ سجل تجريبي جديد عبر النموذج.
   await page.click("#addBtn");
   await expect(page.locator("#crudForm")).toBeVisible();
-  await page.fill('#crudForm [name="employee_no"]', "E2E-2");
+  await page.fill('#crudForm [name="employee_no"]', "E2E-NEW");
   await page.fill('#crudForm [name="name_ar"]', "موظف محفوظ بالاختبار");
   await page.click('#crudForm button[type="submit"]');
+  await expect(page.locator("#content")).toContainText("31 سجل");
+  await page.fill("#searchInput", "موظف محفوظ بالاختبار");
   await expect(page.locator("#content")).toContainText("موظف محفوظ بالاختبار");
   expect(calls).toContain("save");
 

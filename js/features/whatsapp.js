@@ -1,15 +1,16 @@
 // خدمات واتساب: القوالب والروابط وسجل الإرسال اليدوي.
-import { state, empName } from "../core/state.js?v=26";
-import { canEdit, assertCanEdit } from "../core/permissions.js?v=26";
-import { getSettingRaw } from "../domain/settings.js?v=26";
-import { computedAlerts } from "../domain/alerts.js?v=26";
-import { companyName } from "../core/config.js?v=26";
-import { saveRow } from "../core/repository.js?v=26";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=26";
-import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=26";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=26";
-import { goTo, render } from "../app/router.js?v=26";
-import { icon } from "../ui/icons.js?v=26";
+import { state, empName } from "../core/state.js?v=27";
+import { canEdit, assertCanEdit } from "../core/permissions.js?v=27";
+import { getSettingRaw } from "../domain/settings.js?v=27";
+import { computedAlerts } from "../domain/alerts.js?v=27";
+import { companyName } from "../core/config.js?v=27";
+import { saveRow } from "../core/repository.js?v=27";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=27";
+import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=27";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=27";
+import { goTo, render } from "../app/router.js?v=27";
+import { icon } from "../ui/icons.js?v=27";
+import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=27";
 
 export function waSenderNumber(){return getSettingRaw("whatsapp_sender_number").trim()}
 export function waDigits(v){const m=normalizeSaudiMobile(v);return m?m.digits966:""}
@@ -18,11 +19,11 @@ let waItems=[];
 export function waItem(template,emp,message){const e=typeof emp==="object"?emp:(state.data.employees||[]).find(x=>sameId(x.id,emp));return{template,employee_id:e?.id||"",recipient_name:e?.name_ar||"",mobile:e?.mobile||"",message}}
 export function buildWaItems(){
  const items=[],company=companyName();
- computedAlerts().slice(0,40).forEach(a=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,a.employee_id));if(e)items.push(waItem("تنبيه انتهاء: "+a.alert_type,e,`السلام عليكم ${e.name_ar}،\nنود تذكيركم من ${company} بأن ${a.title} بتاريخ ${fmtDate(a.due_date)}.\nيرجى مراجعة شؤون العاملين لاستكمال التجديد أو المستندات المطلوبة.\nشكرًا لكم.`))});
- (state.data.leaves||[]).filter(l=>l.status==="قيد الإجراء"||l.manager_status==="قيد الإجراء"||l.hr_status==="قيد الإجراء").slice(0,20).forEach(l=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,l.employee_id));if(e)items.push(waItem("اعتماد إجازة",e,`السلام عليكم ${e.name_ar}،\nطلب إجازتكم (${l.leave_type}) من ${fmtDate(l.start_date)} إلى ${fmtDate(l.end_date)} ما زال قيد الاعتماد لدى المدير وشؤون العاملين في ${company}.\nسنعلمكم فور صدور القرار.`))});
+ computedAlerts().forEach(a=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,a.employee_id));if(e)items.push(waItem("تنبيه انتهاء: "+a.alert_type,e,`السلام عليكم ${e.name_ar}،\nنود تذكيركم من ${company} بأن ${a.title} بتاريخ ${fmtDate(a.due_date)}.\nيرجى مراجعة شؤون العاملين لاستكمال التجديد أو المستندات المطلوبة.\nشكرًا لكم.`))});
+ (state.data.leaves||[]).filter(l=>l.status==="قيد الإجراء"||l.manager_status==="قيد الإجراء"||l.hr_status==="قيد الإجراء").forEach(l=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,l.employee_id));if(e)items.push(waItem("اعتماد إجازة",e,`السلام عليكم ${e.name_ar}،\nطلب إجازتكم (${l.leave_type}) من ${fmtDate(l.start_date)} إلى ${fmtDate(l.end_date)} ما زال قيد الاعتماد لدى المدير وشؤون العاملين في ${company}.\nسنعلمكم فور صدور القرار.`))});
  const periods=[...new Set((state.data.payroll||[]).map(r=>r.period).filter(Boolean))].sort().reverse(),latest=periods[0];
- if(latest)(state.data.payroll||[]).filter(r=>r.period===latest).slice(0,40).forEach(r=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,r.employee_id));if(e)items.push(waItem("إشعار راتب",e,`السلام عليكم ${e.name_ar}،\nتم تجهيز مسير راتب شهر ${latest} في ${company} وحالته: ${r.wps_status||r.status||"جاهز"}.\nلأي استفسار يرجى مراجعة الرواتب. لا تشارك بياناتك البنكية عبر واتساب.`))});
- (state.data.attendance||[]).filter(a=>a.absence_type&&a.absence_type!=="لا يوجد"||Number(a.late_minutes||0)>0).slice(0,20).forEach(a=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,a.employee_id));if(e)items.push(waItem("طلب عذر حضور",e,`السلام عليكم ${e.name_ar}،\nسجل الحضور بتاريخ ${fmtDate(a.date)} يحتاج توضيحًا (${a.absence_type!=="لا يوجد"?a.absence_type:"تأخير "+a.late_minutes+" دقيقة"}).\nيرجى إرسال العذر أو المستند المؤيد لشؤون العاملين في ${company}.`))});
+ if(latest)(state.data.payroll||[]).filter(r=>r.period===latest).forEach(r=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,r.employee_id));if(e)items.push(waItem("إشعار راتب",e,`السلام عليكم ${e.name_ar}،\nتم تجهيز مسير راتب شهر ${latest} في ${company} وحالته: ${r.wps_status||r.status||"جاهز"}.\nلأي استفسار يرجى مراجعة الرواتب. لا تشارك بياناتك البنكية عبر واتساب.`))});
+ (state.data.attendance||[]).filter(a=>a.absence_type&&a.absence_type!=="لا يوجد"||Number(a.late_minutes||0)>0).forEach(a=>{const e=(state.data.employees||[]).find(x=>sameId(x.id,a.employee_id));if(e)items.push(waItem("طلب عذر حضور",e,`السلام عليكم ${e.name_ar}،\nسجل الحضور بتاريخ ${fmtDate(a.date)} يحتاج توضيحًا (${a.absence_type!=="لا يوجد"?a.absence_type:"تأخير "+a.late_minutes+" دقيقة"}).\nيرجى إرسال العذر أو المستند المؤيد لشؤون العاملين في ${company}.`))});
  return items;
 }
 
@@ -34,7 +35,7 @@ function waGateHtml(){return `<div class="card wa-gate"><div class="wa-gate-icon
 function waHeadHtml(sender){return `
  <div class="card wa-head"><div><h3>${icon("whatsapp",20)} خدمات واتساب</h3><p>رقم إرسال الشركة: <b dir="ltr">${esc(sender)}</b></p>
  <p class="muted">الروابط تفتح واتساب بالرسالة جاهزة، والإرسال الفعلي يتم يدويًا من حساب واتساب. الإرسال التلقائي من رقم الشركة يحتاج تفعيل WhatsApp Business API واعتماد قوالب Meta، وهو غير مفعّل الآن.</p></div>
- <div class="actions"><button class="btn" id="waCopySelected">نسخ روابط المحدد</button><button class="btn gold" id="waSelectAll">تحديد الكل</button></div></div>
+ <div class="actions"><button class="btn" id="waCopySelected">نسخ روابط المحدد</button><button class="btn gold" id="waSelectAll">تحديد صفحة العرض</button></div></div>
 `}
 function waRequestCardsHtml(sender,emps){return ` <div class="grid two" style="margin-top:1rem">
   <div class="card"><h3>${icon("file",20)} طلب مستند من عامل</h3><div class="form-grid"><label>العامل<select id="waDocEmp">${emps.map(e=>`<option value="${esc(e.id)}">${esc(e.name_ar)} - ${esc(e.employee_no||"")}</option>`).join("")}</select></label>
@@ -47,15 +48,15 @@ function waRequestCardsHtml(sender,emps){return ` <div class="grid two" style="m
   <textarea id="waSelfMsg" rows="5" style="width:100%;margin-top:.7rem"></textarea><div class="actions" style="margin-top:.6rem"><a class="btn primary" id="waSelfOpen" target="_blank" rel="noopener">فتح واتساب إلى الشركة</a><button class="btn" id="waSelfCopy">نسخ الطلب</button></div></div>
  </div>
 `}
-function waItemsHtml(){return ` <div class="card" style="margin-top:1rem"><div class="toolbar"><b>${waItems.length} رسالة جاهزة</b><span class="muted">انتهاء إقامة/عقد/مستند، اعتماد إجازة، إشعار راتب، عذر حضور. عدّل نص أي رسالة قبل فتح واتساب، وحدد عدة رسائل لنسخ روابطها الفردية.</span></div>
- ${waItems.length?waItems.map((it,i)=>{const link=waLink(it.mobile,it.message);return `<div class="wa-item"><label class="wa-check"><input type="checkbox" data-wa-select="${i}"> تحديد</label>
+function waItemsHtml(){const page=paginate("whatsapp-items",waItems.map((it,i)=>({it,i})));return ` <div class="card" style="margin-top:1rem"><div class="toolbar"><b>${waItems.length} رسالة جاهزة</b><span class="muted">انتهاء إقامة/عقد/مستند، اعتماد إجازة، إشعار راتب، عذر حضور. عدّل نص أي رسالة قبل فتح واتساب، وحدد عدة رسائل لنسخ روابطها الفردية.</span></div>
+ ${waItems.length?page.rows.map(({it,i})=>{const link=waLink(it.mobile,it.message);return `<div class="wa-item"><label class="wa-check"><input type="checkbox" data-wa-select="${i}"> تحديد</label>
  <div class="wa-main"><b>${esc(it.template)}</b> <span class="muted">${esc(it.recipient_name)} • ${esc(it.mobile||"لا يوجد جوال")}</span>
  <textarea rows="4" data-wa-msg="${i}">${esc(it.message)}</textarea>
  <div class="actions">${link?`<a class="btn small primary" data-wa-open="${i}" href="${link}" target="_blank" rel="noopener">فتح واتساب</a>`:`<span class="badge red">رقم جوال غير صالح أو مفقود</span>`}
  <button class="btn small" data-wa-copy="${i}">نسخ الرسالة</button>${canEdit("whatsapp")?`<button class="btn small" data-wa-log="${i}">تسجيل كمرسل يدويًا</button>`:""}</div></div></div>`}).join(""):`<div class="empty">لا رسائل جاهزة الآن. ستظهر هنا تنبيهات الانتهاء والإجازات المعلقة وإشعارات الراتب وأعذار الحضور.</div>`}
- <div id="waBulkOut"></div></div>
+ ${pagerHtml("whatsapp-items",waItems.length)}<div id="waBulkOut"></div></div>
 `}
-function waLogHtml(logs){return ` <div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} سجل إرسال واتساب اليدوي</h3>${logs.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>القالب</th><th>المستلم</th><th>الجوال</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.created_at||"")}</td><td>${esc(l.template||"")}</td><td>${esc(l.recipient_name||empName(l.employee_id))}</td><td dir="ltr">${esc(l.mobile||"")}</td><td>${esc(l.status||"")}</td><td>${esc(l.sent_by||"")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا إرسال مسجل بعد.</div>`}</div>`}
+function waLogHtml(allLogs){const page=paginate("whatsapp-log",allLogs),logs=page.rows;return ` <div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} سجل إرسال واتساب اليدوي</h3>${logs.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>القالب</th><th>المستلم</th><th>الجوال</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.created_at||"")}</td><td>${esc(l.template||"")}</td><td>${esc(l.recipient_name||empName(l.employee_id))}</td><td dir="ltr">${esc(l.mobile||"")}</td><td>${esc(l.status||"")}</td><td>${esc(l.sent_by||"")}</td></tr>`).join("")}</tbody></table></div>${pagerHtml("whatsapp-log",allLogs.length)}`:`<div class="empty">لا إرسال مسجل بعد.</div>`}</div>`}
 
 export function renderWhatsApp(){
  const sender=waSenderNumber(),senderDigits=waDigits(sender);
@@ -65,8 +66,9 @@ export function renderWhatsApp(){
   return;
  }
  waItems=buildWaItems();
- const logs=[...(state.data.whatsapp||[])].slice(0,20),emps=state.data.employees||[];
+ const logs=[...(state.data.whatsapp||[])],emps=state.data.employees||[];
  $("#content").innerHTML=waHeadHtml(sender)+waRequestCardsHtml(sender,emps)+waItemsHtml()+waLogHtml(logs);
+ bindPagers(renderWhatsApp);
  const msgOf=i=>document.querySelector(`[data-wa-msg="${i}"]`).value;
  $$("[data-wa-msg]").forEach(t=>t.oninput=()=>{const i=t.dataset.waMsg,a=document.querySelector(`[data-wa-open="${i}"]`);if(a)a.href=waLink(waItems[i].mobile,t.value)});
  $$("[data-wa-copy]").forEach(b=>b.onclick=guardHandler(async()=>{toast(await copyText(msgOf(b.dataset.waCopy))?"تم نسخ الرسالة":"تعذر النسخ، انسخ يدويًا")}));
