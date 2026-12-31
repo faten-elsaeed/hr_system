@@ -100,7 +100,13 @@ function saveDemo(d=state.data){try{localStorage.setItem("saudi_hr_demo_v1",JSON
 async function api(action,payload={}){
  if(!apiMode())throw new Error("demo");
  const res=await fetch(window.HR_CONFIG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token:state.token,...payload})});
- const out=await res.json();if(!out.ok)throw new Error(out.error||"تعذر الاتصال بالخادم");return out.data;
+ const out=await res.json();if(!out.ok){const msg=out.error||"تعذر الاتصال بالخادم";if(action!=="changePassword"&&action!=="logout"&&action!=="login"&&/يجب تغيير كلمة المرور المؤقتة/.test(msg))showChangePassword(state.user);throw new Error(msg)}return out.data;
+}
+function mustChangeFlag(v){return v===true||["نعم","true","1","yes"].includes(String(v==null?"":v).trim().toLowerCase())}
+function showChangePassword(user){
+ if(user)state.user=user;
+ $("#loginView").classList.add("hidden");$("#appView").classList.add("hidden");$("#changePassView").classList.remove("hidden");
+ const f=$("#cpCurrent");if(f)f.focus();
 }
 function audit(action,entity,id,details){if(apiMode())return;(state.data.audit=state.data.audit||[]).unshift({id:uid("aud"),created_at:new Date().toLocaleString("ar-SA-u-nu-latn"),username:state.user?.username||"",action,entity,entity_id:id,details});saveDemo()}
 
@@ -720,7 +726,7 @@ function render(){
 }
 async function enterApp(user,data){
  state.user=user;if(data)state.data=data;
- $("#loginView").classList.add("hidden");$("#appView").classList.remove("hidden");
+ $("#loginView").classList.add("hidden");$("#changePassView").classList.add("hidden");$("#appView").classList.remove("hidden");
  $("#demoBox").classList.toggle("hidden",apiMode());render();
 }
 $("#loginForm").onsubmit=async e=>{
@@ -728,13 +734,31 @@ $("#loginForm").onsubmit=async e=>{
  const username=$("#loginUser").value.trim(),password=$("#loginPass").value,btn=$("#loginForm button[type=submit], #loginForm button"),oldText=btn?btn.textContent:"";
  if(btn){btn.disabled=true;btn.textContent="جارٍ تسجيل الدخول…"}
  try{
-  if(apiMode()){const out=await api("login",{username,password});state.token=out.token;localStorage.setItem("hr_token",out.token);localStorage.setItem("hr_user",JSON.stringify(out.user));const _b=out.data?null:await api("bootstrap");const data=out.data||(_b&&_b.data)||_b||{};await enterApp(out.user,data)}
+  if(apiMode()){const out=await api("login",{username,password});state.token=out.token;localStorage.setItem("hr_token",out.token);localStorage.setItem("hr_user",JSON.stringify(out.user));if(mustChangeFlag(out.must_change_password)||mustChangeFlag(out.user&&out.user.must_change_password)){showChangePassword(out.user);return}const hasData=out.data&&Object.keys(out.data).length;const _b=hasData?null:await api("bootstrap");const data=hasData?out.data:((_b&&_b.data)||_b||{});await enterApp(out.user,data)}
   else if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
   else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
  finally{if(btn){btn.disabled=false;btn.textContent=oldText}}
 };
-$("#logoutBtn").onclick=async()=>{try{if(apiMode())await api("logout")}catch(e){}state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user");sessionStorage.removeItem("hr_token");location.reload()};
+async function doLogout(){try{if(apiMode())await api("logout")}catch(e){}state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user");sessionStorage.removeItem("hr_token");location.reload()}
+$("#logoutBtn").onclick=doLogout;
+$("#cpLogoutBtn").onclick=doLogout;
+$("#changePassForm").onsubmit=async e=>{
+ e.preventDefault();$("#cpError").textContent="";
+ const current=$("#cpCurrent").value,newPass=$("#cpNew").value,confirm=$("#cpConfirm").value,btn=$("#changePassForm button[type=submit]"),oldText=btn?btn.textContent:"";
+ if(newPass.length<6){$("#cpError").textContent="كلمة المرور الجديدة 6 حروف على الأقل";return}
+ if(newPass!==confirm){$("#cpError").textContent="تأكيد كلمة المرور غير مطابق للجديدة";return}
+ if(newPass===current){$("#cpError").textContent="كلمة المرور الجديدة يجب أن تختلف عن المؤقتة";return}
+ if(btn){btn.disabled=true;btn.textContent="جارٍ التغيير…"}
+ try{
+  await api("changePassword",{currentPassword:current,newPassword:newPass});
+  if(state.user){state.user={...state.user,must_change_password:false};localStorage.setItem("hr_user",JSON.stringify(state.user))}
+  $("#cpCurrent").value="";$("#cpNew").value="";$("#cpConfirm").value="";
+  let data={};try{const boot=await api("bootstrap");data=(boot&&boot.data&&typeof boot.data==="object")?boot.data:(boot||{})}catch(err){if(typeof toast==="function")toast("تم تغيير كلمة المرور، وتعذر تحميل البيانات مؤقتًا — حدّث الصفحة")}
+  await enterApp(state.user,data);
+ }catch(err){$("#cpError").textContent=err.message}
+ finally{if(btn){btn.disabled=false;btn.textContent=oldText}}
+};
 $("#menuBtn").onclick=()=>{const open=$("#sidebar").classList.toggle("open");$("#menuBtn").setAttribute("aria-expanded",String(open))};document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("#drawer").classList.add("hidden");$("#sidebar").classList.remove("open");$("#menuBtn").setAttribute("aria-expanded","false")}});
 $("#modalClose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
 $("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").onclick=e=>{if(e.target.id==="drawer")$("#drawer").classList.add("hidden")};
@@ -746,6 +770,7 @@ if(demoMode()){$("#demoBox").innerHTML="<b>وضع تجريبي ببيانات و
 // استعادة الجلسة عند فتح/تنشيط الصفحة — مرنة ضد أخطاء الشبكة/الخادم المؤقتة
 (async()=>{if(!apiMode()||!state.token)return;
  const saved=(()=>{try{return JSON.parse(localStorage.getItem("hr_user")||"null")}catch(e){return null}})();
+ if(saved&&mustChangeFlag(saved.must_change_password)){showChangePassword(saved);return}
  // إظهار التطبيق فورًا بالمستخدم المحفوظ، والبيانات تُحمّل في الخلفية
  if(saved){try{await enterApp(saved,state.data&&Object.keys(state.data).length?state.data:{})}catch(e){console.warn("restore render",e)}}
  const isSessionError=e=>/انتهت الجلسة|المستخدم غير نشط|session|unauthorized/i.test(String(e&&e.message||e||""));

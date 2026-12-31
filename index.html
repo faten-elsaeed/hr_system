@@ -38,6 +38,22 @@
   </aside>
 </div>
 
+<div id="changePassView" class="login-wrap hidden">
+  <section class="login-card">
+    <div class="school-logo login-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div>
+    <h1>تغيير كلمة المرور</h1>
+    <p class="muted">كلمة مرورك الحالية مؤقتة، ويجب تغييرها قبل الدخول إلى النظام.</p>
+    <form id="changePassForm">
+      <label>كلمة المرور الحالية (المؤقتة)<input id="cpCurrent" type="password" autocomplete="current-password" required></label>
+      <label>كلمة المرور الجديدة<input id="cpNew" type="password" autocomplete="new-password" minlength="6" required></label>
+      <label>تأكيد كلمة المرور الجديدة<input id="cpConfirm" type="password" autocomplete="new-password" minlength="6" required></label>
+      <button class="btn primary big" type="submit">تغيير كلمة المرور والدخول</button>
+      <button class="btn ghost" type="button" id="cpLogoutBtn">تسجيل الخروج</button>
+      <p id="cpError" class="error"></p>
+    </form>
+  </section>
+</div>
+
 <div id="appView" class="app hidden">
   <aside class="sidebar" id="sidebar">
     <div class="side-brand"><div class="school-logo side-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div><div><b>شؤون العاملين</b><span id="companyName">مدارس أجيال الحديثة الأهلية في المدينة المنورة</span><small class="side-slogan">صناعة التميز</small></div></div>
@@ -69,5 +85,5 @@
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <input type="file" id="importFile" accept=".csv,.json,.xlsx" class="hidden">
 <script src="js/config.js?v=10"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/app.js?v=15"></script>
 </body></html>
