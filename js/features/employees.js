@@ -1,19 +1,20 @@
 // العاملون: كشف/دمج المكرر والملف الكامل بتبويبات تُحمَّل عند النقر.
-import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=32";
-import { state } from "../core/state.js?v=32";
-import { canModule, assertAdmin } from "../core/permissions.js?v=32";
-import { api } from "../core/api-client.js?v=32";
-import { apiMode } from "../core/config.js?v=32";
-import { dataStore, refreshCollections } from "../core/data-store.js?v=32";
-import { audit, saveDemo } from "../core/repository.js?v=32";
-import { EMP_DUP_FIELDS, normalizeEmployeeKey, sameId } from "../core/validation.js?v=32";
-import { $, $$, esc } from "../ui/dom.js?v=32";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=32";
-import { closeModal, confirmModal } from "../ui/modal.js?v=32";
-import { valueHtml } from "../ui/list-engine.js?v=32";
-import { render } from "../app/router.js?v=32";
-import { icon } from "../ui/icons.js?v=32";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=32";
+import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=33";
+import { state } from "../core/state.js?v=33";
+import { canModule, assertAdmin } from "../core/permissions.js?v=33";
+import { api } from "../core/api-client.js?v=33";
+import { apiMode } from "../core/config.js?v=33";
+import { dataStore, refreshCollections } from "../core/data-store.js?v=33";
+import { audit, saveDemo } from "../core/repository.js?v=33";
+import { EMP_DUP_FIELDS, normalizeEmployeeKey, sameId } from "../core/validation.js?v=33";
+import { $, $$, esc } from "../ui/dom.js?v=33";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=33";
+import { closeModal, confirmModal } from "../ui/modal.js?v=33";
+import { valueHtml } from "../ui/list-engine.js?v=33";
+import { render } from "../app/router.js?v=33";
+import { loaderHtml } from "../ui/loader.js?v=33";
+import { icon } from "../ui/icons.js?v=33";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=33";
 
 function empCompleteness(e){return Object.keys(e).filter(k=>!["id","deleted_at"].includes(k)&&e[k]!==""&&e[k]!=null&&String(e[k]).trim()!=="").length}
 export function localDuplicateGroups(){const emps=state.data.employees||[],parent={};emps.forEach(e=>parent[e.id]=e.id);const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a};EMP_DUP_FIELDS.forEach(([f])=>{const seen={};emps.forEach(e=>{const k=normalizeEmployeeKey(f,e[f]);if(!k)return;if(seen[k])union(seen[k],e.id);else seen[k]=e.id})});const groups={};emps.forEach(e=>{(groups[find(e.id)]=groups[find(e.id)]||[]).push(e)});return Object.values(groups).filter(g=>g.length>1).map(g=>{const sorted=g.slice().sort((a,b)=>empCompleteness(b)-empCompleteness(a));const reasons=EMP_DUP_FIELDS.filter(([f])=>{const vals={};g.forEach(e=>{const k=normalizeEmployeeKey(f,e[f]);if(k)vals[k]=(vals[k]||0)+1});return Object.values(vals).some(n=>n>1)}).map(x=>x[1]);return{ids:sorted.map(e=>e.id),keeper_id:sorted[0].id,reasons,employees:sorted.map(e=>({...e,completeness:empCompleteness(e)}))}})}
@@ -47,7 +48,7 @@ export async function openProfile(id){
  let tabSeq=0;
  const show=async k=>{try{await showInner(k)}catch(err){console.error("profileTab",err);const t=$("#profileTab");if(t)t.innerHTML=`<div class="empty">${esc(err.message||"تعذر العرض")} <button class="btn small primary" id="profileTabRetry">إعادة المحاولة</button></div>`;const rb=$("#profileTabRetry");if(rb)rb.onclick=()=>show(k)}};
  const showInner=async k=>{const seq=++tabSeq;$$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===k));
-  $("#profileTab").innerHTML=`<div class="empty">جارٍ تحميل ${esc(MODULES[k].title)}…</div>`;
+  $("#profileTab").innerHTML=loaderHtml();
   let res;
   try{res=await dataStore.fetchPage(k,{page:currentPage("profile-"+k,Number.MAX_SAFE_INTEGER),page_size:pageSize(),filters:{employee_id:id}})}
   catch(err){if(seq===tabSeq)$("#profileTab").innerHTML=`<div class="empty">${esc(err.message||"تعذر التحميل")} <button class="btn small primary" id="profileTabRetry">إعادة المحاولة</button></div>`;const rb=$("#profileTabRetry");if(rb)rb.onclick=()=>show(k);return}

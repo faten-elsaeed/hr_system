@@ -5,26 +5,27 @@
 <title>شؤون العاملين | مدارس أجيال الحديثة الأهلية في المدينة المنورة</title>
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="نظام ويب عربي لشؤون العاملين: ملفات وعقود وإقامات وتأمينات وحضور وإجازات ورواتب وحماية أجور وتقارير.">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=32">
-<link rel="stylesheet" href="css/fonts.css?v=32">
-<link rel="stylesheet" href="css/base.css?v=32">
-<link rel="stylesheet" href="css/layout.css?v=32">
-<link rel="stylesheet" href="css/components.css?v=32">
-<link rel="stylesheet" href="css/icons.css?v=32">
-<link rel="stylesheet" href="css/responsive.css?v=32">
-<link rel="stylesheet" href="css/identity.css?v=32">
-<link rel="stylesheet" href="css/about.css?v=32">
-<link rel="stylesheet" href="css/logo.css?v=32">
-<link rel="stylesheet" href="css/users-permissions.css?v=32">
-<link rel="stylesheet" href="css/whatsapp.css?v=32">
-<link rel="stylesheet" href="css/accessibility.css?v=32">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=33">
+<link rel="stylesheet" href="css/fonts.css?v=33">
+<link rel="stylesheet" href="css/base.css?v=33">
+<link rel="stylesheet" href="css/layout.css?v=33">
+<link rel="stylesheet" href="css/components.css?v=33">
+<link rel="stylesheet" href="css/icons.css?v=33">
+<link rel="stylesheet" href="css/responsive.css?v=33">
+<link rel="stylesheet" href="css/identity.css?v=33">
+<link rel="stylesheet" href="css/about.css?v=33">
+<link rel="stylesheet" href="css/logo.css?v=33">
+<link rel="stylesheet" href="css/users-permissions.css?v=33">
+<link rel="stylesheet" href="css/whatsapp.css?v=33">
+<link rel="stylesheet" href="css/accessibility.css?v=33">
+<link rel="stylesheet" href="css/ui-refresh.css?v=33">
 </head>
 <body>
 <div id="loginView" class="login-wrap">
   <section class="login-card">
     <div class="school-logo login-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div>
-    <h1>شؤون العاملين</h1>
-    <p class="company-title">مدارس أجيال الحديثة الأهلية في المدينة المنورة</p><p class="identity-slogan">صناعة التميز</p>
+    <h1 data-i18n="appName">شؤون العاملين</h1>
+    <p class="company-title" data-i18n="company">مدارس أجيال الحديثة الأهلية في المدينة المنورة</p>
     <p class="muted">نظام الموارد البشرية السعودي — ملفات، إقامات، تأمينات، حضور، رواتب وتقارير في مكان واحد.</p>
     <form id="loginForm">
       <label>اسم المستخدم أو رقم الهوية أو الجوال<input id="loginUser" autocomplete="username" required placeholder="اسم المستخدم / الهوية / الجوال"></label>
@@ -66,34 +67,38 @@
 
 <div id="appView" class="app hidden">
   <aside class="sidebar" id="sidebar">
-    <div class="side-brand"><div class="school-logo side-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div><div><b>شؤون العاملين</b><span id="companyName">مدارس أجيال الحديثة الأهلية في المدينة المنورة</span><small class="side-slogan">صناعة التميز</small></div></div>
-    <div class="side-search"><span data-icon="search" data-icon-size="16"></span><input id="navSearch" type="search" placeholder="بحث في القائمة" aria-label="بحث في القائمة"></div>
+    <div class="side-brand"><div class="school-logo side-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div><div><b data-i18n="appName">شؤون العاملين</b><span id="companyName">مدارس أجيال الحديثة الأهلية في المدينة المنورة</span></div></div>
+    <div class="side-search"><span data-icon="search" data-icon-size="16"></span><input id="navSearch" type="search" placeholder="بحث في القائمة" aria-label="بحث في القائمة" data-i18n-ph="menuSearch" data-i18n-aria="menuSearch"></div>
     <nav id="sideNav"></nav>
     <div class="side-foot">
       <div id="userChip"></div>
-      <button class="btn ghost" id="logoutBtn"><span data-icon="logout" data-icon-size="17"></span> تسجيل الخروج</button>
+      <button class="btn ghost" id="logoutBtn"><span data-icon="logout" data-icon-size="17"></span> <span data-i18n="logout">تسجيل الخروج</span></button>
     </div>
   </aside>
   <main class="main">
     <header class="topbar">
-      <button class="icon-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false" aria-controls="sidebar" data-icon="menu" data-icon-size="22"></button><div class="school-logo top-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div>
+      <button class="icon-btn" id="menuBtn" aria-label="القائمة" data-i18n-aria="menu" aria-expanded="false" aria-controls="sidebar" data-icon="menu" data-icon-size="22"></button><div class="school-logo top-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div>
       <div><h2 id="pageTitle">لوحة المعلومات</h2><p id="pageSub" class="muted"></p></div>
       <div class="top-actions">
         <span id="modeBadge" class="badge gold">وضع تجريبي</span>
-        <button class="btn" id="alertsBtn"><span data-icon="alerts" data-icon-size="17"></span> التنبيهات <b id="alertCount">0</b></button>
-        <button class="btn" id="printBtn"><span data-icon="print" data-icon-size="17"></span> طباعة</button>
+        <button class="top-icon-btn lang-btn" id="langBtn" data-i18n-aria="language" data-i18n-title="language" aria-label="تغيير اللغة" title="تغيير اللغة"><span>EN</span></button>
+        <button class="top-icon-btn" id="alertsBtn" data-i18n-aria="notifications" data-i18n-title="notifications" aria-label="الإشعارات" title="الإشعارات"><span data-icon="alerts" data-icon-size="19"></span><b class="notif-badge hidden" id="alertCount">0</b></button>
+        <button class="top-icon-btn" id="themeBtn" data-i18n-aria="theme" data-i18n-title="theme" aria-label="الوضع الليلي / النهاري" title="الوضع الليلي / النهاري"><span data-icon="moon" data-icon-size="19"></span></button>
+        <button class="top-icon-btn" id="contactBtn" data-i18n-aria="contact" data-i18n-title="contact" aria-label="تواصل مع شؤون العاملين" title="تواصل مع شؤون العاملين"><span data-icon="headset" data-icon-size="19"></span></button>
+        <button class="top-icon-btn" id="printBtn" data-i18n-aria="print" data-i18n-title="print" aria-label="طباعة" title="طباعة"><span data-icon="print" data-icon-size="19"></span></button>
       </div>
     </header>
-    <div class="print-head"><div class="school-logo print-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div><div><b>مدارس أجيال الحديثة الأهلية في المدينة المنورة</b><span>صناعة التميز · نظام شؤون العاملين</span></div><div class="print-meta"><b id="printTitle">تقرير</b><span id="printDate"></span></div></div>
+    <div class="print-head"><div class="school-logo print-logo"><span class="school-logo-img" role="img" aria-label="شعار مدارس أجيال الحديثة الأهلية"></span></div><div><b>مدارس أجيال الحديثة الأهلية في المدينة المنورة</b><span data-i18n="systemName">نظام شؤون العاملين</span></div><div class="print-meta"><b id="printTitle">تقرير</b><span id="printDate"></span></div></div>
     <section id="content"></section>
-    <footer class="app-footer"><div class="school-logo footer-logo"><span class="school-logo-img" aria-hidden="true"></span></div><div><b>مدارس أجيال الحديثة الأهلية في المدينة المنورة</b><span>صناعة التميز · نظام شؤون العاملين</span></div></footer>
+    <section id="printArea" aria-hidden="true"></section>
+    <footer class="app-footer"><div class="school-logo footer-logo"><span class="school-logo-img" aria-hidden="true"></span></div><div><b>مدارس أجيال الحديثة الأهلية في المدينة المنورة</b><span data-i18n="systemName">نظام شؤون العاملين</span></div></footer>
   </main>
 </div>
 
-<div id="modal" class="modal hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose" aria-label="إغلاق" data-icon="close" data-icon-size="20"></button></div><div id="modalBody"></div></div></div>
-<div id="drawer" class="drawer hidden"><div class="drawer-card" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><div class="modal-head"><h3 id="drawerTitle"></h3><button class="icon-btn" id="drawerClose" aria-label="إغلاق" data-icon="close" data-icon-size="20"></button></div><div id="drawerBody"></div></div></div>
+<div id="modal" class="modal hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose" aria-label="إغلاق" data-i18n-aria="close" data-icon="close" data-icon-size="20"></button></div><div id="modalBody"></div></div></div>
+<div id="drawer" class="drawer hidden"><div class="drawer-card" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><div class="modal-head"><h3 id="drawerTitle"></h3><button class="icon-btn" id="drawerClose" aria-label="إغلاق" data-i18n-aria="close" data-icon="close" data-icon-size="20"></button></div><div id="drawerBody"></div></div></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <input type="file" id="importFile" accept=".csv,.json,.xlsx" class="hidden">
-<script src="js/boot.js?v=32"></script>
-<script type="module" src="js/main.js?v=32"></script>
+<script src="js/boot.js?v=33"></script>
+<script type="module" src="js/main.js?v=33"></script>
 </body></html>

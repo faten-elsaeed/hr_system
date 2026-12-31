@@ -2,16 +2,17 @@
 // على طريقة كروت بيضاء فوق خلفية كريمي، والمجموعة المفتوحة بنية.
 // العدّادات من المجموعات المحمّلة أو عدّادات الخادم، وشارة التنبيهات
 // من الحزمة المحمّلة أو alert_count القادم من الخادم.
-import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=32";
-import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=32";
-import { state } from "../core/state.js?v=32";
-import { canModule } from "../core/permissions.js?v=32";
-import { dataStore } from "../core/data-store.js?v=32";
-import { apiMode, companyName } from "../core/config.js?v=32";
-import { $, $$, esc } from "./dom.js?v=32";
-import { goTo } from "../app/router.js?v=32";
-import { icon } from "./icons.js?v=32";
-import { filterNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup, sortNavGroups } from "./nav-model.js?v=32";
+import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=33";
+import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=33";
+import { state } from "../core/state.js?v=33";
+import { canModule } from "../core/permissions.js?v=33";
+import { dataStore } from "../core/data-store.js?v=33";
+import { apiMode, companyName } from "../core/config.js?v=33";
+import { $, $$, esc } from "./dom.js?v=33";
+import { goTo } from "../app/router.js?v=33";
+import { icon } from "./icons.js?v=33";
+import { filterNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup, sortNavGroups } from "./nav-model.js?v=33";
+import { t, moduleTitle, groupName, roleLabel } from "../core/i18n.js?v=33";
 
 function navCount(key) {
   if (key === "alerts") {
@@ -31,7 +32,7 @@ const countBadge = key => {
   return n != null ? `<small class="nav-count">${n}</small>` : "";
 };
 const itemRow = ([k, m]) =>
-  `<button class="nav-item ${state.module === k ? "active" : ""}" data-module="${k}">${icon(m.icon, 16)}<span>${esc(m.title)}</span>${countBadge(k)}</button>`;
+  `<button class="nav-item ${state.module === k ? "active" : ""}" data-module="${k}">${icon(m.icon, 16)}<span>${esc(moduleTitle(k, m.title))}</span>${countBadge(k)}</button>`;
 
 export function renderNav() {
   if (!state.user) return;
@@ -54,16 +55,16 @@ export function renderNav() {
   $("#sideNav").innerHTML = visible.length ? visible.map(([group, items]) => {
     if (items.length === 1) {
       const [k, m] = items[0];
-      return `<button class="nav-card ${state.module === k ? "active" : ""}" data-module="${k}">${icon(m.icon, 18)}<span>${esc(m.title)}</span>${countBadge(k)}</button>`;
+      return `<button class="nav-card ${state.module === k ? "active" : ""}" data-module="${k}">${icon(m.icon, 18)}<span>${esc(moduleTitle(k, m.title))}</span>${countBadge(k)}</button>`;
     }
     const open = isOpen(group);
     // العناصر موجودة دائمًا في DOM والفتح/القفل بكلاس فقط، حتى يعمل
     // أنيميشن الارتفاع في CSS دون إعادة رسم تقتله.
     return `<div class="nav-group ${open ? "open" : ""}" data-group-wrap="${esc(group)}">
-      <button class="nav-card nav-group-head ${open ? "active" : ""}" data-group="${esc(group)}" aria-expanded="${open}">${icon(groupIcon(group), 18)}<span>${esc(group)}</span>${icon("chevron-left", 16, "nav-chevron")}</button>
+      <button class="nav-card nav-group-head ${open ? "open-head" : ""}" data-group="${esc(group)}" aria-expanded="${open}">${icon(groupIcon(group), 18)}<span>${esc(groupName(group))}</span>${icon("chevron-left", 16, "nav-chevron")}</button>
       <div class="nav-items-wrap" ${open ? "" : "inert"}><div class="nav-items">${items.map(itemRow).join("")}</div></div>
     </div>`;
-  }).join("") : `<p class="nav-empty">لا توجد أقسام مطابقة للبحث</p>`;
+  }).join("") : `<p class="nav-empty">${esc(t("noMenuMatch"))}</p>`;
 
   $$("#sideNav [data-module]").forEach(b => b.onclick = () => {
     state.search = ""; state.statusFilter = "";
@@ -79,13 +80,13 @@ export function renderNav() {
       const open = wrap.dataset.groupWrap === openGroup;
       wrap.classList.toggle("open", open);
       const head = wrap.querySelector(".nav-group-head");
-      head.classList.toggle("active", open);
+      head.classList.toggle("open-head", open);
       head.setAttribute("aria-expanded", String(open));
       wrap.querySelector(".nav-items-wrap").toggleAttribute("inert", !open);
     });
   });
-  $("#userChip").innerHTML = `<b>${esc(state.user.display_name || state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(ROLE_LABELS[state.user.role] || state.user.role)}</span>`;
-  const ac = navCount("alerts"); $("#alertCount").textContent = ac != null ? ac : "…";
-  $("#modeBadge").textContent = apiMode() ? "نظام شؤون العاملين" : "وضع تجريبي";
+  $("#userChip").innerHTML = `<b>${esc(state.user.display_name || state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(roleLabel(state.user.role, ROLE_LABELS[state.user.role]))}</span>`;
+  const ac = navCount("alerts"); const badge = $("#alertCount"); badge.textContent = ac != null ? (ac > 99 ? "99+" : ac) : "…"; badge.classList.toggle("hidden", !ac);
+  $("#modeBadge").textContent = apiMode() ? t("systemName") : t("demoMode");
   $("#companyName").textContent = companyName();
 }

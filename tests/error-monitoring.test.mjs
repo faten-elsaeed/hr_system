@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   sanitizeErrorMessage, errorFingerprint, classifyClientError, createErrorReporter
-} from "../js/core/error-reporter.js?v=32";
-import { errorLogSummaryText, errorLogCardHtml } from "../js/features/error-log.js?v=32";
+} from "../js/core/error-reporter.js?v=33";
+import { errorLogSummaryText, errorLogCardHtml } from "../js/features/error-log.js?v=33";
 
 test("تنقية الرسالة تحذف الروابط والبريد والأرقام الطويلة والأسرار", () => {
   const out = sanitizeErrorMessage("فشل https://x.example/a?token=abc عند admin@school.edu رقم 1012345678 token=zzz");

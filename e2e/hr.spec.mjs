@@ -230,3 +230,53 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   await expect(page.locator("#errorAlertEmail")).toBeVisible();
   expect(calls.map(c => c.action)).toContain("adminErrorLog");
 });
+
+test("UI: لودر وشريط علوي ودارك مود ولغة وطباعة المعروض وتظليل واحد", async ({ page }) => {
+  const calls = [];
+  await installMockApi(page, calls);
+  await page.goto("/index.html");
+  await page.waitForFunction(() => window.__hrAppReady === true);
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator("#appView")).toBeVisible();
+  await expect(page.locator("#content")).not.toContainText("صناعة التميز");
+  await expect(page.locator(".side-brand")).not.toContainText("صناعة التميز");
+
+  // شريط علوي: لغة وإشعارات وثيم وتواصل وطباعة.
+  for (const id of ["#langBtn", "#alertsBtn", "#themeBtn", "#contactBtn", "#printBtn"]) {
+    await expect(page.locator(id)).toBeVisible();
+  }
+  await page.click("#contactBtn");
+  await expect(page.locator("#modal")).toBeVisible();
+  await page.click("#modalClose");
+
+  // دارك مود فعلي ومحفوظ.
+  await page.click("#themeBtn");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => localStorage.getItem("hr_theme"))).toBe("dark");
+  await page.click("#themeBtn");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  // قسم قائمة: زر طباعة المعروض يملأ منطقة طباعة نظيفة بالصفوف الظاهرة.
+  await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+  await page.locator("#sideNav .nav-group-head", { hasText: "العاملون" }).click();
+  await expect(page.locator('#sideNav [data-module="employees"]')).toBeVisible();
+  await page.locator('#sideNav [data-module="employees"]').click();
+  await expect(page.locator("#printListBtn")).toBeVisible();
+  // تظليل واحد: لا رأس مجموعة بتظليل المختار البني.
+  await expect(page.locator("#sideNav .nav-group-head.active")).toHaveCount(0);
+  await page.click("#printListBtn");
+  await expect(page.locator("#printArea")).toContainText("موظف تجريبي");
+  await expect(page.locator("#printArea")).toContainText("المعروض في الصفحة الحالية");
+  expect(await page.evaluate(() => window.__printed)).toBe(true);
+
+  // لغة إنجليزية: اتجاه LTR وعناوين مترجمة ومحفوظة.
+  await page.click("#langBtn");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator("#pageTitle")).toContainText("Employee Files");
+  await expect(page.locator("#sideNav")).toContainText("Dashboard");
+  expect(await page.evaluate(() => localStorage.getItem("hr_lang"))).toBe("en");
+  await page.click("#langBtn");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+});

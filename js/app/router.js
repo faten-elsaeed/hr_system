@@ -1,21 +1,23 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=32";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=32";
-import { state } from "../core/state.js?v=32";
-import { canModule } from "../core/permissions.js?v=32";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=32";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=32";
-import { renderNav } from "../ui/nav.js?v=32";
-import { renderList } from "../ui/list-engine.js?v=32";
-import { renderDashboard } from "../features/dashboard.js?v=32";
-import { renderReports } from "../features/reports.js?v=32";
-import { renderUsers } from "../features/users-admin.js?v=32";
-import { renderWhatsApp } from "../features/whatsapp.js?v=32";
-import { renderMyAccount } from "../features/my-account.js?v=32";
-import { renderMailbox } from "../features/mailbox.js?v=32";
-import { renderAbout } from "../features/about.js?v=32";
-import { icon } from "../ui/icons.js?v=32";
+import { MODULES } from "../domain/modules-registry.js?v=33";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=33";
+import { state } from "../core/state.js?v=33";
+import { canModule } from "../core/permissions.js?v=33";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=33";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=33";
+import { renderNav } from "../ui/nav.js?v=33";
+import { renderList } from "../ui/list-engine.js?v=33";
+import { renderDashboard } from "../features/dashboard.js?v=33";
+import { renderReports } from "../features/reports.js?v=33";
+import { renderUsers } from "../features/users-admin.js?v=33";
+import { renderWhatsApp } from "../features/whatsapp.js?v=33";
+import { renderMyAccount } from "../features/my-account.js?v=33";
+import { renderMailbox } from "../features/mailbox.js?v=33";
+import { renderAbout } from "../features/about.js?v=33";
+import { icon } from "../ui/icons.js?v=33";
+import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=33";
+import { t, moduleTitle, isEn } from "../core/i18n.js?v=33";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.
@@ -89,34 +91,38 @@ async function renderInner(seq) {
   const key = state.module;
   renderNav();
   const m = MODULES[key];
-  $("#pageTitle").innerHTML = icon(m.icon, 26) + " " + esc(m.title);
-  document.title = m.title + " | شؤون العاملين | مدارس أجيال الحديثة الأهلية";
-  $("#printTitle").textContent = m.title;
-  $("#printDate").textContent = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-  $("#pageSub").textContent = PAGE_SUBS[key] || "بحث وإضافة وتعديل وتصدير وطباعة";
+  $("#pageTitle").innerHTML = icon(m.icon, 26) + " " + esc(moduleTitle(key, m.title));
+  document.title = moduleTitle(key, m.title) + " | " + t("appName") + " | " + t("company");
+  $("#printTitle").textContent = moduleTitle(key, m.title);
+  $("#printDate").textContent = new Date().toLocaleDateString(isEn() ? "en-GB" : "ar-SA-u-ca-gregory-nu-latn", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  $("#pageSub").textContent = isEn() ? t("pageSubDefault") : (PAGE_SUBS[key] || t("pageSubDefault"));
 
   const deps = depsFor(key);
   // مؤشر تحميل فوري عند كل تنقّل: الشاشات تطلب صفحاتها بنفسها بعد
   // التبعيات، وبدون هذا يبقى محتوى القسم السابق ظاهرًا صامتًا طوال
   // انتظار الخادم (علّق «مديرو النظام» هكذا فوق محتوى التنبيهات).
-  $("#content").innerHTML = `<div class="card"><div class="empty">جارٍ تحميل بيانات ${esc(m.title)}…</div></div>`;
+  showPageLoader();
+  $("#content").innerHTML = pageLoaderHtml(t("loading") + " — " + moduleTitle(key, m.title));
   if (!dataStore.allReady(deps)) {
     try {
       await ensureCollections(deps);
     } catch (err) {
-      if (seq !== navSeq || !state.user) return; // انتهت الجلسة أثناء التحميل
+      if (seq !== navSeq || !state.user) { hidePageLoader(); return; } // انتهت الجلسة أثناء التحميل
       $("#content").innerHTML = `<div class="card"><div class="empty"><p>${esc(err.message || "تعذر تحميل البيانات")}</p><button class="btn primary" id="retryLoad">إعادة المحاولة</button></div></div>`;
       const retry = $("#retryLoad");
       if (retry) retry.onclick = () => render();
       renderNav();
+      hidePageLoader();
       return;
     }
-    if (seq !== navSeq || !state.user) return; // تنقّل أحدث تجاوز هذا العرض أو انتهت الجلسة
+    if (seq !== navSeq || !state.user) { hidePageLoader(); return; } // تنقّل أحدث تجاوز هذا العرض أو انتهت الجلسة
   }
 
   const screen = SCREENS[key];
-  if (screen) await screen();
-  else await renderList(key);
+  try {
+    if (screen) await screen();
+    else await renderList(key);
+  } finally { hidePageLoader(); }
   // شاشة بطيئة رسمت بعد تنقّل أحدث: أعد رسم القسم الحالي لاستعادة
   // محتواه بدل بقاء محتوى قسم لم يعد مختارًا.
   if (seq !== navSeq && state.user) { await render(); return; }

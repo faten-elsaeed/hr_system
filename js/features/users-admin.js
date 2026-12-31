@@ -1,28 +1,29 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=32";
-import { getSettingRaw } from "../domain/settings.js?v=32";
-import { state } from "../core/state.js?v=32";
-import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=32";
-import { api } from "../core/api-client.js?v=32";
-import { apiMode } from "../core/config.js?v=32";
-import { dataStore } from "../core/data-store.js?v=32";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=32";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=32";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=32";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=32";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=32";
-import { valueHtml } from "../ui/list-engine.js?v=32";
-import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=32";
-import { openDuplicateEmployees } from "./employees.js?v=32";
-import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=32";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=32";
-import { render } from "../app/router.js?v=32";
-import { icon } from "../ui/icons.js?v=32";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=32";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=33";
+import { getSettingRaw } from "../domain/settings.js?v=33";
+import { state } from "../core/state.js?v=33";
+import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=33";
+import { api } from "../core/api-client.js?v=33";
+import { apiMode } from "../core/config.js?v=33";
+import { dataStore } from "../core/data-store.js?v=33";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=33";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=33";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=33";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=33";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=33";
+import { valueHtml } from "../ui/list-engine.js?v=33";
+import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=33";
+import { openDuplicateEmployees } from "./employees.js?v=33";
+import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=33";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=33";
+import { render } from "../app/router.js?v=33";
+import { icon } from "../ui/icons.js?v=33";
+import { loaderHtml } from "../ui/loader.js?v=33";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=33";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
-function backupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("database",20)} النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: نسخة كاملة من كل أوراق قاعدة البيانات شاملة السجلات المحذوفة ناعمًا، دون كلمات مرور أو جلسات أو أسرار. النسخ المجدول يحفظ JSON بتاريخه في مجلد «HR - نسخ احتياطية» على Drive مع احتفاظ تلقائي. الملف حساس (عاملون ورواتب) فلا ترسله لأحد. تُسجَّل كل عملية في سجل التدقيق.</p><p class="muted" id="backupStatus">جارٍ تحميل حالة النسخ الاحتياطي…</p><div class="toolbar"><button class="btn primary" id="dbBackupNowBtn">${icon("database",16)} نسخة احتياطية الآن على Drive</button><button class="btn" id="dbBackupTriggerBtn">${icon("check",16)} تفعيل النسخ اليومي التلقائي</button><button class="btn" id="dbBackupJsonBtn">${icon("download",16)} تنزيل JSON</button><button class="btn" id="dbBackupExcelBtn">${icon("download",16)} تنزيل Excel</button></div></div>`}
+function backupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("database",20)} النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: نسخة كاملة من كل أوراق قاعدة البيانات شاملة السجلات المحذوفة ناعمًا، دون كلمات مرور أو جلسات أو أسرار. النسخ المجدول يحفظ JSON بتاريخه في مجلد «HR - نسخ احتياطية» على Drive مع احتفاظ تلقائي. الملف حساس (عاملون ورواتب) فلا ترسله لأحد. تُسجَّل كل عملية في سجل التدقيق.</p><div id="backupStatus">${loaderHtml("")}</div><div class="toolbar"><button class="btn primary" id="dbBackupNowBtn">${icon("database",16)} نسخة احتياطية الآن على Drive</button><button class="btn" id="dbBackupTriggerBtn">${icon("check",16)} تفعيل النسخ اليومي التلقائي</button><button class="btn" id="dbBackupJsonBtn">${icon("download",16)} تنزيل JSON</button><button class="btn" id="dbBackupExcelBtn">${icon("download",16)} تنزيل Excel</button></div></div>`}
 function paintBackupStatus(status){const el=$("#backupStatus");if(el)el.textContent=backupStatusText(status)}
 function empAccountsCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("account",20)} حسابات الموظفين (اطلاع فقط)</h3><p class="muted">حساب لكل موظف نشط: اسم المستخدم هو الرقم الوظيفي، والدخول أيضًا برقم الهوية أو الجوال مع الرقم السري المولّد (6 أرقام، يظهر مرة واحدة). الموظف يرى بياناته فقط دون تعديل، ومشكلته يتواصل بها مع شؤون العاملين.</p><div class="toolbar"><button class="btn primary" id="genEmpAccountsBtn">${icon("pin",16)} توليد حسابات الموظفين الناقصة</button><button class="btn" id="printEmpCardsBtn">${icon("iqama",16)} طباعة بطاقات الحسابات</button></div><label style="display:block;margin-top:.7rem">أرقام شؤون العاملين للتواصل (سطر لكل رقم، تظهر للموظف في «حسابي»)<textarea id="hrContacts" rows="2" style="width:100%" placeholder="شؤون العاملين: 05xxxxxxxx">${esc(getSettingRaw("hr_contacts"))}</textarea></label><button class="btn" id="saveHrContacts">حفظ أرقام التواصل</button></div>`}
 function fingerprintCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("fingerprint",20)} ربط جهاز البصمة ZKTeco MB10</h3><p class="muted">الجهاز على شبكة المدرسة الداخلية، والموقع لا يصله مباشرة: وسيط صغير على كمبيوتر داخل المدرسة (مكتبك أو مسؤول شؤون العاملين) يقرأ البصمات كل 5 دقائق ويرفعها هنا. املأ الإعدادات الآن، وبكرة لما يتوفر IP الجهاز نكمل الربط. رقم كل موظف على الجهاز يُكتب في ملفه «رقم الموظف على جهاز البصمة».</p><div class="form-grid"><label>IP جهاز البصمة<input id="fpIp" dir="ltr" placeholder="192.168.1.201" value="${esc(getSettingRaw("fingerprint_ip"))}"></label><label>المنفذ<input id="fpPort" dir="ltr" type="number" value="${esc(getSettingRaw("fingerprint_port","4370"))}"></label><label>بداية الدوام<input id="fpStart" type="time" value="${esc(getSettingRaw("work_start","07:00"))}"></label><label>سماحية التأخير (دقيقة)<input id="fpGrace" type="number" min="0" value="${esc(getSettingRaw("grace_minutes","10"))}"></label></div><div class="toolbar" style="margin-top:.6rem"><button class="btn primary" id="saveFpBtn">حفظ إعدادات البصمة</button><button class="btn" id="fpTokenBtn">${icon("key",16)} توليد رمز الوسيط</button><button class="btn" id="fpTestBtn">اختبار جاهزية الربط</button></div><p class="muted" id="fpStatus">حالة المزامنة: ${esc(getSettingRaw("fingerprint_last_sync","لم تتم مزامنة بعد — بانتظار تشغيل الوسيط على كمبيوتر المدرسة"))}</p></div>`}

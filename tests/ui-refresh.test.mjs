@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loaderHtml, pageLoaderHtml } from "../js/ui/loader.js?v=33";
+import { setLang, t, moduleTitle, groupName, fieldLabel } from "../js/core/i18n.js?v=33";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = p => readFileSync(join(root, p), "utf8");
+
+test("loader: دائرة دوّارة واحدة بإتاحة، بلا نص تحميل قديم في الواجهة", () => {
+  const html = loaderHtml();
+  assert.match(html, /hr-spinner/);
+  assert.match(html, /role="status"/);
+  assert.match(pageLoaderHtml(), /hr-page-loader/);
+  const router = read("js/app/router.js");
+  assert.match(router, /showPageLoader/);
+  assert.doesNotMatch(router, /جارٍ تحميل بيانات/);
+  assert.doesNotMatch(read("index.html"), /صناعة التميز/);
+});
+
+test("i18n: تبديل لغة يترجم الشل والأقسام والمجموعات والحقول", () => {
+  setLang("en");
+  assert.equal(t("alerts"), "Alerts");
+  assert.equal(moduleTitle("employees", "ملفات العاملين"), "Employee Files");
+  assert.equal(groupName("العاملون"), "Employees");
+  assert.equal(fieldLabel({ key: "employee_no", label: "الرقم الوظيفي" }), "Employee No.");
+  assert.equal(fieldLabel({ key: "contract_type", label: "نوع العقد" }), "Contract Type");
+  setLang("ar");
+  assert.equal(t("alerts"), "التنبيهات");
+  assert.equal(moduleTitle("employees", "ملفات العاملين"), "ملفات العاملين");
+});
+
+test("القائمة: رأس المجموعة المفتوحة لا يأخذ تظليل المختار", () => {
+  const nav = read("js/ui/nav.js");
+  assert.match(nav, /open-head/);
+  assert.doesNotMatch(nav, /nav-group-head \$\{open \? "active"/);
+});
+
+test("شريط علوي ودارك مود وطباعة معروض موجودة", () => {
+  const index = read("index.html");
+  for (const id of ["langBtn", "alertsBtn", "themeBtn", "contactBtn", "printBtn", "printArea"]) {
+    assert.match(index, new RegExp(`id="${id}"`));
+  }
+  assert.match(index, /notif-badge/);
+  const css = read("css/ui-refresh.css");
+  assert.match(css, /\[data-theme="dark"\]/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /body\.printing-list #printArea/);
+  const list = read("js/ui/list-engine.js");
+  assert.match(list, /printListBtn/);
+  assert.match(list, /export function printDisplayed/);
+});

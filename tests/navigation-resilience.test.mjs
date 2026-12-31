@@ -52,8 +52,8 @@ globalThis.fetch = async (url, opts) => {
 };
 
 test("تنقّل للمديرين: تحميل فوري، فشل التدقيق لا يحجب القائمة، بلا lookup موظفين", async () => {
-  const { state } = await import("../js/core/state.js?v=32");
-  const { goTo } = await import("../js/app/router.js?v=32");
+  const { state } = await import("../js/core/state.js?v=33");
+  const { goTo } = await import("../js/app/router.js?v=33");
   state.user = ADMIN;
   state.token = "t1";
   el("#content").innerHTML = "محتوى القسم السابق";
@@ -63,7 +63,7 @@ test("تنقّل للمديرين: تحميل فوري، فشل التدقيق �
   const nav = goTo("users");
   await new Promise(r => setTimeout(r, 30));
   // أثناء انتظار الخادم يظهر التحميل لا محتوى القسم السابق.
-  assert.match(el("#content").innerHTML, /جارٍ تحميل بيانات مديرو النظام والصلاحيات/);
+  assert.match(el("#content").innerHTML, /hr-spinner/);
   assert.doesNotMatch(el("#content").innerHTML, /محتوى القسم السابق/);
   release();
   usersGate = null;
@@ -78,8 +78,8 @@ test("تنقّل للمديرين: تحميل فوري، فشل التدقيق �
 });
 
 test("تنبيه إقامة محسوب يحمل اسم الموظف داخل الصف", async () => {
-  const { state } = await import("../js/core/state.js?v=32");
-  const { computedAlerts } = await import("../js/domain/alerts.js?v=32");
+  const { state } = await import("../js/core/state.js?v=33");
+  const { computedAlerts } = await import("../js/domain/alerts.js?v=33");
   state.data = {
     employees: [], // صفحة موظفين أخرى: empName وحده كان يرجع «—»
     iqamas: [{ id: "iq1", employee_id: "e9", employee_name: "موظف الإقامة", expiry_date: "2020-01-01" }]
@@ -91,7 +91,7 @@ test("تنبيه إقامة محسوب يحمل اسم الموظف داخل ا�
 });
 
 test("قراءة فاشلة: محاولة أصلية + إعادة واحدة فقط", async () => {
-  const { createApiClient } = await import("../js/core/api-client.js?v=32");
+  const { createApiClient } = await import("../js/core/api-client.js?v=33");
   let attempts = 0;
   const { api } = createApiClient({
     fetchImpl: async () => { attempts++; throw new Error("down"); },

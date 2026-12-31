@@ -1,22 +1,27 @@
 // نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
 // البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
-import { apiMode, demoMode } from "./core/config.js?v=32";
-import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=32";
-import { api, configureApi } from "./core/api-client.js?v=32";
-import { installErrorReporting } from "./core/error-reporter.js?v=32";
-import { dataStore, ensureCollections } from "./core/data-store.js?v=32";
-import { setDemoAdapter } from "./core/repository.js?v=32";
-import { canModule } from "./core/permissions.js?v=32";
-import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=32";
-import { errorMessage } from "./core/errors.js?v=32";
-import { $ } from "./ui/dom.js?v=32";
-import { MODULES } from "./domain/modules-registry.js?v=32";
-import { toast, withBusy, guardHandler } from "./ui/toast.js?v=32";
-import { closeModal } from "./ui/modal.js?v=32";
-import { renderNav } from "./ui/nav.js?v=32";
-import { render, goTo, depsFor } from "./app/router.js?v=32";
-import { importFile } from "./features/employee-import.js?v=32";
-import { hydrateIcons } from "./ui/icons.js?v=32";
+import { apiMode, demoMode } from "./core/config.js?v=33";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=33";
+import { api, configureApi } from "./core/api-client.js?v=33";
+import { installErrorReporting } from "./core/error-reporter.js?v=33";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=33";
+import { setDemoAdapter } from "./core/repository.js?v=33";
+import { canModule } from "./core/permissions.js?v=33";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=33";
+import { errorMessage } from "./core/errors.js?v=33";
+import { $ } from "./ui/dom.js?v=33";
+import { MODULES } from "./domain/modules-registry.js?v=33";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=33";
+import { closeModal } from "./ui/modal.js?v=33";
+import { renderNav } from "./ui/nav.js?v=33";
+import { render, goTo, depsFor } from "./app/router.js?v=33";
+import { importFile } from "./features/employee-import.js?v=33";
+import { hydrateIcons, icon } from "./ui/icons.js?v=33";
+import { applyLang, setLang, lang, t } from "./core/i18n.js?v=33";
+import { storageGet, storageSet } from "./core/state.js?v=33";
+import { getSettingRaw } from "./domain/settings.js?v=33";
+import { printDisplayed } from "./ui/list-engine.js?v=33";
+import { esc } from "./ui/dom.js?v=33";
 
 // حارس تنفيذ مزدوج: استرداد حارس الإقلاع قد يعيد استيراد هذه الوحدة
 // بمعامل كسر كاش؛ المعالجات بالتعيين تُستبدل بأمان، لكن استعادة الجلسة
@@ -26,12 +31,15 @@ if (typeof window !== "undefined") window.__hrMainStarted = true;
 
 // مراقبة الأخطاء من أول لحظة: تسجيل صامت مجمّع بلا إزعاج.
 installErrorReporting();
+// اللغة والوضع الليلي من اختيار محفوظ على الجهاز.
+if (document.documentElement && document.documentElement.dataset) document.documentElement.dataset.theme = storageGet("hr_theme") === "dark" ? "dark" : "light";
+applyLang();
 // الأيقونات تجميلية: فشلها لا يمنع ربط الدخول أبدًا.
 try { hydrateIcons(); } catch (e) { console.warn("hydrateIcons", e); }
 let demoModule = null;
 async function ensureDemo() {
   if (!demoModule) {
-    demoModule = await import("./domain/demo-data.js?v=32"); // كسول: تجريبي فقط
+    demoModule = await import("./domain/demo-data.js?v=33"); // كسول: تجريبي فقط
     setDemoAdapter(demoModule);
   }
   return demoModule;
@@ -224,11 +232,52 @@ $("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
 $("#drawerClose").onclick = () => $("#drawer").classList.add("hidden");
 $("#drawer").onclick = e => { if (e.target.id === "drawer") $("#drawer").classList.add("hidden"); };
 $("#printBtn").onclick = () => {
+  if (printDisplayed()) return;
   $("#printTitle").textContent = MODULES[state.module].title;
   $("#printDate").textContent = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   window.print();
 };
-$("#alertsBtn").onclick = () => goTo("alerts");
+$("#alertsBtn").onclick = () => {
+  const count = $("#alertCount").textContent;
+  openInfoModal(t("notifications"),
+    `<p><b>${esc(count)}</b> ${esc(t("alertsSummary"))}</p>
+     <div class="toolbar"><button class="btn primary" id="goAlertsBtn">${esc(t("openAlerts"))}</button></div>`);
+  const go = $("#goAlertsBtn");
+  if (go) go.onclick = () => { closeModal(); goTo("alerts"); };
+};
+function openInfoModal(title, html) {
+  $("#modalTitle").textContent = title;
+  $("#modalBody").innerHTML = html;
+  $("#modal").classList.remove("hidden");
+}
+function paintThemeBtn() {
+  const dark = document.documentElement?.dataset?.theme === "dark";
+  $("#themeBtn").innerHTML = icon(dark ? "sun" : "moon", 19);
+  $("#themeBtn").setAttribute("aria-pressed", String(dark));
+}
+paintThemeBtn();
+$("#themeBtn").onclick = () => {
+  const next = document.documentElement?.dataset?.theme === "dark" ? "light" : "dark";
+  if (document.documentElement?.dataset) document.documentElement.dataset.theme = next;
+  storageSet("hr_theme", next);
+  paintThemeBtn();
+};
+$("#langBtn").onclick = () => {
+  setLang(lang() === "en" ? "ar" : "en");
+  if (state.user) render();
+};
+$("#contactBtn").onclick = () => {
+  const contacts = getSettingRaw("hr_contacts").trim();
+  const lines = contacts ? contacts.split(/\n+/).map(x => x.trim()).filter(Boolean) : [];
+  const html = lines.length
+    ? lines.map(line => {
+        const digits = line.replace(/[^0-9]/g, "");
+        const wa = digits.length >= 9 ? `<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/${digits.startsWith("966") ? digits : "966" + digits.replace(/^0/, "")}">WhatsApp</a>` : "";
+        return `<div class="alert-item"><div style="flex:1"><b>${esc(line)}</b></div>${wa}</div>`;
+      }).join("")
+    : `<p class="muted">${esc(t("contactEmpty"))}</p>`;
+  openInfoModal(t("contactTitle"), html);
+};
 $("#importFile").onchange = e => {
   const file = e.target.files[0];
   e.target.value = "";

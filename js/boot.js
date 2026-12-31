@@ -94,7 +94,7 @@
     try {
       var script = document.createElement("script");
       script.type = "module";
-      script.src = "js/main.js?v=32&retry=" + Date.now();
+      script.src = "js/main.js?v=33&retry=" + Date.now();
       script.onload = function () {
         // نجاح التحميل يعني أن main نفّذت ونادت __hrMarkReady،
         // فيُعاد الإرسال المحجوز تلقائيًا.
