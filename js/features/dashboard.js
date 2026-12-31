@@ -1,13 +1,13 @@
 // لوحة المعلومات.
-import { state } from "../core/state.js?v=29";
-import { canModule } from "../core/permissions.js?v=29";
-import { allAlerts } from "../domain/alerts.js?v=29";
-import { $, $$, esc, daysUntil, fmtMoney, fmtDate } from "../ui/dom.js?v=29";
-import { goTo } from "../app/router.js?v=29";
-import { icon } from "../ui/icons.js?v=29";
-import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=29";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=29";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=29";
+import { state } from "../core/state.js?v=30";
+import { canModule } from "../core/permissions.js?v=30";
+import { allAlerts } from "../domain/alerts.js?v=30";
+import { $, $$, esc, daysUntil, fmtMoney, fmtDate } from "../ui/dom.js?v=30";
+import { goTo } from "../app/router.js?v=30";
+import { icon } from "../ui/icons.js?v=30";
+import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=30";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=30";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=30";
 
 export async function renderDashboard(){
  const summary=await dataStore.fetchSummary().catch(()=>null);
@@ -19,14 +19,14 @@ export async function renderDashboard(){
 function renderDashboardSummary(sm){
  const active=sm.employees_active||0,saudi=sm.saudi_active||0;
  const depts=sm.departments||[],maxDept=Math.max(1,...depts.map(d=>d[1]));
- const deptPage=paginate("dash-depts",depts,8),alertPage=paginate("dash-alerts",sm.alerts_nearest||[],6);
+ const deptPage=paginate("dash-depts",depts,8),nearest=sm.alerts_nearest||[],alertPage=paginate("dash-alerts",nearest,6),alertsTotal=sm.alerts_total||nearest.length;
  $("#content").innerHTML=`
  <div class="grid kpi">
-  ${[["employees","إجمالي العاملين",active],["nitaqat","السعوديون",saudi+" ("+(active?Math.round(saudi/active*100):0)+"%)"],["alerts","تنبيهات تحتاج متابعة",sm.alerts_total||0],["iqama","إقامات تنتهي خلال 90 يوم",sm.iqamas_expiring_90||0],["leaves","إجازات قيد الإجراء",sm.leaves_pending||0],["payroll","صافي آخر مسير",fmtMoney(sm.payroll_net||0)]].map(x=>`<div class="card kpi-card"><div class="icon">${icon(x[0],26)}</div><b>${esc(x[2])}</b><span>${x[1]}</span></div>`).join("")}
+  ${[["employees","العاملون النشطون",active],["nitaqat","السعوديون",saudi+" ("+(active?Math.round(saudi/active*100):0)+"%)"],["alerts","تنبيهات تحتاج متابعة",sm.alerts_total||0],["iqama","إقامات تنتهي خلال 90 يوم",sm.iqamas_expiring_90||0],["leaves","إجازات قيد الإجراء",sm.leaves_pending||0],["payroll","صافي آخر مسير",fmtMoney(sm.payroll_net||0)]].map(x=>`<div class="card kpi-card"><div class="icon">${icon(x[0],26)}</div><b>${esc(x[2])}</b><span>${x[1]}</span></div>`).join("")}
  </div>
  <div class="grid two" style="margin-top:1rem">
   <div class="card"><h3>العاملون حسب الإدارة</h3>${deptPage.rows.map(([k,v])=>`<div class="bar-row"><span>${esc(k)}</span><div class="bar"><i style="width:${v/maxDept*100}%"></i></div><b>${v}</b></div>`).join("")}${pagerHtml("dash-depts",depts.length,8)}</div>
-  <div class="card"><h3>أقرب التنبيهات</h3>${alertPage.rows.map(a=>`<div class="alert-item ${a.severity==="حرج"?"critical":""}"><span class="dot"></span><div><b>${esc(a.title)}</b><br><span class="muted">${esc(a.alert_type)} • ${fmtDate(a.due_date)} • ${a.days<0?"منتهي منذ "+Math.abs(a.days)+" يوم":"بعد "+a.days+" يوم"}</span></div><span class="badge ${a.severity==="حرج"?"red":"amber"}" style="margin-inline-start:auto">${esc(a.severity)}</span></div>`).join("")||"<p>لا تنبيهات قريبة.</p>"}${pagerHtml("dash-alerts",(sm.alerts_nearest||[]).length,6)}</div>
+  <div class="card"><h3>أقرب التنبيهات${alertsTotal>nearest.length?` <span class="muted">(أقرب ${nearest.length} من ${alertsTotal})</span>`:""}</h3>${alertPage.rows.map(a=>`<div class="alert-item ${a.severity==="حرج"?"critical":""}"><span class="dot"></span><div><b>${esc(a.title)}</b><br><span class="muted">${esc(a.alert_type)} • ${fmtDate(a.due_date)} • ${a.days<0?"منتهي منذ "+Math.abs(a.days)+" يوم":"بعد "+a.days+" يوم"}</span></div><span class="badge ${a.severity==="حرج"?"red":"amber"}" style="margin-inline-start:auto">${esc(a.severity)}</span></div>`).join("")||"<p>لا تنبيهات قريبة.</p>"}${pagerHtml("dash-alerts",nearest.length,6)}${alertsTotal>nearest.length?`<p class="muted">التصفح هنا فوق أقرب ${nearest.length} تنبيهًا فقط من إجمالي ${alertsTotal}؛ كل التنبيهات في قسم التنبيهات.</p>`:""}</div>
  </div>
  ${state.user.role==="admin"?`<div class="grid three" style="margin-top:1rem"><button class="card report-btn" data-go="users"><span><b>${icon("permissions",18)} مديرو النظام والصلاحيات</b><br><span class="muted">${sm.users_total??""} مستخدم • ${sm.admin_active??""} مدير نظام نشط • إضافة وتعديل وإيقاف وإعادة كلمة مرور</span></span><span>${icon("back",18)}</span></button><button class="card report-btn" data-go="audit"><span><b>${icon("audit",18)} سجل التدقيق</b><br><span class="muted">آخر الدخول والتعديلات والحذف وإعادة كلمات المرور</span></span><span>${icon("back",18)}</span></button><button class="card report-btn" data-go="settings"><span><b>${icon("settings",18)} الإعدادات والقواعد</b><br><span class="muted">نسب وقواعد النظام بتاريخ سريان</span></span><span>${icon("back",18)}</span></button></div>`:""}
  <div class="grid three" style="margin-top:1rem">
@@ -42,7 +42,7 @@ function renderDashboardLocal(){
  const maxDept=Math.max(1,...Object.values(depts));const deptPage=paginate("dash-depts",Object.entries(depts),8),alertPage=paginate("dash-alerts",alerts,6);
  $("#content").innerHTML=`
  <div class="grid kpi">
-  ${[["employees","إجمالي العاملين",active.length],["nitaqat","السعوديون",saudi+" ("+(active.length?Math.round(saudi/active.length*100):0)+"%)"],["alerts","تنبيهات تحتاج متابعة",alerts.length],["iqama","إقامات تنتهي خلال 90 يوم",(state.data.iqamas||[]).filter(x=>daysUntil(x.expiry_date)<=90).length],["leaves","إجازات قيد الإجراء",(state.data.leaves||[]).filter(x=>x.status==="قيد الإجراء").length],["payroll","صافي آخر مسير",fmtMoney(payrollNet)]].map(x=>`<div class="card kpi-card"><div class="icon">${icon(x[0],26)}</div><b>${esc(x[2])}</b><span>${x[1]}</span></div>`).join("")}
+  ${[["employees","العاملون النشطون",active.length],["nitaqat","السعوديون",saudi+" ("+(active.length?Math.round(saudi/active.length*100):0)+"%)"],["alerts","تنبيهات تحتاج متابعة",alerts.length],["iqama","إقامات تنتهي خلال 90 يوم",(state.data.iqamas||[]).filter(x=>daysUntil(x.expiry_date)<=90).length],["leaves","إجازات قيد الإجراء",(state.data.leaves||[]).filter(x=>x.status==="قيد الإجراء").length],["payroll","صافي آخر مسير",fmtMoney(payrollNet)]].map(x=>`<div class="card kpi-card"><div class="icon">${icon(x[0],26)}</div><b>${esc(x[2])}</b><span>${x[1]}</span></div>`).join("")}
  </div>
  <div class="grid two" style="margin-top:1rem">
   <div class="card"><h3>العاملون حسب الإدارة</h3>${deptPage.rows.map(([k,v])=>`<div class="bar-row"><span>${esc(k)}</span><div class="bar"><i style="width:${v/maxDept*100}%"></i></div><b>${v}</b></div>`).join("")}${pagerHtml("dash-depts",Object.keys(depts).length,8)}</div>

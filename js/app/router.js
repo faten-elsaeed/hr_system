@@ -1,21 +1,21 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=29";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=29";
-import { state } from "../core/state.js?v=29";
-import { canModule } from "../core/permissions.js?v=29";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=29";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=29";
-import { renderNav } from "../ui/nav.js?v=29";
-import { renderList } from "../ui/list-engine.js?v=29";
-import { renderDashboard } from "../features/dashboard.js?v=29";
-import { renderReports } from "../features/reports.js?v=29";
-import { renderUsers } from "../features/users-admin.js?v=29";
-import { renderWhatsApp } from "../features/whatsapp.js?v=29";
-import { renderMyAccount } from "../features/my-account.js?v=29";
-import { renderMailbox } from "../features/mailbox.js?v=29";
-import { renderAbout } from "../features/about.js?v=29";
-import { icon } from "../ui/icons.js?v=29";
+import { MODULES } from "../domain/modules-registry.js?v=30";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=30";
+import { state } from "../core/state.js?v=30";
+import { canModule } from "../core/permissions.js?v=30";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=30";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=30";
+import { renderNav } from "../ui/nav.js?v=30";
+import { renderList } from "../ui/list-engine.js?v=30";
+import { renderDashboard } from "../features/dashboard.js?v=30";
+import { renderReports } from "../features/reports.js?v=30";
+import { renderUsers } from "../features/users-admin.js?v=30";
+import { renderWhatsApp } from "../features/whatsapp.js?v=30";
+import { renderMyAccount } from "../features/my-account.js?v=30";
+import { renderMailbox } from "../features/mailbox.js?v=30";
+import { renderAbout } from "../features/about.js?v=30";
+import { icon } from "../ui/icons.js?v=30";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.
@@ -72,19 +72,20 @@ export function goTo(key) {
 }
 
 export async function render() {
+  const seq = ++navSeq;
   try {
-    await renderInner();
+    await renderInner(seq);
   } catch (err) {
     // خطأ رسم أي شاشة يظهر كبطاقة مع إعادة محاولة، ولا يرفض الوعد للمنادي.
+    // خطأ عرض تجاوزه تنقّل أحدث لا يطغى على الشاشة الحالية.
     console.error("render", err);
-    if (state.user) renderErrorCard(err, () => render());
+    if (state.user && seq === navSeq) renderErrorCard(err, () => render());
   }
 }
 
-async function renderInner() {
+async function renderInner(seq) {
   if (!state.user) return;
   if (!canModule(state.module)) state.module = "dashboard";
-  const seq = ++navSeq;
   const key = state.module;
   renderNav();
   const m = MODULES[key];
@@ -95,8 +96,11 @@ async function renderInner() {
   $("#pageSub").textContent = PAGE_SUBS[key] || "بحث وإضافة وتعديل وتصدير وطباعة";
 
   const deps = depsFor(key);
+  // مؤشر تحميل فوري عند كل تنقّل: الشاشات تطلب صفحاتها بنفسها بعد
+  // التبعيات، وبدون هذا يبقى محتوى القسم السابق ظاهرًا صامتًا طوال
+  // انتظار الخادم (علّق «مديرو النظام» هكذا فوق محتوى التنبيهات).
+  $("#content").innerHTML = `<div class="card"><div class="empty">جارٍ تحميل بيانات ${esc(m.title)}…</div></div>`;
   if (!dataStore.allReady(deps)) {
-    $("#content").innerHTML = `<div class="card"><div class="empty">جارٍ تحميل بيانات ${esc(m.title)}…</div></div>`;
     try {
       await ensureCollections(deps);
     } catch (err) {
@@ -113,5 +117,8 @@ async function renderInner() {
   const screen = SCREENS[key];
   if (screen) await screen();
   else await renderList(key);
+  // شاشة بطيئة رسمت بعد تنقّل أحدث: أعد رسم القسم الحالي لاستعادة
+  // محتواه بدل بقاء محتوى قسم لم يعد مختارًا.
+  if (seq !== navSeq && state.user) { await render(); return; }
   renderNav();
 }

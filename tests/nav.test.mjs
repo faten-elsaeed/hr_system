@@ -1,9 +1,9 @@
 // اختبار نموذج القائمة الجانبية: بحث وترتيب وأيقونات المجموعات
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterNavGroups, normalizeSearch, sortNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup } from "../js/ui/nav-model.js?v=29";
-import { MODULES } from "../js/domain/modules-registry.js?v=29";
-import { hasIcon } from "../js/ui/icons.js?v=29";
+import { filterNavGroups, normalizeSearch, sortNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup } from "../js/ui/nav-model.js?v=30";
+import { MODULES } from "../js/domain/modules-registry.js?v=30";
+import { hasIcon } from "../js/ui/icons.js?v=30";
 
 const groups = () => {
   const g = {};

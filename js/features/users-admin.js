@@ -1,23 +1,23 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=29";
-import { getSettingRaw } from "../domain/settings.js?v=29";
-import { state } from "../core/state.js?v=29";
-import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=29";
-import { api } from "../core/api-client.js?v=29";
-import { apiMode } from "../core/config.js?v=29";
-import { dataStore } from "../core/data-store.js?v=29";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=29";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=29";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=29";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=29";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=29";
-import { valueHtml } from "../ui/list-engine.js?v=29";
-import { exportCSV, downloadAdminBackup } from "./export-backup.js?v=29";
-import { openDuplicateEmployees } from "./employees.js?v=29";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=29";
-import { render } from "../app/router.js?v=29";
-import { icon } from "../ui/icons.js?v=29";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=29";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=30";
+import { getSettingRaw } from "../domain/settings.js?v=30";
+import { state } from "../core/state.js?v=30";
+import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=30";
+import { api } from "../core/api-client.js?v=30";
+import { apiMode } from "../core/config.js?v=30";
+import { dataStore } from "../core/data-store.js?v=30";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=30";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=30";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=30";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=30";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=30";
+import { valueHtml } from "../ui/list-engine.js?v=30";
+import { exportCSV, downloadAdminBackup } from "./export-backup.js?v=30";
+import { openDuplicateEmployees } from "./employees.js?v=30";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=30";
+import { render } from "../app/router.js?v=30";
+import { icon } from "../ui/icons.js?v=30";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=30";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
@@ -37,22 +37,30 @@ function usersTableHtml(res){const rows=res.rows;return `<div class="card" style
  ${pagerHtml("users-list",res.total)}
  <p class="muted">كلمات المرور 6 حروف على الأقل وتُحفظ مجزأة في الخادم فقط. إيقاف أو حذف أو تغيير دور/صلاحيات أي مستخدم ينهي جلساته. لا يمكن إيقاف أو حذف نفسك أو آخر مدير نظام نشط.</p></div>
  `}
-function auditCardHtml(res){const audits=res.rows;return `<div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>${pagerHtml("audit-card",res.total)}`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`}
+function auditCardHtml(res){if(!res)return `<div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} آخر نشاط في سجل التدقيق</h3><div class="empty"><p>تعذر تحميل سجل التدقيق الآن.</p><button class="btn primary" id="auditRetry">إعادة المحاولة</button></div></div>`;const audits=res.rows;return `<div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>${pagerHtml("audit-card",res.total)}`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`}
 
 let usersSearchTimer=null;
 export async function renderUsers(){
  if(state.user.role!=="admin"){$("#content").innerHTML=`<div class="card empty">قسم مديري النظام والصلاحيات للمدير فقط.</div>`;return}
- const [usersRes,auditRes,emps,activeRes,adminRes]=await Promise.all([
+ // قائمة المستخدمين هي الأساس: فشلها يظهر خطأ وإعادة محاولة من الموجّه.
+ // التدقيق وعدّادات KPI ثانوية: فشل أيٍّ منها لا يحجب القسم كله صامتًا
+ // (كان Promise.all واحدًا يعلّق الشاشة كلها على أبطأ طلب). وقائمة
+ // الموظفين الخفيفة (1000+ صف) لم تعد تُجلب عند فتح القسم؛ تُجلب عند
+ // فتح نموذج مستخدم فقط حيث تُستخدم فعلًا.
+ const [usersSettled,auditSettled,activeSettled,adminSettled]=await Promise.allSettled([
    dataStore.fetchPage("users",{slot:"users-list",page:currentPage("users-list",Number.MAX_SAFE_INTEGER),page_size:pageSize(),search:state.search.trim()}),
    dataStore.fetchPage("audit",{slot:"audit-card",page:currentPage("audit-card",Number.MAX_SAFE_INTEGER),page_size:pageSize()}),
-   dataStore.fetchLookup("employees",["name_ar","employee_no","branch","department","mobile"]),
    dataStore.fetchPage("users",{page:1,page_size:1,filters:{status:"نشط"}}),
    dataStore.fetchPage("users",{page:1,page_size:1,filters:{role:"admin",status:"نشط"}})
  ]);
- if(usersRes.stale||auditRes.stale)return;
- state.data.employees=emps;
+ if(usersSettled.status==="rejected")throw usersSettled.reason;
+ const usersRes=usersSettled.value;
+ if(usersRes.stale)return;
+ const auditRes=auditSettled.status==="fulfilled"&&!auditSettled.value.stale?auditSettled.value:null;
+ const activeRes=activeSettled.status==="fulfilled"?activeSettled.value:null;
+ const adminRes=adminSettled.status==="fulfilled"?adminSettled.value:null;
  const totalAll=dataStore.countFor("users")??usersRes.total;
- const kpi={total:totalAll,adminActive:adminRes.total,active:activeRes.total,suspended:Math.max(0,totalAll-activeRes.total)};
+ const kpi={total:totalAll,adminActive:adminRes?adminRes.total:undefined,active:activeRes?activeRes.total:undefined,suspended:activeRes?Math.max(0,totalAll-activeRes.total):undefined};
  $("#content").innerHTML=dupCardHtml()+backupCardHtml()+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
  const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;resetPage("users-list");const pos=e.target.selectionStart;clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(async()=>{await renderUsers();const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}},300)};
  $("#exportBtn").onclick=guardHandler(async()=>{const all=await dataStore.fetchAllFiltered("users",{search:state.search.trim()});exportCSV("users",all.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})))});
@@ -60,6 +68,7 @@ export async function renderUsers(){
  $("#addUserBtn").onclick=()=>openUserForm(null);
  $("#saveWaSender").onclick=guardHandler(()=>withBusy($("#saveWaSender"),async()=>{const mobile=normalizeSaudiMobile($("#waSenderNumber").value);if(!mobile){toast("اكتب رقم جوال سعودي صحيح بصيغة 05xxxxxxxx");return}const value=mobile.intl;const old=(state.data.settings||[]).find(x=>x.key==="whatsapp_sender_number");await saveRow("settings",{id:old?.id||uid("set"),key:"whatsapp_sender_number",value,effective_from:today(),description:"رقم واتساب إرسال الشركة - للإرسال مستقبلًا عند تفعيل WhatsApp Business API"},false);toast("تم حفظ رقم واتساب الإرسال "+value);render()}));
  bindPagers(renderUsers);
+ const auditRetry=$("#auditRetry");if(auditRetry)auditRetry.onclick=()=>renderUsers();
  $$("[data-user-edit]").forEach(b=>b.onclick=()=>openUserForm((state.data.users||[]).find(u=>sameId(u.id,b.dataset.userEdit))));
  $$("[data-user-reset]").forEach(b=>b.onclick=guardHandler(()=>resetUserPassword((state.data.users||[]).find(u=>sameId(u.id,b.dataset.userReset)))));
  const genBtn=$("#genEmpAccountsBtn");if(genBtn)genBtn.onclick=guardHandler(()=>generateEmployeeAccounts());
@@ -75,8 +84,18 @@ export async function renderUsers(){
  $$("[data-user-delete]").forEach(b=>b.onclick=guardHandler(()=>deleteUser((state.data.users||[]).find(u=>sameId(u.id,b.dataset.userDelete)))));
 }
 function scopeOptions(key,current){const vals=[...new Set((state.data.employees||[]).map(e=>e[key]).filter(Boolean))];const cur=String(current||"الكل");const all=["الكل",...vals.filter(v=>v!=="الكل")];if(!all.includes(cur))all.push(cur);return all.map(v=>`<option ${cur===v?"selected":""}>${esc(v)}</option>`).join("")}
-export function openUserForm(u){
+let employeesLookupLoaded=false;
+async function ensureEmployeesLookup(){
+ if(employeesLookupLoaded)return;
+ const emps=await dataStore.fetchLookup("employees",["name_ar","employee_no","branch","department","mobile"]);
+ state.data.employees=emps;
+ employeesLookupLoaded=true;
+}
+export async function openUserForm(u){
  assertAdmin("إدارة المستخدمين لمدير النظام فقط");
+ // قائمة الموظفين لنموذج الربط/النطاق فقط: تُجلب عند فتح النموذج لا
+ // عند فتح القسم، وفشلها لا يمنع فتح النموذج (خيارات أضيق فقط).
+ try{await ensureEmployeesLookup()}catch(err){console.warn("employees lookup",err)}
  const isNew=!u,role=u?.role||"hr",perms=role==="employee"?defaultPerms("employee"):(parsePerms(u?.permissions)||defaultPerms(role));
  $("#modalTitle").textContent=isNew?"إضافة مستخدم":"تعديل المستخدم والصلاحيات";
  $("#modalBody").innerHTML=`<form id="userForm"><div class="form-grid">

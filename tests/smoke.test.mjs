@@ -125,11 +125,11 @@ globalThis.fetch = async (url, opts) => {
 const tick = () => new Promise(r => setTimeout(r, 20));
 
 test("دخان كامل: تحميل عند الطلب وتوافق رجعي وجلسة", async () => {
-  await import("../js/main.js?v=29");
-  const { goTo } = await import("../js/app/router.js?v=29");
-  const { dataStore } = await import("../js/core/data-store.js?v=29");
-  const { saveRow, deleteRow } = await import("../js/core/repository.js?v=29");
-  const { state } = await import("../js/core/state.js?v=29");
+  await import("../js/main.js?v=30");
+  const { goTo } = await import("../js/app/router.js?v=30");
+  const { dataStore } = await import("../js/core/data-store.js?v=30");
+  const { saveRow, deleteRow } = await import("../js/core/repository.js?v=30");
+  const { state } = await import("../js/core/state.js?v=30");
 
   const login = async () => {
     el("#loginUser").value = "admin";
@@ -143,7 +143,7 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
   assert.deepEqual(actions.map(a => a.action), ["login", "collections"]);
   assert.deepEqual(actions[1].collections, []);
   assert.equal(actions[1].summary, true);
-  assert.match(el("#content").innerHTML, /إجمالي العاملين/);
+  assert.match(el("#content").innerHTML, /العاملون النشطون/);
   assert.equal(el("#loginPass").value, ""); // كلمة المرور مُسحت
   assert.equal(storageMap.get("hr_token"), "t1");
 
@@ -186,7 +186,7 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
   await tick();
   assert.ok(actions.some(a => a.action === "changePassword"));
   assert.ok(!actions.some(a => a.action === "bootstrap"));
-  assert.match(el("#content").innerHTML, /إجمالي العاملين/);
+  assert.match(el("#content").innerHTML, /العاملون النشطون/);
 
   // 7) انتهاء جلسة مركزي عند طلب شاشة جديدة
   serverMode = "expire";
@@ -201,7 +201,7 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
   actions.length = 0;
   await login();
   assert.deepEqual(actions.map(a => a.action), ["login", "collections", "collections", "bootstrap"]);
-  assert.match(el("#content").innerHTML, /إجمالي العاملين/);
+  assert.match(el("#content").innerHTML, /العاملون النشطون/);
   actions.length = 0;
   await goTo("dependents");
   await goTo("mailbox");
@@ -209,8 +209,8 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
 });
 
 test("تجريبي: بذرة وحفظ وتدقيق محلي بلا شبكة", async () => {
-  const demo = await import("../js/domain/demo-data.js?v=29");
-  const { state } = await import("../js/core/state.js?v=29");
+  const demo = await import("../js/domain/demo-data.js?v=30");
+  const { state } = await import("../js/core/state.js?v=30");
   const data = demo.loadDemo();
   assert.ok(data.employees.length >= 12);
   assert.ok(data.users.some(u => u.username === "admin"));

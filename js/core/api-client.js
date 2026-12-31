@@ -1,10 +1,10 @@
-// عميل API واحد لكل طلبات الخادم: مهلة 45 ثانية، فحص HTTP/JSON/شكل الرد،
+// عميل API واحد لكل طلبات الخادم: مهلة 30 ثانية، فحص HTTP/JSON/شكل الرد،
 // رسائل عربية، إعادة محاولة للقراءة فقط، ومعالجة مركزية لانتهاء الجلسة
 // وإجبار تغيير كلمة المرور المؤقتة. عقد الطلب كما هو: POST نصي JSON
 // بصيغة {...payload, action, token} حتى لا يغيّر payload الحقلين المحجوزين.
-import { HR_CONFIG } from "./config.js?v=29";
-import { state } from "./state.js?v=29";
-import { ApiError, classifyServerMessage } from "./errors.js?v=29";
+import { HR_CONFIG } from "./config.js?v=30";
+import { state } from "./state.js?v=30";
+import { ApiError, classifyServerMessage } from "./errors.js?v=30";
 
 export const READ_ACTIONS = new Set(["collections", "bootstrap", "bootstrapLite"]);
 const NO_SESSION_HANDLER = new Set(["login", "logout"]);
@@ -14,8 +14,8 @@ export function createApiClient({
   fetchImpl = (...args) => fetch(...args),
   getToken = () => state.token,
   getUrl = () => HR_CONFIG.API_URL,
-  timeoutMs = 45000,
-  readRetries = 2,
+  timeoutMs = 30000,
+  readRetries = 1, // إعادة واحدة: مهلة+إعادة لا تتجاوز ~61 ثانية صامتة
   sleep = ms => new Promise(r => setTimeout(r, ms)),
   onSessionExpired = null,
   onMustChange = null

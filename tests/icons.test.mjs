@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { icon, hasIcon, ICON_NAMES } from "../js/ui/icons.js?v=29";
-import { MODULES } from "../js/domain/modules-registry.js?v=29";
+import { icon, hasIcon, ICON_NAMES } from "../js/ui/icons.js?v=30";
+import { MODULES } from "../js/domain/modules-registry.js?v=30";
 
 const root = new URL("..", import.meta.url).pathname;
 const walk = dir =>

@@ -1,17 +1,17 @@
 // حسابات دخول الموظفين: التوليد وإعادة الرقم السري والبطاقات وإرسال البيانات.
-import { state } from "../core/state.js?v=29";
-import { userPerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=29";
-import { getSettingRaw } from "../domain/settings.js?v=29";
-import { api } from "../core/api-client.js?v=29";
-import { apiMode } from "../core/config.js?v=29";
-import { dataStore } from "../core/data-store.js?v=29";
-import { saveRow, saveDemo } from "../core/repository.js?v=29";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=29";
-import { esc, uid } from "../ui/dom.js?v=29";
-import { toast, withBusy } from "../ui/toast.js?v=29";
-import { confirmModal } from "../ui/modal.js?v=29";
-import { waSenderNumber } from "./whatsapp.js?v=29";
-import { render } from "../app/router.js?v=29";
+import { state } from "../core/state.js?v=30";
+import { userPerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=30";
+import { getSettingRaw } from "../domain/settings.js?v=30";
+import { api } from "../core/api-client.js?v=30";
+import { apiMode } from "../core/config.js?v=30";
+import { dataStore } from "../core/data-store.js?v=30";
+import { saveRow, saveDemo } from "../core/repository.js?v=30";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=30";
+import { esc, uid } from "../ui/dom.js?v=30";
+import { toast, withBusy } from "../ui/toast.js?v=30";
+import { confirmModal } from "../ui/modal.js?v=30";
+import { waSenderNumber } from "./whatsapp.js?v=30";
+import { render } from "../app/router.js?v=30";
 
 export function permSummary(u){if(u.role==="admin")return "كل الأقسام: عرض وتعديل";const p=userPerms(u),e=Object.values(p).filter(v=>v==="edit").length,v=Object.values(p).filter(v=>v==="view").length;return e+" تعديل • "+v+" عرض فقط"}
 
@@ -47,7 +47,11 @@ export async function sendEmployeeWhatsApp(userId){
  const u=(state.data.users||[]).find(x=>sameId(x.id,userId));if(!u)return;
  const sender=waSenderNumber();if(!sender){toast("لا يوجد رقم واتساب إرسال للشركة، لابد من إضافته أولًا من إعدادات الشركة قبل الإرسال");return}
  const pin=lastGeneratedPins[userId];if(!pin){toast("الرقم السري لا يظهر إلا عند التوليد؛ اضغط «رقم سري جديد» أولًا ثم أرسل واتساب");return}
- const e=(state.data.employees||[]).find(x=>sameId(x.id,u.employee_id))||{};
+ let e=(state.data.employees||[]).find(x=>sameId(x.id,u.employee_id))||{};
+ if(!e.mobile&&apiMode()){
+   // جوال الموظف لم يعد يُجلب مع فتح قسم المديرين: lookup خفيف عند الحاجة.
+   try{const emps=await dataStore.fetchLookup("employees",["name_ar","mobile"]);state.data.employees=emps;e=emps.find(x=>sameId(x.id,u.employee_id))||e}catch(err){console.warn("employees lookup",err)}
+ }
  const mobile=normalizeSaudiMobile(e.mobile);if(!mobile){toast("رقم جوال الموظف غير صحيح أو غير محفوظ");return}
  const msg=employeeLoginMessage(u,pin);
  try{await withBusy("send-emp-wa:"+userId,()=>saveRow("whatsapp",{id:uid("wa"),employee_id:e.id||"",template:"بيانات دخول موظف",recipient_name:e.name_ar||u.display_name,mobile:mobile.intl,message:msg.replace(pin,"******"),status:"أُرسل يدويًا",sent_by:state.user.username,created_at:new Date().toLocaleString("ar-SA-u-nu-latn")},false))}catch(err){toast(err.message);return}

@@ -1,20 +1,20 @@
 // محرك عرض القوائم: القيم والفلترة وشريط الأدوات والجداول.
-import { MODULES } from "../domain/modules-registry.js?v=29";
-import { allAlerts, computedAlerts } from "../domain/alerts.js?v=29";
-import { state, empName } from "../core/state.js?v=29";
-import { canEdit } from "../core/permissions.js?v=29";
-import { saveRow, deleteRow } from "../core/repository.js?v=29";
-import { httpsUrl, sameId } from "../core/validation.js?v=29";
-import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=29";
-import { toast, withBusy, guardHandler } from "./toast.js?v=29";
-import { openForm, confirmModal } from "./modal.js?v=29";
-import { openProfile } from "../features/employees.js?v=29";
-import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=29";
-import { generatePayroll } from "../features/payroll.js?v=29";
-import { render } from "../app/router.js?v=29";
-import { icon } from "./icons.js?v=29";
-import { paginate, pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "./pagination.js?v=29";
-import { dataStore } from "../core/data-store.js?v=29";
+import { MODULES } from "../domain/modules-registry.js?v=30";
+import { allAlerts, computedAlerts } from "../domain/alerts.js?v=30";
+import { state, empName } from "../core/state.js?v=30";
+import { canEdit } from "../core/permissions.js?v=30";
+import { saveRow, deleteRow } from "../core/repository.js?v=30";
+import { httpsUrl, sameId } from "../core/validation.js?v=30";
+import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=30";
+import { toast, withBusy, guardHandler } from "./toast.js?v=30";
+import { openForm, confirmModal } from "./modal.js?v=30";
+import { openProfile } from "../features/employees.js?v=30";
+import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=30";
+import { generatePayroll } from "../features/payroll.js?v=30";
+import { render } from "../app/router.js?v=30";
+import { icon } from "./icons.js?v=30";
+import { paginate, pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "./pagination.js?v=30";
+import { dataStore } from "../core/data-store.js?v=30";
 
 export function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=row.employee_name||empName(v);
@@ -60,7 +60,7 @@ async function renderListInner(key){
  const res=await dataStore.fetchPage(key,query);
  if(seq!==listSeq||res.stale)return; // تنقل/بحث أحدث تجاوز هذا الرد
  rows=res.rows;total=res.total;const statuses=res.facets?.status;
- if(res.page&&res.page!==query.page){const {setPage}=await import("./pagination.js?v=29");setPage(key,res.page)}
+ if(res.page&&res.page!==query.page){const {setPage}=await import("./pagination.js?v=30");setPage(key,res.page)}
  drawList(key,m,cols,rows,total,statuses);
 }
 function drawList(key,m,cols,rows,total,statuses){

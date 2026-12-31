@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createApiClient } from "../js/core/api-client.js?v=29";
+import { createApiClient } from "../js/core/api-client.js?v=30";
 
 const jsonRes = (body, status = 200) => ({
   ok: status >= 200 && status < 300,
@@ -26,11 +26,11 @@ test("إعادة محاولة للقراءة فقط عند فشل شبكة", asy
   let calls = 0;
   const { api } = client(async () => {
     calls++;
-    if (calls < 3) throw new Error("network down");
+    if (calls < 2) throw new Error("network down");
     return jsonRes({ ok: true, data: { data: {} } });
   });
   await api("collections", { collections: ["employees"] });
-  assert.equal(calls, 3);
+  assert.equal(calls, 2); // أصلية + إعادة واحدة فقط (لا تعليق صامت طويل)
 });
 
 test("لا إعادة محاولة للكتابة", async () => {
