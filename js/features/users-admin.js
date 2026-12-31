@@ -1,23 +1,24 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=31";
-import { getSettingRaw } from "../domain/settings.js?v=31";
-import { state } from "../core/state.js?v=31";
-import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=31";
-import { api } from "../core/api-client.js?v=31";
-import { apiMode } from "../core/config.js?v=31";
-import { dataStore } from "../core/data-store.js?v=31";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=31";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=31";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=31";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=31";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=31";
-import { valueHtml } from "../ui/list-engine.js?v=31";
-import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=31";
-import { openDuplicateEmployees } from "./employees.js?v=31";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=31";
-import { render } from "../app/router.js?v=31";
-import { icon } from "../ui/icons.js?v=31";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=31";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=32";
+import { getSettingRaw } from "../domain/settings.js?v=32";
+import { state } from "../core/state.js?v=32";
+import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=32";
+import { api } from "../core/api-client.js?v=32";
+import { apiMode } from "../core/config.js?v=32";
+import { dataStore } from "../core/data-store.js?v=32";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=32";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=32";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=32";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=32";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=32";
+import { valueHtml } from "../ui/list-engine.js?v=32";
+import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=32";
+import { openDuplicateEmployees } from "./employees.js?v=32";
+import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=32";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=32";
+import { render } from "../app/router.js?v=32";
+import { icon } from "../ui/icons.js?v=32";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=32";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
@@ -48,11 +49,12 @@ export async function renderUsers(){
  // (كان Promise.all واحدًا يعلّق الشاشة كلها على أبطأ طلب). وقائمة
  // الموظفين الخفيفة (1000+ صف) لم تعد تُجلب عند فتح القسم؛ تُجلب عند
  // فتح نموذج مستخدم فقط حيث تُستخدم فعلًا.
- const [usersSettled,auditSettled,activeSettled,adminSettled]=await Promise.allSettled([
+ const [usersSettled,auditSettled,activeSettled,adminSettled,errorLogSettled]=await Promise.allSettled([
    dataStore.fetchPage("users",{slot:"users-list",page:currentPage("users-list",Number.MAX_SAFE_INTEGER),page_size:pageSize(),search:state.search.trim()}),
    dataStore.fetchPage("audit",{slot:"audit-card",page:currentPage("audit-card",Number.MAX_SAFE_INTEGER),page_size:pageSize()}),
    dataStore.fetchPage("users",{page:1,page_size:1,filters:{status:"نشط"}}),
-   dataStore.fetchPage("users",{page:1,page_size:1,filters:{role:"admin",status:"نشط"}})
+   dataStore.fetchPage("users",{page:1,page_size:1,filters:{role:"admin",status:"نشط"}}),
+   fetchErrorLog()
  ]);
  if(usersSettled.status==="rejected")throw usersSettled.reason;
  const usersRes=usersSettled.value;
@@ -62,7 +64,8 @@ export async function renderUsers(){
  const adminRes=adminSettled.status==="fulfilled"?adminSettled.value:null;
  const totalAll=dataStore.countFor("users")??usersRes.total;
  const kpi={total:totalAll,adminActive:adminRes?adminRes.total:undefined,active:activeRes?activeRes.total:undefined,suspended:activeRes?Math.max(0,totalAll-activeRes.total):undefined};
- $("#content").innerHTML=dupCardHtml()+backupCardHtml()+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
+ const errorLogRes=errorLogSettled.status==="fulfilled"?errorLogSettled.value:null;
+ $("#content").innerHTML=dupCardHtml()+backupCardHtml()+errorLogCardHtml(errorLogRes)+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
  const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;resetPage("users-list");const pos=e.target.selectionStart;clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(async()=>{await renderUsers();const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}},300)};
  $("#exportBtn").onclick=guardHandler(async()=>{const all=await dataStore.fetchAllFiltered("users",{search:state.search.trim()});exportCSV("users",all.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})))});
  fetchBackupStatus().then(paintBackupStatus);
@@ -72,6 +75,7 @@ export async function renderUsers(){
  $("#addUserBtn").onclick=()=>openUserForm(null);
  $("#saveWaSender").onclick=guardHandler(()=>withBusy($("#saveWaSender"),async()=>{const mobile=normalizeSaudiMobile($("#waSenderNumber").value);if(!mobile){toast("اكتب رقم جوال سعودي صحيح بصيغة 05xxxxxxxx");return}const value=mobile.intl;const old=(state.data.settings||[]).find(x=>x.key==="whatsapp_sender_number");await saveRow("settings",{id:old?.id||uid("set"),key:"whatsapp_sender_number",value,effective_from:today(),description:"رقم واتساب إرسال الشركة - للإرسال مستقبلًا عند تفعيل WhatsApp Business API"},false);toast("تم حفظ رقم واتساب الإرسال "+value);render()}));
  bindPagers(renderUsers);
+ bindErrorLog(renderUsers);
  const auditRetry=$("#auditRetry");if(auditRetry)auditRetry.onclick=()=>renderUsers();
  $$("[data-user-edit]").forEach(b=>b.onclick=()=>openUserForm((state.data.users||[]).find(u=>sameId(u.id,b.dataset.userEdit))));
  $$("[data-user-reset]").forEach(b=>b.onclick=guardHandler(()=>resetUserPassword((state.data.users||[]).find(u=>sameId(u.id,b.dataset.userReset)))));

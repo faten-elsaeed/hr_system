@@ -2,9 +2,10 @@
 // رسائل عربية، إعادة محاولة للقراءة فقط، ومعالجة مركزية لانتهاء الجلسة
 // وإجبار تغيير كلمة المرور المؤقتة. عقد الطلب كما هو: POST نصي JSON
 // بصيغة {...payload, action, token} حتى لا يغيّر payload الحقلين المحجوزين.
-import { HR_CONFIG } from "./config.js?v=31";
-import { state } from "./state.js?v=31";
-import { ApiError, classifyServerMessage } from "./errors.js?v=31";
+import { HR_CONFIG } from "./config.js?v=32";
+import { state } from "./state.js?v=32";
+import { ApiError, classifyServerMessage } from "./errors.js?v=32";
+import { reportApiError } from "./error-reporter.js?v=32";
 
 export const READ_ACTIONS = new Set(["collections", "bootstrap", "bootstrapLite"]);
 const NO_SESSION_HANDLER = new Set(["login", "logout"]);
@@ -18,7 +19,8 @@ export function createApiClient({
   readRetries = 1, // إعادة واحدة: مهلة+إعادة لا تتجاوز ~61 ثانية صامتة
   sleep = ms => new Promise(r => setTimeout(r, ms)),
   onSessionExpired = null,
-  onMustChange = null
+  onMustChange = null,
+  onApiError = reportApiError
 } = {}) {
   const handlers = { onSessionExpired, onMustChange };
 
@@ -86,6 +88,8 @@ export function createApiClient({
     if (stillCurrent && lastErr.kind === "must_change" && !NO_MUST_CHANGE_HANDLER.has(action) && handlers.onMustChange) {
       try { handlers.onMustChange(lastErr); } catch (e) { /* لا تحجب الخطأ الأصلي */ }
     }
+    // تسجيل صامت لفشل API المهم (لا شبكة عابرة ولا جلسة منتهية).
+    if (action !== "logClientError") { try { onApiError(lastErr, action); } catch (e) { /* لا يحجب الخطأ */ } }
     if (stillCurrent && lastErr.kind === "session" && !NO_SESSION_HANDLER.has(action) && handlers.onSessionExpired) {
       try { handlers.onSessionExpired(lastErr); } catch (e) { /* لا تحجب الخطأ الأصلي */ }
     }

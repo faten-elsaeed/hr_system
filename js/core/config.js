@@ -5,6 +5,8 @@ export const HR_CONFIG = {
   COMPANY_NAME: "مدارس أجيال الحديثة الأهلية في المدينة المنورة",
   DEMO_MODE: false
 };
+// إصدار الواجهة يظهر في سجل الأخطاء لربط الخطأ بالنسخة المنشورة.
+export const APP_VERSION = "hr-web-v32-2026-12-31";
 // توافق رجعي: أي كود خارجي قديم يقرأ window.HR_CONFIG يظل يعمل.
 if (typeof window !== "undefined") window.HR_CONFIG = HR_CONFIG;
 

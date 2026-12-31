@@ -78,6 +78,14 @@ function installMockApi(page, calls) {
         store[body.collection] = rows.filter(r => String(r.id) !== String(body.id));
         return ok({});
       }
+      case "adminErrorLog":
+        return ok({
+          rows: [{ id: "err-e2e", last_seen_at: "2026-12-31 10:00:00", source: "واجهة", severity: "عالية", message: "خطأ تجريبي للمراقبة", context: "api:save", username: "e2e-admin", role: "admin", count: 2, status: "جديد" }],
+          total: 1, page: 1, pages: 1, page_size: body.page_size || 25,
+          summary: { last24_groups: 1, last24_count: 2, last7d_groups: 1, last7d_count: 2, unreviewed: 1, total_groups: 1, alert_email: "", last_digest_at: "", digest_trigger_installed: false }
+        });
+      case "logClientError":
+        return ok({ done: true, grouped: false });
       case "logout":
         return ok({});
       default:
@@ -191,4 +199,34 @@ test("دخول وهمي وأقسام وأكورديون أحادي وحفظ وح
   await expect(page.locator("#appView")).toBeHidden();
   expect(calls.map(c => c.action)).toContain("logout");
   expect(consoleErrors).toEqual([]);
+});
+
+test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة المدير تعرضه", async ({ page }) => {
+  const calls = [];
+  await installMockApi(page, calls);
+  await page.goto("/index.html");
+  await page.waitForFunction(() => window.__hrAppReady === true);
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator("#appView")).toBeVisible();
+
+  // خطأ واجهة مضبوط: يجب أن يصل logClientError منقّى بلا كسر التجربة.
+  await page.evaluate(() => {
+    window.dispatchEvent(new window.ErrorEvent("error", { message: "خطأ تجريبي مضبوط token=سر", error: new Error("خطأ تجريبي مضبوط token=سر") }));
+  });
+  await expect.poll(() => calls.filter(c => c.action === "logClientError").length).toBe(1);
+  const logged = calls.find(c => c.action === "logClientError");
+  expect(logged.message).not.toContain("سر");
+  expect(logged.fingerprint).toContain("fp_");
+  expect(logged.app_version).toContain("v32");
+
+  // بطاقة مراقبة الأخطاء في قسم مديري النظام والصلاحيات.
+  const usersItem = page.locator('#sideNav [data-module="users"]');
+  await usersItem.click();
+  await expect(page.locator("#content")).toContainText("مراقبة الأخطاء والتنبيه");
+  await expect(page.locator("#content")).toContainText("خطأ تجريبي للمراقبة");
+  await expect(page.locator("#errorLogSummary")).toContainText("آخر 24 ساعة: 1 مجموعة");
+  await expect(page.locator("#errorAlertEmail")).toBeVisible();
+  expect(calls.map(c => c.action)).toContain("adminErrorLog");
 });

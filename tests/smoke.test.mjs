@@ -125,11 +125,11 @@ globalThis.fetch = async (url, opts) => {
 const tick = () => new Promise(r => setTimeout(r, 20));
 
 test("دخان كامل: تحميل عند الطلب وتوافق رجعي وجلسة", async () => {
-  await import("../js/main.js?v=31");
-  const { goTo } = await import("../js/app/router.js?v=31");
-  const { dataStore } = await import("../js/core/data-store.js?v=31");
-  const { saveRow, deleteRow } = await import("../js/core/repository.js?v=31");
-  const { state } = await import("../js/core/state.js?v=31");
+  await import("../js/main.js?v=32");
+  const { goTo } = await import("../js/app/router.js?v=32");
+  const { dataStore } = await import("../js/core/data-store.js?v=32");
+  const { saveRow, deleteRow } = await import("../js/core/repository.js?v=32");
+  const { state } = await import("../js/core/state.js?v=32");
 
   const login = async () => {
     el("#loginUser").value = "admin";
@@ -200,7 +200,8 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
   serverMode = "legacy";
   actions.length = 0;
   await login();
-  assert.deepEqual(actions.map(a => a.action), ["login", "collections", "collections", "bootstrap"]);
+  // logClientError: فشل collections على الخادم القديم يُسجَّل لمراقبة الأخطاء.
+  assert.deepEqual(actions.map(a => a.action), ["login", "collections", "logClientError", "collections", "bootstrap"]);
   assert.match(el("#content").innerHTML, /العاملون النشطون/);
   actions.length = 0;
   await goTo("dependents");
@@ -209,8 +210,8 @@ test("دخان كامل: تحميل عند الطلب وتوافق رجعي وج
 });
 
 test("تجريبي: بذرة وحفظ وتدقيق محلي بلا شبكة", async () => {
-  const demo = await import("../js/domain/demo-data.js?v=31");
-  const { state } = await import("../js/core/state.js?v=31");
+  const demo = await import("../js/domain/demo-data.js?v=32");
+  const { state } = await import("../js/core/state.js?v=32");
   const data = demo.loadDemo();
   assert.ok(data.employees.length >= 12);
   assert.ok(data.users.some(u => u.username === "admin"));

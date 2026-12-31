@@ -119,6 +119,10 @@ function makeServer() {
         }
       };
     })(),
+    MailApp: (() => {
+      const sent = [];
+      return { _sent: sent, sendEmail(to, subject, body) { sent.push({ to, subject, body }); }, getRemainingDailyQuota: () => 100 };
+    })(),
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: k => props.has(k) ? props.get(k) : null,
@@ -258,7 +262,7 @@ test("عقود خادم: حسابات ومكررون وcollections وإعداد�
   assert.ok(lookup.data.data.employees.every(e => Object.keys(e).sort().join(",") === "id,name_ar"));
   const summary = server.post({ action: "collections", token: admin.token, collections: [], summary: true, with_counts: true });
   assert.ok(summary.ok && typeof summary.data.summary.employees_active === "number");
-  assert.equal(summary.data.server_version, "hr-scheduled-backup-2026-12-31");
+  assert.equal(summary.data.server_version, "hr-error-monitoring-2026-12-31");
 
   // إعدادات مفلترة: موظف/HR/رواتب/مدير/مشاهد يرون العامة فقط،
   // والمدير يرى IP البصمة، ورمز البصمة لا يخرج لأي دور.
@@ -689,4 +693,74 @@ test("نسخ احتياطي مجدول: Drive بلا أسرار + احتفاظ +
   assert.ok(kept.length >= 14 && kept.length <= 14 + 8, "kept=" + kept.length);
   assert.ok(keep[names[0]] && keep[names[13]], "آخر 14 محفوظة");
   assert.ok(!keep[names[29]] || kept.length > 14, "الأقدم لا يبقى إلا كأسبوعي");
+});
+
+test("عقود خادم: مراقبة الأخطاء تسجيل وتجميع ومراجعة وملخص بريدي", { skip: !hasCode && "Code.gs المحلي غير موجود" }, () => {
+  const server = makeServer();
+  const { login } = seed(server);
+  const admin = login("admin");
+  const hr = login("hr1");
+
+  // تسجيل خطأ واجهة بجلسة صالحة ثم تكراره: مجموعة واحدة بعدّاد 2
+  const payload = { action: "logClientError", token: admin.token, message: "TypeError تجريبي token=سر https://x.example/?a=1", context: "api:save", severity: "عالية", app_version: "hr-web-v32" };
+  assert.ok(server.post(payload).ok);
+  assert.ok(server.post(payload).ok);
+  let rows = server.call("errorRows_()");
+  assert.equal(rows.length, 1);
+  assert.equal(Number(rows[0].count), 2);
+  assert.equal(rows[0].username, "admin");
+  assert.doesNotMatch(rows[0].message, /https|سر/);
+  assert.equal(rows[0].status, "جديد");
+
+  // تسجيل بلا جلسة (شاشة الدخول) يعمل ومستخدمه فارغ
+  assert.ok(server.post({ action: "logClientError", message: "خطأ شاشة دخول تجريبي", context: "window.onerror" }).ok);
+  rows = server.call("errorRows_()");
+  assert.equal(rows.length, 2);
+  assert.equal(rows.find(r => r.context === "window.onerror").username || "", "");
+
+  // خطأ خادم متوقع (صلاحية) لا يُسجَّل، وغير المتوقع يُسجَّل
+  const denied = server.post({ action: "adminErrorLog", token: hr.token });
+  assert.equal(denied.ok, false);
+  assert.equal(server.call("errorRows_()").length, 2);
+  server.call(`logServerError_(new Error("انفجار داخلي تجريبي"), "save", { username: "admin", role: "admin" })`);
+  rows = server.call("errorRows_()");
+  assert.equal(rows.length, 3);
+  assert.equal(rows.find(r => r.source === "خادم").severity, "عالية");
+
+  // عرض المدير: pagination خادمي وملخص 24 ساعة/7 أيام
+  const view = server.post({ action: "adminErrorLog", token: admin.token, page: 1, page_size: 2 });
+  assert.ok(view.ok, JSON.stringify(view));
+  assert.equal(view.data.total, 3);
+  assert.equal(view.data.rows.length, 2);
+  assert.equal(view.data.summary.last24_groups, 3);
+  assert.equal(view.data.summary.unreviewed, 3);
+  assert.equal(view.data.summary.digest_trigger_installed, false);
+
+  // مراجعة ثم تكرار نفس الخطأ يعيد فتحه
+  const target = rows[0];
+  assert.ok(server.post({ action: "adminErrorReview", token: admin.token, id: target.id }).ok);
+  assert.equal(server.call("errorRows_()").find(r => r.id === target.id).status, "تمت مراجعته");
+  server.post(payload);
+  const reopened = server.call("errorRows_()").find(r => r.id === target.id);
+  assert.equal(reopened.status, "جديد");
+  assert.equal(Number(reopened.count), 3);
+
+  // ملخص بريدي: بلا بريد مضبوط لا إرسال، وبعده إرسال واحد ثم صفر جديد = لا بريد
+  let digest = server.post({ action: "adminErrorDigestNow", token: admin.token });
+  assert.equal(digest.data.sent, false);
+  server.call(`setErrorSetting_("error_alert_email", "admin@example.com", "اختبار")`);
+  digest = server.post({ action: "adminErrorDigestNow", token: admin.token });
+  assert.ok(digest.data.sent, JSON.stringify(digest));
+  assert.equal(server.ctx.MailApp._sent.length, 1);
+  assert.match(server.ctx.MailApp._sent[0].subject, /ملخص أخطاء/);
+  assert.doesNotMatch(server.ctx.MailApp._sent[0].body, /token=سر/);
+  const again = server.call("sendErrorDigest_(false)");
+  assert.equal(again.sent, false);
+  assert.equal(server.ctx.MailApp._sent.length, 1);
+
+  // مشغّل الملخص اليومي مرة واحدة
+  const inst = server.post({ action: "adminErrorDigestInstallTrigger", token: admin.token });
+  assert.ok(inst.ok && inst.data.installed && !inst.data.already);
+  const inst2 = server.post({ action: "adminErrorDigestInstallTrigger", token: admin.token });
+  assert.equal(inst2.data.already, true);
 });
