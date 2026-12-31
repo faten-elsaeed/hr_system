@@ -1,0 +1,163 @@
+// اختبارات متصفح حقيقي (E2E) لبوابة الجودة قبل أي نشر.
+// الـ API وهمي معترض بالكامل: كل طلب لخادم Apps Script يُجاب محليًا
+// ببيانات تجريبية، وأي طلب خارجي آخر يُحجب، فلا يُلمس خادم العميل أبدًا.
+import { test, expect } from "@playwright/test";
+
+const ADMIN = {
+  id: "u-e2e",
+  username: "e2e-admin",
+  display_name: "مدير الاختبار",
+  role: "admin",
+  status: "نشط",
+  must_change_password: ""
+};
+
+const SEED_EMPLOYEE = {
+  id: "emp-e2e-1",
+  employee_no: "E2E-1",
+  name_ar: "موظف تجريبي",
+  department: "الاختبار",
+  job: "مختبر",
+  branch: "الفرع التجريبي",
+  employment_status: "نشط",
+  mobile: "0500000000"
+};
+
+// خادم وهمي في ذاكرة الاختبار: يحتفظ بالصفوف المحفوظة ليثبت الحفظ/الحذف.
+function installMockApi(page, calls) {
+  const store = { employees: [{ ...SEED_EMPLOYEE }] };
+  return page.route("**://script.google.com/**", async route => {
+    const body = JSON.parse(route.request().postData() || "{}");
+    calls.push(body.action);
+    const ok = data => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, data })
+    });
+    switch (body.action) {
+      case "login":
+        if (body.username !== ADMIN.username || body.password !== "e2e-pass") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ ok: false, error: "بيانات الدخول غير صحيحة" })
+          });
+        }
+        return ok({ token: "e2e-token", user: ADMIN, must_change_password: "" });
+      case "collections": {
+        const data = {};
+        for (const key of body.collections || []) data[key] = store[key] || [];
+        return ok({ data, counts: { employees: store.employees.length }, alert_count: 0 });
+      }
+      case "bootstrapLite":
+        return ok({ user: ADMIN, settings: [], counts: { employees: store.employees.length }, alert_count: 0 });
+      case "save": {
+        const rows = store[body.collection] || (store[body.collection] = []);
+        const i = rows.findIndex(r => String(r.id) === String(body.row.id));
+        if (i >= 0) rows[i] = body.row;
+        else rows.unshift(body.row);
+        return ok(body.row);
+      }
+      case "delete": {
+        const rows = store[body.collection] || [];
+        store[body.collection] = rows.filter(r => String(r.id) !== String(body.id));
+        return ok({});
+      }
+      case "logout":
+        return ok({});
+      default:
+        return ok({});
+    }
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  // حجب أي طلب خارجي غير الـ API الوهمي: عزل كامل عن الشبكة الحقيقية.
+  await page.route("**://**", route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "127.0.0.1" || url.hostname === "script.google.com") return route.continue();
+    return route.abort();
+  });
+});
+
+test("تحميل الدخول بلا أخطاء كونسول وحارس الإقلاع جاهز بلا إرسال GET", async ({ page }) => {
+  const consoleErrors = [];
+  page.on("console", msg => { if (msg.type() === "error") consoleErrors.push(msg.text()); });
+  page.on("pageerror", err => consoleErrors.push(String(err)));
+  const calls = [];
+  await installMockApi(page, calls);
+
+  await page.goto("/index.html");
+  await expect(page.locator("#loginForm")).toBeVisible();
+  // جاهزية التطبيق: حارس الإقلاع استلم إشارة الربط من وحدة التطبيق.
+  await page.waitForFunction(() => window.__hrAppReady === true);
+
+  // إرسال مبكر/خاطئ لا يحوّل الرابط إلى GET بـ ? ولا يعيد تحميل الصفحة.
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "wrong-pass");
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator("#loginError")).toContainText("غير صحيحة");
+  expect(page.url()).not.toContain("?");
+  expect(consoleErrors).toEqual([]);
+});
+
+test("دخول وهمي وأقسام وأكورديون أحادي وحفظ وحذف وخروج", async ({ page }) => {
+  const consoleErrors = [];
+  page.on("console", msg => { if (msg.type() === "error") consoleErrors.push(msg.text()); });
+  page.on("pageerror", err => consoleErrors.push(String(err)));
+  const calls = [];
+  await installMockApi(page, calls);
+
+  await page.goto("/index.html");
+  await page.waitForFunction(() => window.__hrAppReady === true);
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+
+  // الدخول نجح ولوحة المعلومات ظهرت.
+  await expect(page.locator("#appView")).toBeVisible();
+  await expect(page.locator("#pageTitle")).toContainText("لوحة المعلومات");
+  expect(calls).toContain("login");
+  expect(calls).toContain("collections");
+
+  // أكورديون أحادي: فتح مجموعة يقفل أي مجموعة أخرى مفتوحة.
+  const heads = page.locator("#sideNav .nav-group-head");
+  expect(await heads.count()).toBeGreaterThan(1);
+  await heads.nth(0).click();
+  await expect(page.locator("#sideNav .nav-group.open")).toHaveCount(1);
+  await heads.nth(1).click();
+  await expect(page.locator("#sideNav .nav-group.open")).toHaveCount(1);
+  await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await expect(heads.nth(0)).toHaveAttribute("aria-expanded", "false");
+
+  // فتح قسم ملفات العاملين من مجموعته (المجموعة الثانية المفتوحة أعلاه هي «العاملون»).
+  await expect(heads.nth(1)).toContainText("العاملون");
+  const employeesItem = page.locator('#sideNav [data-module="employees"]');
+  await expect(employeesItem).toBeVisible(); // بعد اكتمال أنيميشن الفتح
+  await employeesItem.click();
+  await expect(page.locator("#pageTitle")).toContainText("ملفات العاملين");
+  await expect(page.locator("#content")).toContainText("موظف تجريبي");
+
+  // حفظ سجل تجريبي جديد عبر النموذج.
+  await page.click("#addBtn");
+  await expect(page.locator("#crudForm")).toBeVisible();
+  await page.fill('#crudForm [name="employee_no"]', "E2E-2");
+  await page.fill('#crudForm [name="name_ar"]', "موظف محفوظ بالاختبار");
+  await page.click('#crudForm button[type="submit"]');
+  await expect(page.locator("#content")).toContainText("موظف محفوظ بالاختبار");
+  expect(calls).toContain("save");
+
+  // حذف السجل نفسه بعد التأكيد.
+  const row = page.locator("#content tr", { hasText: "موظف محفوظ بالاختبار" });
+  await row.locator("[data-delete]").click();
+  await page.click("#confirmYes");
+  await expect(page.locator("#content")).not.toContainText("موظف محفوظ بالاختبار");
+  expect(calls).toContain("delete");
+
+  // الخروج يعيد لشاشة الدخول.
+  await page.click("#logoutBtn");
+  await expect(page.locator("#loginView")).toBeVisible();
+  await expect(page.locator("#appView")).toBeHidden();
+  expect(calls).toContain("logout");
+  expect(consoleErrors).toEqual([]);
+});

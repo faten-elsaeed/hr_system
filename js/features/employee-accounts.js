@@ -15,7 +15,7 @@ import { render } from "../app/router.js?v=26";
 
 export function permSummary(u){if(u.role==="admin")return "كل الأقسام: عرض وتعديل";const p=userPerms(u),e=Object.values(p).filter(v=>v==="edit").length,v=Object.values(p).filter(v=>v==="view").length;return e+" تعديل • "+v+" عرض فقط"}
 
-let lastGeneratedPins={};
+const lastGeneratedPins={};
 export function empAccountUser(empId){return (state.data.users||[]).find(u=>u.role==="employee"&&String(u.employee_id)===String(empId))}
 export function genPin(){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000+(a[0]%900000))}
 export async function generateEmployeeAccounts(){

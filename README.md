@@ -46,9 +46,30 @@ docs/architecture.md        شرح معماري قصير
 ## التشغيل والاختبار محليًا
 
 - أي خادم ملفات ثابت: `python3 -m http.server` ثم افتح `index.html`.
-- الاختبارات: `npm test` (Node فقط، بلا تثبيت حزم).
-- فحص صياغة كل الملفات: `npm run check`.
-- ESLint/Prettier إعدادات اختيارية (`eslint.config.js` / `.prettierrc.json`) ولا تُفرض على النشر.
+- الاختبارات: `npm test` (Node فقط).
+- فحص صياغة كل الملفات: `npm run check`، و`npm run lint` (ESLint).
+- اختبارات متصفح حقيقي: `npm ci && npx playwright install chromium`
+  مرة واحدة، ثم `npm run test:e2e`. الـ API وهمي معترض بالكامل ببيانات
+  تجريبية، فلا يُلمس خادم العميل الحقيقي أبدًا.
+- بوابة الجودة كاملة محليًا: `npm run quality`
+  (صياغة + lint + اختبارات Node + متصفح حقيقي).
+
+## بوابة الجودة قبل النشر
+
+`.github/workflows/quality.yml` يعمل على كل push إلى `main` وكل PR:
+فحص صياغة، lint، كل اختبارات Node بما فيها سلامة سلسلة الوحدات
+(`tests/module-graph.test.mjs`)، ثم Playwright headless على خادم محلي
+بـ API وهمي: تحميل الدخول بلا أخطاء كونسول، جاهزية حارس الإقلاع ومنع
+إرسال GET، دخول وهمي، فتح أقسام والأكورديون الأحادي، حفظ وحذف سجل
+تجريبي، وخروج. فشل أي خطوة يُفشل البوابة.
+
+حدّ ربط Pages: النشر الحالي من فرع `main` مباشرة، فلا تستطيع البوابة
+منعه تقنيًا بعد. لتفعيل الاعتماد الكامل مرة واحدة من إعدادات الريبو:
+Settings ← Pages ← Build and deployment ← Source: **GitHub Actions**،
+ثم تشغيل workflow يدويًا (workflow_dispatch) فينشر job ‏`deploy-pages`
+بعد نجاح البوابة فقط. حتى ذلك الحين: لا يُدفع إلى `main` إلا بعد نجاح
+`npm run quality` محليًا ونجاح البوابة على GitHub، وبعد النشر يُتحقق من
+محتوى الملفات المنشورة نفسها لا وجودها فقط.
 
 ## كيف تضيف قسمًا جديدًا
 
@@ -66,7 +87,7 @@ docs/architecture.md        شرح معماري قصير
 ملحوظة كاش: رقم إصدار موحد `?v=26` على كل الاستيرادات الداخلية والديناميكية
 ووسم `js/main.js` وملفات CSS والأصول في `index.html` و`css/logo.css`، حتى لا
 يختلط كاش قديم بجديد وتبقى الوحدات singleton واحدة. عند أي إصدار جديد استبدل
-`v=22` بالرقم التالي في كل ملفات `js/` و`tests/` و`index.html` و`css/logo.css`
+`v=26` بالرقم التالي في كل ملفات `js/` و`tests/` و`index.html` و`css/logo.css`
 دفعة واحدة؛ اختبار في `tests/review-fixes.test.mjs` يفشل إن اختلف رقم واحد.
 
 

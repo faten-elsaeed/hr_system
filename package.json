@@ -1,1 +1,17 @@
-{"description":"نظام شؤون العاملين — واجهة ES modules بلا خطوة بناء","name":"hr-system","private":true,"scripts":{"check":"for f in $(find js tests -name '*.js' -o -name '*.mjs' | sort); do node --check \"$f\" || exit 1; done; echo OK","test":"node --test tests/*.test.mjs"},"type":"module"}
+{
+  "description": "نظام شؤون العاملين — واجهة ES modules بلا خطوة بناء",
+  "name": "hr-system",
+  "private": true,
+  "scripts": {
+    "check": "for f in $(find js tests e2e -name '*.js' -o -name '*.mjs' | sort) playwright.config.mjs; do node --check \"$f\" || exit 1; done; echo OK",
+    "test": "node --test tests/*.test.mjs",
+    "lint": "eslint js tests e2e playwright.config.mjs",
+    "test:e2e": "playwright test",
+    "quality": "npm run check && npm run lint && npm test && npm run test:e2e"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0"
+  }
+}

@@ -6,7 +6,6 @@ import { api } from "../core/api-client.js?v=26";
 import { apiMode } from "../core/config.js?v=26";
 import { dataStore, ensureCollections } from "../core/data-store.js?v=26";
 import { audit, saveDemo } from "../core/repository.js?v=26";
-import { sameId } from "../core/validation.js?v=26";
 import { today } from "../ui/dom.js?v=26";
 import { toast, withBusy } from "../ui/toast.js?v=26";
 import { confirmModal, promptModal } from "../ui/modal.js?v=26";
@@ -32,7 +31,7 @@ function xmlEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</
 export function backupToExcelXml(backup){
  const used=new Set();let ws="";
  Object.entries(backup.sheets||{}).forEach(([name,sh])=>{
-  let sn=String(name).replace(/[\\\/\?\*\[\]:]/g," ").slice(0,31)||"sheet";let base=sn,i=2;
+  let sn=String(name).replace(/[\\\/\?\*\[\]:]/g," ").slice(0,31)||"sheet";const base=sn;let i=2;
   while(used.has(sn.toLowerCase())){sn=(base.slice(0,28)+" "+i++).slice(0,31)}used.add(sn.toLowerCase());
   const headers=sh.headers&&sh.headers.length?sh.headers:[...new Set((sh.rows||[]).flatMap(r=>Object.keys(r)))];
   const cell=v=>{const n=typeof v==="number"&&isFinite(v);return `<Cell><Data ss:Type="${n?"Number":"String"}">${xmlEsc(v)}</Data></Cell>`};
