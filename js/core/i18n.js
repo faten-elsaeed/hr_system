@@ -1,7 +1,7 @@
 // بنية ترجمة نظيفة قابلة للتوسع: قاموس مفاتيح للشل والعناصر المشتركة،
 // وعناوين الأقسام والمجموعات، وتسميات الحقول تُشتق من مفتاح الحقل
 // مع تجاوزات للمصطلحات الشائعة. البيانات نفسها لا تُترجم أبدًا.
-import { storageGet, storageSet } from "./state.js?v=33";
+import { storageGet, storageSet } from "./state.js?v=34";
 
 const DICT = {
   appName: ["شؤون العاملين", "Human Resources"],
@@ -117,4 +117,135 @@ export function applyLang() {
   document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
   const langBtn = document.querySelector("#langBtn span");
   if (langBtn) langBtn.textContent = current === "en" ? "عربي" : "EN";
+  translateDocument();
+}
+
+// ── ترجمة الشاشات العميقة ──────────────────────────────────────────────
+// قاموس عبارات الواجهة (مصدر عربي ← إنجليزي) في i18n-phrases.js يغطي كل
+// نص واجهة في الكود (يحرسه tests/i18n-coverage.test.mjs). التطبيق على DOM:
+// النص الأصلي يُحفظ ويُستعاد عند الرجوع للعربية، وقيم الخيارات لا تتغير
+// أبدًا (تُثبَّت value قبل ترجمة نص العرض). البيانات المدخلة تبقى كما هي؛
+// ما يُترجم هو نصوص الواجهة والخيارات الثابتة ورسائل الخادم المعروفة.
+import { PHRASES } from "./i18n-phrases.js?v=34";
+
+const PHRASE_KEYS = Object.keys(PHRASES).sort((a, b) => b.length - a.length);
+const AR_RE = /[\u0600-\u06FF]/;
+
+// أنماط رسائل ديناميكية (خادم/واجهة) فيها أرقام أو أسماء.
+const PATTERNS = [
+  [/^تم تصدير (\d+) سجل$/, "Exported $1 records"],
+  [/^تم تنزيل النسخة الاحتياطية: (\d+) ورقة • (\d+) صف$/, "Backup downloaded: $1 sheets • $2 rows"],
+  [/^(\d+) سجل$/, "$1 records"],
+  [/^(\d+) تنبيه نشط يحتاج متابعة$/, "$1 active alerts need follow-up"],
+  [/^أقرب (\d+) من (\d+)$/, "Nearest $1 of $2"],
+  [/^الموظف غير معروف: (.+)$/, "Unknown employee: $1"],
+  [/^يوجد عامل مسجل بنفس الهوية أو الجوال أو الرقم الوظيفي: (.+)$/, "An employee is already registered with the same ID, mobile, or employee number: $1"],
+  [/^فشل إرسال ملخص الأخطاء اليومي: (.+)$/, "Failed to send the daily error digest: $1"]
+];
+
+export function trText(text) {
+  const s = String(text ?? "");
+  if (current !== "en" || !AR_RE.test(s)) return s;
+  const trimmed = s.trim();
+  if (PHRASES[trimmed]) {
+    const lead = s.slice(0, s.length - s.trimStart().length);
+    const trail = s.slice(s.trimEnd().length);
+    return lead + PHRASES[trimmed] + trail;
+  }
+  for (const [re, rep] of PATTERNS) {
+    if (re.test(trimmed)) return s.replace(trimmed, trimmed.replace(re, rep));
+  }
+  let out = s;
+  for (const key of PHRASE_KEYS) {
+    if (key.length >= 6 && out.includes(key)) out = out.split(key).join(PHRASES[key]);
+  }
+  return out;
+}
+
+const originalText = new WeakMap();
+const originalAttrs = new WeakMap();
+let translating = false;
+let observer = null;
+
+function translateTextNode(node) {
+  if (!AR_RE.test(node.nodeValue || "")) return;
+  const parent = node.parentElement;
+  if (!parent || parent.closest("script,style,textarea,[data-no-i18n]")) return;
+  if (!originalText.has(node)) originalText.set(node, node.nodeValue);
+  const next = trText(originalText.get(node));
+  if (next !== node.nodeValue) node.nodeValue = next;
+}
+
+function translateElement(el) {
+  if (el.tagName === "OPTION" && !el.hasAttribute("value")) {
+    // تثبيت القيمة العربية الأصلية: الترجمة للعرض فقط ولا تغيّر ما يُحفظ.
+    el.setAttribute("value", el.textContent.trim());
+  }
+  for (const attr of ["placeholder", "title", "aria-label"]) {
+    const val = el.getAttribute && el.getAttribute(attr);
+    if (val && AR_RE.test(val)) {
+      let saved = originalAttrs.get(el);
+      if (!saved) { saved = {}; originalAttrs.set(el, saved); }
+      if (!(attr in saved)) saved[attr] = val;
+      const next = trText(saved[attr]);
+      if (next !== val) el.setAttribute(attr, next);
+    }
+  }
+}
+
+export function translateTree(root) {
+  if (typeof document === "undefined" || !root) return;
+  translating = true;
+  try {
+    if (root.nodeType === 3) { translateTextNode(root); return; }
+    if (root.nodeType !== 1 && root !== document) return;
+    const scope = root === document ? document.body : root;
+    if (!scope) return;
+    if (scope.nodeType === 1) translateElement(scope);
+    scope.querySelectorAll?.("option,[placeholder],[title],[aria-label]").forEach(translateElement);
+    const walker = document.createTreeWalker(scope, globalThis.NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) translateTextNode(node);
+  } finally { translating = false; }
+}
+
+function restoreTree() {
+  if (typeof document === "undefined" || !document.body) return;
+  translating = true;
+  try {
+    const walker = document.createTreeWalker(document.body, globalThis.NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (originalText.has(node)) node.nodeValue = originalText.get(node);
+    }
+    document.body.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
+      const saved = originalAttrs.get(el);
+      if (saved) for (const [attr, val] of Object.entries(saved)) el.setAttribute(attr, val);
+    });
+  } finally { translating = false; }
+}
+
+function installObserver() {
+  if (observer || typeof globalThis.MutationObserver === "undefined" || typeof document === "undefined" || !document.body) return;
+  observer = new globalThis.MutationObserver(mutations => {
+    if (translating || current !== "en") return;
+    for (const m of mutations) {
+      if (m.type === "characterData") translateTextNode(m.target);
+      else m.addedNodes.forEach(n => translateTree(n));
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
+const originalTitle = typeof document !== "undefined" ? document.title : "";
+export function translateDocument() {
+  if (typeof document === "undefined") return;
+  if (current === "en") {
+    document.title = trText(originalTitle);
+    translateTree(document);
+    installObserver();
+  } else {
+    document.title = originalTitle;
+    restoreTree();
+  }
 }

@@ -27,5 +27,5 @@ test("Cairo مضمّن محليًا ومتغير الخط مطبق", () => {
   assert.match(fonts, /font-display:swap/);
   assert.match(fonts, /--font-family:"Cairo"/);
   assert.match(readFileSync(join(root, "css/base.css"), "utf8"), /font-family:var\(--font-family\)/);
-  assert.match(readFileSync(join(root, "brochure.html"), "utf8"), /css\/fonts\.css\?v=33/);
+  assert.match(readFileSync(join(root, "brochure.html"), "utf8"), /css\/fonts\.css\?v=34/);
 });

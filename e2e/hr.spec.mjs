@@ -280,3 +280,41 @@ test("UI: لودر وشريط علوي ودارك مود ولغة وطباعة �
   await page.click("#langBtn");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 });
+
+test("لغة إنجليزية عميقة: لوحة ومديرون ونموذج، وقيم الخيارات ثابتة، والرجوع للعربية يستعيد", async ({ page }) => {
+  const calls = [];
+  await installMockApi(page, calls);
+  await page.goto("/index.html");
+  await page.waitForFunction(() => window.__hrAppReady === true);
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator("#appView")).toBeVisible();
+
+  await page.click("#langBtn");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  // لوحة المعلومات عميقة بالإنجليزية.
+  await expect(page.locator("#content")).toContainText("Nearest alerts");
+  await expect(page.locator("#content")).not.toContainText("أقرب التنبيهات");
+
+  // مديرو النظام: بطاقتا النسخ الاحتياطي ومراقبة الأخطاء بالإنجليزية.
+  await page.locator('#sideNav [data-module="users"]').click();
+  await expect(page.locator("#content")).toContainText("Backup");
+  await expect(page.locator("#content")).toContainText("Error");
+  await expect(page.locator("#content")).not.toContainText("النسخة الاحتياطية");
+
+  // نموذج إضافة موظف: تسميات وخيارات مترجمة للعرض وقيمتها العربية ثابتة.
+  await page.evaluate(() => document.querySelector('#sideNav [data-module="employees"]').click());
+  await expect(page.locator("#addBtn")).toBeVisible();
+  await page.click("#addBtn");
+  await expect(page.locator("#modal")).toBeVisible();
+  await expect(page.locator("#modalBody")).toContainText("Save");
+  const statusOption = page.locator('#modalBody select[name="employment_status"] option', { hasText: "Active" }).first();
+  await expect(statusOption).toHaveAttribute("value", "نشط");
+  await page.click("#cancelForm");
+
+  // الرجوع للعربية يستعيد النصوص الأصلية بلا انكسار.
+  await page.click("#langBtn");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#pageTitle")).toContainText("ملفات العاملين");
+});

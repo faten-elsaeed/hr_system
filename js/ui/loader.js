@@ -1,7 +1,7 @@
 // مكوّن التحميل الوحيد في النظام: دائرة دوّارة (circular progress)
 // تُستخدم في تحميل الصفحات والأقسام والبطاقات الثانوية والأزرار المشغولة.
-import { esc } from "./dom.js?v=33";
-import { t } from "../core/i18n.js?v=33";
+import { esc } from "./dom.js?v=34";
+import { t } from "../core/i18n.js?v=34";
 
 export function loaderHtml(label, size = "") {
   const text = label == null ? t("loading") : label;
