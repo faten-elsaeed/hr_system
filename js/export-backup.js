@@ -1,0 +1,71 @@
+/* التصدير CSV والنسخ الاحتياطي وقالب الاستيراد والحذف الجماعي — جزء من تقسيم app.js دون تغيير سلوك؛ ترتيب التحميل في index.html مهم */
+"use strict";
+function csvEscape(v){v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCSV(key,rows){
+ const fields=MODULES[key]?.fields||Object.keys(rows[0]||{}).map(k=>F(k,k));
+ const head=fields.map(f=>f.key),labels=fields.map(f=>f.label);
+ const lines=[labels.join(","),...rows.map(r=>head.map(k=>csvEscape(k==="employee_id"?empName(r[k]):r[k])).join(","))];
+ const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=key+"-"+today()+".csv";a.click();URL.revokeObjectURL(a.href);
+ audit("تصدير",MODULES[key]?.title||key,"",rows.length+" سجل");toast("تم تصدير "+rows.length+" سجل");
+}
+function parseCSV(text){
+ const rows=[];let row=[],cell="",q=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(q&&c==='"'&&n==='"'){cell+='"';i++}else if(c==='"')q=!q;else if(!q&&(c===","||c===";"||c==="\t")){row.push(cell);cell=""}else if(!q&&(c==="\n"||c==="\r")){if(cell||row.length){row.push(cell);rows.push(row);row=[];cell=""}if(c==="\r"&&n==="\n")i++}else cell+=c}
+ if(cell||row.length){row.push(cell);rows.push(row)}const head=rows.shift()||[];return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(head.map((h,i)=>[h.trim(),r[i]||""])));
+}
+
+function downloadBlob(name,content,type){const blob=new Blob([content],{type}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function xmlEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function backupToExcelXml(backup){
+ const used=new Set();let ws="";
+ Object.entries(backup.sheets||{}).forEach(([name,sh])=>{
+  let sn=String(name).replace(/[\\\/\?\*\[\]:]/g," ").slice(0,31)||"sheet";let base=sn,i=2;
+  while(used.has(sn.toLowerCase())){sn=(base.slice(0,28)+" "+i++).slice(0,31)}used.add(sn.toLowerCase());
+  const headers=sh.headers&&sh.headers.length?sh.headers:[...new Set((sh.rows||[]).flatMap(r=>Object.keys(r)))];
+  const cell=v=>{const n=typeof v==="number"&&isFinite(v);return `<Cell><Data ss:Type="${n?"Number":"String"}">${xmlEsc(v)}</Data></Cell>`};
+  ws+=`<Worksheet ss:Name="${xmlEsc(sn)}"><Table><Row>${headers.map(cell).join("")}</Row>${(sh.rows||[]).map(r=>`<Row>${headers.map(h=>cell(r[h])).join("")}</Row>`).join("")}</Table></Worksheet>`;
+ });
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${ws}</Workbook>`;
+}
+function localBackupPayload(){
+ const sheets={};Object.entries(state.data||{}).forEach(([k,rows])=>{const arr=Array.isArray(rows)?rows:[];sheets[k]={headers:[...new Set(arr.flatMap(r=>Object.keys(r||{})))],rows:arr}});
+ return {app:"نظام شؤون العاملين",backup_version:1,exported_at:new Date().toISOString(),exported_by:state.user?.username||"",sheet_count:Object.keys(sheets).length,total_rows:Object.values(sheets).reduce((a,s)=>a+s.rows.length,0),note:"نسخة محلية تجريبية من بيانات الواجهة الحالية",sheets};
+}
+async function downloadAdminBackup(format="json"){
+ if(state.user?.role!=="admin"){toast("النسخة الاحتياطية لقاعدة البيانات لمدير النظام فقط");return false}
+ if(state.demoBrowse){toast("النسخة الاحتياطية متاحة بعد التفعيل لمدير النظام");return false}
+ if(!await confirmModal("النسخة الاحتياطية","تنزيل نسخة احتياطية كاملة من قاعدة البيانات؟\nالملف يحتوي بيانات حساسة للعاملين والرواتب، احفظه في مكان آمن ولا ترسله لأحد.","تنزيل النسخة"))return false;
+ try{
+  toast("جارٍ تجهيز النسخة الاحتياطية…");
+  const backup=apiMode()?await api("adminBackup",{format}):localBackupPayload();
+  const stamp=today()+"-"+new Date().toTimeString().slice(0,5).replace(":","");
+  if(format==="excel")downloadBlob("hr-database-backup-"+stamp+".xls",backupToExcelXml(backup),"application/vnd.ms-excel;charset=utf-8");
+  else downloadBlob("hr-database-backup-"+stamp+".json",JSON.stringify(backup,null,2),"application/json;charset=utf-8");
+  audit("نسخة احتياطية لقاعدة البيانات","النظام","",format);
+  toast("تم تنزيل النسخة الاحتياطية: "+(backup.sheet_count||0)+" ورقة • "+(backup.total_rows||0)+" صف");return true;
+ }catch(err){toast(err.message||"تعذر تجهيز النسخة الاحتياطية");return false}
+}
+
+function downloadBackup(){return downloadAdminBackup("json")}
+function downloadEmployeeTemplate(){const fields=MODULES.employees.fields;downloadBlob("قالب-استيراد-الموظفين.csv","\ufeff"+fields.map(f=>f.label).join(",")+"\n"+fields.map(f=>f.key==="branch"?"المدينة المنورة":f.key==="employment_status"?"نشط":"").join(","),"text/csv;charset=utf-8");toast("تم تنزيل قالب الاستيراد")}
+function isDemoEmployee(e){return e.is_demo==="نعم"||e.is_demo===true||/^emp\d+$/.test(String(e.id||""))||String(e.notes||"").includes("بيانات تجريبية")}
+async function bulkDeleteEmployees(demoOnly){
+ if(state.user?.role!=="admin"){toast("الحذف الجماعي للمدير فقط");return}
+ const targets=(state.data.employees||[]).filter(e=>!demoOnly||isDemoEmployee(e));
+ if(!targets.length){toast(demoOnly?"لا يوجد موظفون تجريبيون":"لا يوجد موظفون");return}
+ const phrase=demoOnly?"احذف التجريبيين":"حذف الكل";
+ const typed=await promptModal("تأكيد الحذف الجماعي",(demoOnly?"سيتم حذف ":"سيتم حذف كل ")+targets.length+" موظف وكل سجلاتهم المرتبطة.\nستنزل نسخة احتياطية JSON أولًا.\nللتأكيد اكتب: "+phrase);
+ if(typed!==phrase){toast("ألغي الحذف");return}
+ if(!(await downloadBackup())){toast("ألغي الحذف: لم تكتمل النسخة الاحتياطية");return}
+ const ids=new Set(targets.map(e=>e.id));
+ const related=["dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","payroll","loans","eosb","discipline","evaluations","documents","alerts"];
+ try{
+  if(apiMode()){
+   for(const key of related)for(const r of [...(state.data[key]||[])].filter(r=>ids.has(r.employee_id)))await api("delete",{collection:key,id:r.id});
+   for(const e of targets)await api("delete",{collection:"employees",id:e.id});
+  }
+  related.forEach(key=>state.data[key]=(state.data[key]||[]).filter(r=>!ids.has(r.employee_id)));
+  state.data.employees=(state.data.employees||[]).filter(e=>!ids.has(e.id));
+  if(!apiMode()){audit(demoOnly?"حذف الموظفين التجريبيين":"حذف كل الموظفين","ملفات العاملين","",targets.length+" موظف");saveDemo()}
+  toast("تم حذف "+targets.length+" موظف");render();
+ }catch(err){toast("تعذر إكمال الحذف: "+err.message)}
+}
