@@ -1,23 +1,23 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=37";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=37";
-import { state } from "../core/state.js?v=37";
-import { canModule } from "../core/permissions.js?v=37";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=37";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=37";
-import { renderNav } from "../ui/nav.js?v=37";
-import { renderList } from "../ui/list-engine.js?v=37";
-import { renderDashboard } from "../features/dashboard.js?v=37";
-import { renderReports } from "../features/reports.js?v=37";
-import { renderUsers } from "../features/users-admin.js?v=37";
-import { renderWhatsApp } from "../features/whatsapp.js?v=37";
-import { renderMyAccount } from "../features/my-account.js?v=37";
-import { renderMailbox } from "../features/mailbox.js?v=37";
-import { renderAbout } from "../features/about.js?v=37";
-import { icon } from "../ui/icons.js?v=37";
-import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=37";
-import { t, moduleTitle, isEn } from "../core/i18n.js?v=37";
+import { MODULES } from "../domain/modules-registry.js?v=38";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=38";
+import { state } from "../core/state.js?v=38";
+import { canModule } from "../core/permissions.js?v=38";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=38";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=38";
+import { renderNav } from "../ui/nav.js?v=38";
+import { renderList } from "../ui/list-engine.js?v=38";
+import { renderDashboard } from "../features/dashboard.js?v=38";
+import { renderReports } from "../features/reports.js?v=38";
+import { renderUsers } from "../features/users-admin.js?v=38";
+import { renderWhatsApp } from "../features/whatsapp.js?v=38";
+import { renderMyAccount } from "../features/my-account.js?v=38";
+import { renderMailbox } from "../features/mailbox.js?v=38";
+import { renderAbout } from "../features/about.js?v=38";
+import { icon } from "../ui/icons.js?v=38";
+import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=38";
+import { t, moduleTitle, isEn } from "../core/i18n.js?v=38";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.
@@ -67,8 +67,11 @@ const PAGE_SUBS = {
 };
 
 let navSeq = 0;
+let lastCompletedSeq = 0; // آخر عرض اكتمل وهو الأحدث وقت اكتماله
 
 export function goTo(key) {
+  // مغادرة القسم تُلغي فعليًا قراءاته الجارية (لا الكتابة ولا الخلفية المحمية).
+  dataStore.beginNavigation();
   state.module = key;
   return render();
 }
@@ -78,6 +81,7 @@ export async function render() {
   try {
     await renderInner(seq);
   } catch (err) {
+    if (err && err.kind === "aborted") return; // إلغاء تنقّل: صامت تمامًا
     // خطأ رسم أي شاشة يظهر كبطاقة مع إعادة محاولة، ولا يرفض الوعد للمنادي.
     // خطأ عرض تجاوزه تنقّل أحدث لا يطغى على الشاشة الحالية.
     console.error("render", err);
@@ -125,8 +129,10 @@ async function renderInner(seq) {
     if (screen) await screen();
     else await renderList(key);
   } finally { hidePageLoader(); }
-  // شاشة بطيئة رسمت بعد تنقّل أحدث: أعد رسم القسم الحالي لاستعادة
-  // محتواه بدل بقاء محتوى قسم لم يعد مختارًا.
-  if (seq !== navSeq && state.user) { await render(); return; }
+  // شاشة بطيئة رسمت بعد اكتمال تنقّل أحدث: أعد رسم القسم الحالي لاستعادة
+  // محتواه. أما إن كان الأحدث ما زال جاريًا فسيرسم بعدها بنفسه؛ إعادة
+  // الرسم هنا كانت تلغي طلبه الجاري وتولّد حلقة إلغاء/إعادة رسم لا نهائية.
+  if (seq === navSeq) lastCompletedSeq = seq;
+  else if (state.user && lastCompletedSeq > seq) { await render(); return; }
   renderNav();
 }

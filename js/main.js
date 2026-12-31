@@ -1,27 +1,27 @@
 // نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
 // البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
-import { apiMode, demoMode } from "./core/config.js?v=37";
-import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=37";
-import { api, configureApi } from "./core/api-client.js?v=37";
-import { installErrorReporting } from "./core/error-reporter.js?v=37";
-import { dataStore, ensureCollections } from "./core/data-store.js?v=37";
-import { setDemoAdapter } from "./core/repository.js?v=37";
-import { canModule } from "./core/permissions.js?v=37";
-import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=37";
-import { errorMessage } from "./core/errors.js?v=37";
-import { $ } from "./ui/dom.js?v=37";
-import { MODULES } from "./domain/modules-registry.js?v=37";
-import { toast, withBusy, guardHandler } from "./ui/toast.js?v=37";
-import { closeModal } from "./ui/modal.js?v=37";
-import { renderNav } from "./ui/nav.js?v=37";
-import { render, goTo, depsFor } from "./app/router.js?v=37";
-import { importFile } from "./features/employee-import.js?v=37";
-import { hydrateIcons, icon } from "./ui/icons.js?v=37";
-import { applyLang, setLang, lang, t } from "./core/i18n.js?v=37";
-import { storageGet, storageSet } from "./core/state.js?v=37";
-import { getSettingRaw } from "./domain/settings.js?v=37";
-import { printDisplayed } from "./ui/list-engine.js?v=37";
-import { esc } from "./ui/dom.js?v=37";
+import { apiMode, demoMode } from "./core/config.js?v=38";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=38";
+import { api, configureApi } from "./core/api-client.js?v=38";
+import { installErrorReporting } from "./core/error-reporter.js?v=38";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=38";
+import { setDemoAdapter } from "./core/repository.js?v=38";
+import { canModule } from "./core/permissions.js?v=38";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=38";
+import { errorMessage } from "./core/errors.js?v=38";
+import { $ } from "./ui/dom.js?v=38";
+import { MODULES } from "./domain/modules-registry.js?v=38";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=38";
+import { closeModal } from "./ui/modal.js?v=38";
+import { renderNav } from "./ui/nav.js?v=38";
+import { render, goTo, depsFor } from "./app/router.js?v=38";
+import { importFile } from "./features/employee-import.js?v=38";
+import { hydrateIcons, icon } from "./ui/icons.js?v=38";
+import { applyLang, setLang, lang, t } from "./core/i18n.js?v=38";
+import { storageGet, storageSet } from "./core/state.js?v=38";
+import { getSettingRaw } from "./domain/settings.js?v=38";
+import { printDisplayed } from "./ui/list-engine.js?v=38";
+import { esc } from "./ui/dom.js?v=38";
 
 // حارس تنفيذ مزدوج: استرداد حارس الإقلاع قد يعيد استيراد هذه الوحدة
 // بمعامل كسر كاش؛ المعالجات بالتعيين تُستبدل بأمان، لكن استعادة الجلسة
@@ -39,7 +39,7 @@ try { hydrateIcons(); } catch (e) { console.warn("hydrateIcons", e); }
 let demoModule = null;
 async function ensureDemo() {
   if (!demoModule) {
-    demoModule = await import("./domain/demo-data.js?v=37"); // كسول: تجريبي فقط
+    demoModule = await import("./domain/demo-data.js?v=38"); // كسول: تجريبي فقط
     setDemoAdapter(demoModule);
   }
   return demoModule;
@@ -89,7 +89,7 @@ function enterApp(user) {
   if (apiMode() && canModule("alerts")) {
     const epochAtStart = dataStore.epoch();
     dataStore.fetchSummary()
-      .then(summary => summary ? null : ensureCollections(depsFor("alerts")))
+      .then(summary => summary ? null : ensureCollections(depsFor("alerts"), { background: true })) // شارة الشريط العلوي: خلفية محمية
       .then(() => { if (epochAtStart === dataStore.epoch() && state.user === user) renderNav(); })
       .catch(() => {});
   }
@@ -328,7 +328,7 @@ if (!hrMainAlreadyStarted && (!apiMode() || !state.token)) showLogin();
     if (err && err.kind === "unknown_action") {
       // خادم قديم: أول طلب مجموعات سيرجع إلى bootstrap مرة واحدة.
       if (saved) {
-        try { await ensureCollections(depsFor(state.module)); if (stillCurrent()) render(); }
+        try { await ensureCollections(depsFor(state.module), { background: true }); if (stillCurrent()) render(); } // استعادة جلسة: محمية
         catch (e) { if (!e || e.kind !== "session") toast("تعذر تحميل البيانات مؤقتًا، جلستك محفوظة — حدّث الصفحة للمحاولة"); }
       } else {
         onSessionExpired();

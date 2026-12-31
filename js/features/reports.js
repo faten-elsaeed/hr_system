@@ -1,14 +1,14 @@
 // التقارير والحاسبات.
-import { state } from "../core/state.js?v=37";
-import { canModule, canEdit } from "../core/permissions.js?v=37";
-import { getSetting } from "../domain/settings.js?v=37";
-import { saveRow } from "../core/repository.js?v=37";
-import { ensureCollections, dataStore } from "../core/data-store.js?v=37";
-import { sameId } from "../core/validation.js?v=37";
-import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=37";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=37";
-import { goTo } from "../app/router.js?v=37";
-import { icon } from "../ui/icons.js?v=37";
+import { state } from "../core/state.js?v=38";
+import { canModule, canEdit } from "../core/permissions.js?v=38";
+import { getSetting } from "../domain/settings.js?v=38";
+import { saveRow } from "../core/repository.js?v=38";
+import { ensureCollections, dataStore } from "../core/data-store.js?v=38";
+import { sameId } from "../core/validation.js?v=38";
+import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=38";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=38";
+import { goTo } from "../app/router.js?v=38";
+import { icon } from "../ui/icons.js?v=38";
 
 export async function renderReports(){
  const emps=await dataStore.fetchLookup("employees",["name_ar","hire_date","basic_salary","housing","transport","other_allowances"]).catch(()=>state.data.employees||[]);
@@ -27,5 +27,5 @@ export async function renderReports(){
  $("#gosiWage").oninput=calcGosi;$("#gosiType").onchange=calcGosi;calcGosi();
  const calcOt=()=>{const amt=Number($("#otSalary").value||0)/240*Number($("#otMult").value||1.5)*Number($("#otHours").value||0);$("#otResult").innerHTML=`قيمة الإضافي <b>${fmtMoney(amt)}</b>`};
  ["otSalary","otHours","otMult"].forEach(id=>$("#"+id).oninput=calcOt);calcOt();
- $("#eosbCalc").onclick=guardHandler(()=>withBusy($("#eosbCalc"),async()=>{const e=emps.find(x=>sameId(x.id,$("#eosbEmp").value));if(!e)return;const years=Math.max(0,(new Date($("#eosbDate").value)-new Date(e.hire_date))/(365.25*86400000)),wage=Number(e.basic_salary||0)+Number(e.housing||0)+Number(e.transport||0)+Number(e.other_allowances||0);let award=(Math.min(years,5)*wage/2+Math.max(years-5,0)*wage);if($("#eosbReason").value==="resignation")award*=years<2?0:years<5?1/3:years<10?2/3:1;$("#eosbResult").innerHTML=`سنوات الخدمة <b>${years.toFixed(2)}</b><br>آخر أجر ${fmtMoney(wage)}<br>المكافأة التقديرية <b>${fmtMoney(award)}</b>`;if(canEdit("eosb")&&canModule("eosb")){await ensureCollections(["eosb"]);await saveRow("eosb",{id:uid("eosb"),employee_id:e.id,termination_type:$("#eosbReason").value==="resignation"?"استقالة":"انتهاء عقد",last_working_day:$("#eosbDate").value,service_years:years.toFixed(2),last_wage:wage,eosb_amount:Math.round(award),leave_balance_amount:0,other_dues:0,deductions:0,net_amount:Math.round(award),paid_at:"",status:"مسودة"},false)}}));
+ $("#eosbCalc").onclick=guardHandler(()=>withBusy($("#eosbCalc"),async()=>{const e=emps.find(x=>sameId(x.id,$("#eosbEmp").value));if(!e)return;const years=Math.max(0,(new Date($("#eosbDate").value)-new Date(e.hire_date))/(365.25*86400000)),wage=Number(e.basic_salary||0)+Number(e.housing||0)+Number(e.transport||0)+Number(e.other_allowances||0);let award=(Math.min(years,5)*wage/2+Math.max(years-5,0)*wage);if($("#eosbReason").value==="resignation")award*=years<2?0:years<5?1/3:years<10?2/3:1;$("#eosbResult").innerHTML=`سنوات الخدمة <b>${years.toFixed(2)}</b><br>آخر أجر ${fmtMoney(wage)}<br>المكافأة التقديرية <b>${fmtMoney(award)}</b>`;if(canEdit("eosb")&&canModule("eosb")){await ensureCollections(["eosb"],{background:true});await saveRow("eosb",{id:uid("eosb"),employee_id:e.id,termination_type:$("#eosbReason").value==="resignation"?"استقالة":"انتهاء عقد",last_working_day:$("#eosbDate").value,service_years:years.toFixed(2),last_wage:wage,eosb_amount:Math.round(award),leave_balance_amount:0,other_dues:0,deductions:0,net_amount:Math.round(award),paid_at:"",status:"مسودة"},false)}}));
 }

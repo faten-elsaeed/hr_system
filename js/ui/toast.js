@@ -1,6 +1,6 @@
 // تنبيهات عابرة ومنع الإرسال المزدوج ومعالجة أخطاء موحدة للمعالجات.
-import { $ } from "./dom.js?v=37";
-import { errorMessage } from "../core/errors.js?v=37";
+import { $ } from "./dom.js?v=38";
+import { errorMessage } from "../core/errors.js?v=38";
 
 let toastTimer = null;
 export function toast(msg) {
@@ -45,6 +45,7 @@ export function guardHandler(fn, fallback) {
     try {
       return await fn(...args);
     } catch (err) {
+      if (err && err.kind === "aborted") return undefined; // إلغاء تنقّل: لا toast
       toast(errorMessage(err, fallback));
       return undefined;
     }

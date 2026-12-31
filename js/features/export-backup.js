@@ -1,15 +1,15 @@
 // التصدير CSV والنسخ الاحتياطي وقالب الاستيراد والحذف الجماعي.
-import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=37";
-import { state, empName } from "../core/state.js?v=37";
-import { canEdit, assertAdmin } from "../core/permissions.js?v=37";
-import { api } from "../core/api-client.js?v=37";
-import { apiMode } from "../core/config.js?v=37";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=37";
-import { audit, saveDemo } from "../core/repository.js?v=37";
-import { today } from "../ui/dom.js?v=37";
-import { toast, withBusy } from "../ui/toast.js?v=37";
-import { confirmModal, promptModal } from "../ui/modal.js?v=37";
-import { render } from "../app/router.js?v=37";
+import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=38";
+import { state, empName } from "../core/state.js?v=38";
+import { canEdit, assertAdmin } from "../core/permissions.js?v=38";
+import { api } from "../core/api-client.js?v=38";
+import { apiMode } from "../core/config.js?v=38";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=38";
+import { audit, saveDemo } from "../core/repository.js?v=38";
+import { today } from "../ui/dom.js?v=38";
+import { toast, withBusy } from "../ui/toast.js?v=38";
+import { confirmModal, promptModal } from "../ui/modal.js?v=38";
+import { render } from "../app/router.js?v=38";
 
 export function csvEscape(v){v=String(v??"");if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 export function exportCSV(key,rows){
@@ -62,7 +62,7 @@ export function downloadEmployeeTemplate(){const fields=MODULES.employees.fields
 export function isDemoEmployee(e){return e.is_demo==="نعم"||e.is_demo===true||/^emp\d+$/.test(String(e.id||""))||String(e.notes||"").includes("بيانات تجريبية")}
 export async function bulkDeleteEmployees(demoOnly){
  try{assertAdmin("الحذف الجماعي للمدير فقط")}catch(err){toast(err.message);return}
- await ensureCollections(["employees"]);
+ await ensureCollections(["employees"],{background:true}); // قراءة قبل حذف جماعي: محمية
  const targets=(state.data.employees||[]).filter(e=>!demoOnly||isDemoEmployee(e));
  if(!targets.length){toast(demoOnly?"لا يوجد موظفون تجريبيون":"لا يوجد موظفون");return}
  const phrase=demoOnly?"احذف التجريبيين":"حذف الكل";
@@ -74,7 +74,7 @@ export async function bulkDeleteEmployees(demoOnly){
  try{
   await withBusy("bulk-delete-employees",async()=>{
   if(apiMode()){
-   await ensureCollections(related);
+   await ensureCollections(related,{background:true}); // قراءة قبل حذف جماعي: محمية
    for(const key of related)for(const r of [...(state.data[key]||[])].filter(r=>ids.has(String(r.employee_id))))await api("delete",{collection:key,id:r.id});
    for(const e of targets)await api("delete",{collection:"employees",id:e.id});
   }

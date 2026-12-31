@@ -2,16 +2,16 @@
 // يُتخطى، والناقص يُكمل، وفشل فردي لا يوقف الباقي بل يُبلَّغ عنه.
 // معرّف السجل ثابت (pay_<period>_<employee_id>) فإعادة المحاولة بعد
 // انقطاع رد الخادم تُحدّث نفس السجل بدل إنشاء مكرر.
-import { state } from "../core/state.js?v=37";
-import { assertCanEdit } from "../core/permissions.js?v=37";
-import { getSetting } from "../domain/settings.js?v=37";
-import { ensureCollections, refreshCollections } from "../core/data-store.js?v=37";
-import { saveRow } from "../core/repository.js?v=37";
-import { PERIOD_RE, sameId } from "../core/validation.js?v=37";
-import { today } from "../ui/dom.js?v=37";
-import { toast, withBusy } from "../ui/toast.js?v=37";
-import { promptModal } from "../ui/modal.js?v=37";
-import { render } from "../app/router.js?v=37";
+import { state } from "../core/state.js?v=38";
+import { assertCanEdit } from "../core/permissions.js?v=38";
+import { getSetting } from "../domain/settings.js?v=38";
+import { ensureCollections, refreshCollections } from "../core/data-store.js?v=38";
+import { saveRow } from "../core/repository.js?v=38";
+import { PERIOD_RE, sameId } from "../core/validation.js?v=38";
+import { today } from "../ui/dom.js?v=38";
+import { toast, withBusy } from "../ui/toast.js?v=38";
+import { promptModal } from "../ui/modal.js?v=38";
+import { render } from "../app/router.js?v=38";
 
 export const payrollRowId = (period, employeeId) => "pay_" + period + "_" + employeeId;
 
@@ -33,8 +33,8 @@ export async function generatePayroll() {
   if (!period) return;
   if (!PERIOD_RE.test(period)) { toast("صيغة الشهر غير صحيحة، استخدم YYYY-MM"); return; }
   await withBusy("generate-payroll", async () => {
-    await ensureCollections(["employees", "overtime", "loans", "settings"]);
-    await refreshCollections(["payroll"]); // أحدث مسير قبل الحكم على الموجود
+    await ensureCollections(["employees", "overtime", "loans", "settings"], { background: true }); // قراءة قبل توليد/كتابة: محمية
+    await refreshCollections(["payroll"], { background: true }); // أحدث مسير قبل الحكم على الموجود
     const { todo, skipped } = planPayrollGeneration(state.data.employees, state.data.payroll, period);
     let created = 0;
     const failed = [];

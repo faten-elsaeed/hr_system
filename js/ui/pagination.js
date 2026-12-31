@@ -1,10 +1,10 @@
 // مكوّن pagination موحّد لكل قوائم النظام: صفحة محفوظة لكل قائمة في
 // الجلسة، حجم صفحة قابل للضبط ومحفوظ على الجهاز، وأزرار سابق/التالي
 // وأرقام صفحات وعدد النتائج. البحث والفلترة يعيدان للصفحة الأولى.
-import { state, storageGet, storageSet } from "../core/state.js?v=37";
-import { esc } from "./dom.js?v=37";
-import { icon } from "./icons.js?v=37";
-import { withPageLoader } from "./loader.js?v=37";
+import { state, storageGet, storageSet } from "../core/state.js?v=38";
+import { esc } from "./dom.js?v=38";
+import { icon } from "./icons.js?v=38";
+import { withPageLoader } from "./loader.js?v=38";
 
 export const PAGE_SIZES = [10, 25, 50, 100];
 export const DEFAULT_PAGE_SIZE = 25;

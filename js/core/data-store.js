@@ -7,12 +7,12 @@
 // وأي رد من جيل قديم يُهمل كليًا فلا يلوث كاش المستخدم التالي.
 // إبطال مجموعة أثناء تحميلها يعلّمها dirty فتُعاد بعد استقرار الطلب،
 // وحفظ/حذف أثناء التحميل يُحفظ كعملية معلّقة تُطبَّق فوق الرد حتى لا يختفي.
-import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=37";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=37";
-import { state } from "./state.js?v=37";
-import { api } from "./api-client.js?v=37";
-import { apiMode } from "./config.js?v=37";
-import { sameId } from "./validation.js?v=37";
+import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=38";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=38";
+import { state } from "./state.js?v=38";
+import { api } from "./api-client.js?v=38";
+import { apiMode } from "./config.js?v=38";
+import { sameId } from "./validation.js?v=38";
 
 export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   const entries = new Map(); // key -> {status, rows, promise, error, dirty, pendingOps}
@@ -29,6 +29,24 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   let serverPaged = null;      // null=غير معروف، true=خادم جديد، false=fallback انتقالي
   let summaryCache = null;
   let summaryPromise = null;
+  // إلغاء فعلي لقراءات القسم: نطاق تنقّل واحد + متحكم لكل خانة عرض (slot).
+  // مغادرة القسم تُلغي النطاق والخانات والدفعة غير المحمية؛ طلب أحدث لنفس
+  // الخانة (بحث/فلتر/صفحة) يلغي سابقه. المحمي (background: تصدير صريح،
+  // قراءة قبل كتابة، ملخص مشترك مع شارة الشريط العلوي) لا يُلغى أبدًا،
+  // وحارس stale per-slot يبقى طبقة أمان فوق الإلغاء.
+  let navController = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const slotControllers = new Map(); // seqKey -> AbortController
+  let activeBatch = null;            // دفعة بدأ جلبها فعلًا (batch تُصفَّر عند البدء)
+
+  function beginNavigation() {
+    if (navController) navController.abort();
+    navController = typeof AbortController !== "undefined" ? new AbortController() : null;
+    for (const c of slotControllers.values()) c.abort();
+    slotControllers.clear();
+    for (const b of [batch, activeBatch]) {
+      if (b && !b.protected && b.controller) b.controller.abort();
+    }
+  }
 
   const entry = key => {
     if (!entries.has(key)) {
@@ -98,6 +116,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
 
   async function flushBatch(current) {
     if (batch === current) batch = null;
+    activeBatch = current;
     let keys = [...current.keys];
     // حلقة dirty: إبطال أثناء التحميل يعني أن الرد قد يسبق التغيير،
     // فتُعاد المجموعات المعلّمة مرة أخرى قبل إيقاظ المنتظرين.
@@ -106,7 +125,8 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
       try {
         const payload = { collections: keys };
         if (!countsRequested) payload.with_counts = true;
-        const res = await apiFn("collections", payload);
+        const res = await apiFn("collections", payload,
+          current.protected ? { background: true } : { signal: current.controller?.signal });
         if (current.epoch !== epoch) { current.resolve(); return; }
         if (!res || typeof res !== "object" || !res.data || typeof res.data !== "object") {
           throw new Error("رد غير مفهوم من الخادم، حدّث الصفحة وحاول مرة أخرى");
@@ -126,6 +146,16 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
         }
       } catch (err) {
         if (current.epoch !== epoch) { current.resolve(); return; }
+        if (err && err.kind === "aborted") {
+          // إلغاء تنقّل: ليست خطأ؛ المجموعات تعود idle لتُطلب عند الحاجة،
+          // والمنتظر القديم يُوقَظ بصمت وحارس التنقّل في الموجّه يرمي عرضه.
+          for (const key of keys) {
+            const e = entry(key);
+            if (e.status === "loading") { e.status = "idle"; e.error = null; e.promise = null; e.dirty = false; }
+          }
+          current.resolve();
+          return;
+        }
         if (err && err.kind === "unknown_action" && !legacyMode) {
           try {
             await legacyBootstrap(current.epoch);
@@ -152,14 +182,18 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
     }
   }
 
-  function scheduleFetch(keys) {
+  function scheduleFetch(keys, background = false) {
+    if (batch && batch.controller && batch.controller.signal.aborted) batch = null; // دفعة ملغاة لا يُنضم إليها
     if (!batch) {
       let resolve, reject;
       const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
-      batch = { keys: new Set(), promise, resolve, reject, epoch };
+      batch = { keys: new Set(), promise, resolve, reject, epoch,
+        controller: typeof AbortController !== "undefined" ? new AbortController() : null,
+        protected: background };
       const current = batch;
       queueMicrotask(() => flushBatch(current));
     }
+    if (background) batch.protected = true; // منتظر محمي واحد يحمي الدفعة كلها
     keys.forEach(k => {
       batch.keys.add(k);
       const e = entry(k);
@@ -171,23 +205,31 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   }
 
   // يضمن تحميل المجموعات المطلوبة فقط؛ المحمّل لا يُطلب ثانية.
-  async function ensureCollections(keys) {
+  // background=true لقراءة قبل كتابة/خلفية مقصودة: لا تُلغى بالتنقل،
+  // وإن انضمت لدفعة أُلغيت قبلها تُعاد حتى تصل البيانات فعلًا.
+  async function ensureCollections(keys, { background = false } = {}) {
     const wanted = [...new Set((keys || []).filter(k => COLLECTION_KEYS.includes(k)))];
     if (!wanted.length) return;
     if (!isApiMode()) { // تجريبي: كل شيء محلي ومحمّل من البذرة
       wanted.forEach(k => { if (entry(k).status !== "ready") setRows(k, state.data[k] || []); });
       return;
     }
-    const waits = [];
-    const toFetch = [];
-    for (const key of wanted) {
-      const e = entry(key);
-      if (e.status === "ready") continue;
-      if (e.status === "loading" && e.promise) waits.push(e.promise);
-      else toFetch.push(key);
+    for (let round = 0; round < 3; round++) {
+      const waits = [];
+      const toFetch = [];
+      for (const key of wanted) {
+        const e = entry(key);
+        if (e.status === "ready") continue;
+        if (e.status === "loading" && e.promise) waits.push(e.promise);
+        else toFetch.push(key);
+      }
+      if (toFetch.length) waits.push(scheduleFetch(toFetch, background));
+      if (!waits.length) return;
+      await Promise.all(waits);
+      if (!background) return; // ملغي بالتنقل: لا إعادة لقسم غادره المستخدم
+      if (wanted.every(k => entry(k).status === "ready")) return;
+      // محمي انضم لدفعة ملغاة: أعد الجلب بدل المضي ببيانات ناقصة قبل كتابة.
     }
-    if (toFetch.length) waits.push(scheduleFetch(toFetch));
-    await Promise.all(waits);
   }
 
   function invalidateAlertCount() {
@@ -215,9 +257,9 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
     invalidate(["audit"]);
   }
 
-  async function refreshCollections(keys) {
+  async function refreshCollections(keys, opts = {}) {
     invalidate(keys);
-    await ensureCollections(keys);
+    await ensureCollections(keys, opts);
   }
 
   // تحديث محلي بعد حفظ ناجح دون إعادة جلب. مجموعة غير محمّلة: عدّاد فقط،
@@ -266,6 +308,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   }
 
   function reset() {
+    beginNavigation(); // قراءات الجلسة السابقة تُلغى فعليًا، لا تُهمل فقط
     epoch += 1; // أي رد في الطريق من الجلسة السابقة يُهمل عند وصوله
     entries.clear();
     counts = {};
@@ -322,28 +365,47 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   // (قائمة + عدّادات KPI مثلًا) فكلها صالحة ولا تُلغي بعضها — كان
   // التسلسل لكل مجموعة يجعل قائمة «مديرو النظام» تُهمل دائمًا لأن
   // عدّاديها يطلبان users بالتوازي معها.
-  async function fetchPage(key, query = {}) {
+  // opts.background: طلب صريح/محمي لا يُلغى بالتنقل (تصدير).
+  // opts.throwOnAbort: lookup يُرمى ملغيًا حتى لا يكتب المنادي فراغًا فوق بياناته.
+  async function fetchPage(key, query = {}, opts = {}) {
     const { slot, ...serverQuery } = query;
     query = serverQuery;
     const cacheKey = key + "|" + JSON.stringify(query);
-    if (!query.export_all && pageCache.has(cacheKey)) return pageCache.get(cacheKey);
     const seqKey = key + "|" + (slot || cacheKey);
     const seq = (pageSeq.get(seqKey) || 0) + 1;
     pageSeq.set(seqKey, seq);
     const epochAtStart = epoch;
+    // طلب أحدث لنفس الخانة يلغي السابق فعليًا (حتى لو ردّه من الكاش)،
+    // وبلا خانة يرتبط الطلب بنطاق التنقل الحالي فيُلغى بمغادرة القسم.
+    let slotController = null;
+    if (slot && !opts.background && typeof AbortController !== "undefined") {
+      const prev = slotControllers.get(seqKey);
+      if (prev) prev.abort();
+      slotController = new AbortController();
+      slotControllers.set(seqKey, slotController);
+    }
+    const signal = opts.background ? null
+      : (slotController ? slotController.signal : navController?.signal);
+    const staleResult = { stale: true, rows: [], total: 0, pages: 1, page: 1, page_size: query.page_size || 25, facets: { status: [] } };
+    try {
+    if (!query.export_all && pageCache.has(cacheKey)) return pageCache.get(cacheKey);
     let result;
     if (!isApiMode()) {
       result = { ...applyLocalQuery(state.data[key] || [], query), serverPaged: false, demo: true };
     } else if (serverPaged === false || legacyMode) {
       // fallback انتقالي فقط: الخادم الحي أقدم من عقد الاستعلام، فنجلب
       // المجموعة مرة ونقطّع محليًا حتى يُنشر السكريبت الجديد.
-      await ensureCollections([key]);
+      await ensureCollections([key], { background: !!opts.background });
+      if (signal && signal.aborted) {
+        if (opts.throwOnAbort) { const e = new Error("أُلغي الطلب لتجاوز تنقّل أحدث"); e.kind = "aborted"; throw e; }
+        return staleResult;
+      }
       result = { ...applyLocalQuery(entry(key).rows || [], query), serverPaged: false, fallback: true };
     } else {
       try {
         const payload = { collections: [key], queries: { [key]: query } };
         if (!countsRequested) payload.with_counts = true;
-        const res = await apiFn("collections", payload);
+        const res = await apiFn("collections", payload, opts.background ? { background: true } : { signal });
         if (epochAtStart !== epoch) return { stale: true, rows: [], total: 0, pages: 1, page: 1 };
         if (!res || typeof res !== "object" || !res.data) throw new Error("رد غير مفهوم من الخادم، حدّث الصفحة وحاول مرة أخرى");
         countsRequested = true;
@@ -361,6 +423,10 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
           result = { ...applyLocalQuery(entry(key).rows || [], query), serverPaged: false, fallback: true };
         }
       } catch (err) {
+        if (err && err.kind === "aborted") {
+          if (opts.throwOnAbort) throw err;
+          return staleResult; // ملغي: لا خطأ ولا عرض، وحارس stale يكمل
+        }
         if (err && err.kind === "unknown_action" && !legacyMode) {
           serverPaged = false;
           await legacyBootstrap(epochAtStart);
@@ -368,24 +434,32 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
         } else throw err;
       }
     }
-    if (seq !== pageSeq.get(seqKey) || epochAtStart !== epoch) return { ...result, stale: true };
+    if (seq !== pageSeq.get(seqKey) || epochAtStart !== epoch || (signal && signal.aborted)) {
+      return { ...result, stale: true };
+    }
     if (!query.export_all) pageCache.set(cacheKey, result);
     return result;
+    } finally {
+      if (slotController && slotControllers.get(seqKey) === slotController) slotControllers.delete(seqKey);
+    }
   }
 
-  // كل النتائج المفلترة عند طلب صريح فقط (تصدير) — لا عند فتح القسم.
+  // كل النتائج المفلترة عند طلب صريح فقط (تصدير/طباعة): محمية من إلغاء
+  // التنقل لأن المستخدم طلب ملفًا/طباعة، لا عرض قسم عابر.
   async function fetchAllFiltered(key, query = {}) {
-    const res = await fetchPage(key, { ...query, export_all: true, page: 1 });
+    const res = await fetchPage(key, { ...query, export_all: true, page: 1 }, { background: true });
     return res.rows || [];
   }
 
-  // قائمة اختيار خفيفة بحقول محددة فقط (اسم الموظف ورقمه مثلًا).
+  // قائمة اختيار خفيفة بحقول محددة فقط (اسم الموظف ورقمه مثلًا): قراءة
+  // قسم تُلغى بالتنقل، وتُرمى ملغية حتى لا تُفرغ بيانات المنادي.
   async function fetchLookup(key, fields) {
-    const res = await fetchPage(key, { export_all: true, fields, sort: { field: "name_ar", dir: "asc" } });
+    const res = await fetchPage(key, { export_all: true, fields, sort: { field: "name_ar", dir: "asc" } }, { throwOnAbort: true });
     return res.rows || [];
   }
 
   // ملخص لوحة المعلومات محسوب خادميًا؛ null يعني خادمًا قديمًا (fallback).
+  // محمي من إلغاء التنقل: مشترك بين اللوحة وشارة تنبيهات الشريط العلوي بالخلفية.
   async function fetchSummary() {
     if (summaryCache) return summaryCache;
     if (summaryPromise) return summaryPromise;
@@ -397,7 +471,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
     try {
       const payload = { collections: [], summary: true };
       if (!countsRequested) payload.with_counts = true;
-      const res = await apiFn("collections", payload);
+      const res = await apiFn("collections", payload, { background: true });
       countsRequested = true;
       if (res && res.counts) counts = { ...counts, ...res.counts };
       if (res && typeof res.alert_count === "number") alertCount = res.alert_count;
@@ -411,6 +485,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   }
 
   return {
+    beginNavigation,
     ensureCollections,
     fetchPage,
     fetchAllFiltered,
@@ -442,6 +517,6 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
 }
 
 export const dataStore = createDataStore();
-export const ensureCollections = keys => dataStore.ensureCollections(keys);
+export const ensureCollections = (keys, opts) => dataStore.ensureCollections(keys, opts);
 export const invalidateCollections = keys => dataStore.invalidate(keys);
-export const refreshCollections = keys => dataStore.refreshCollections(keys);
+export const refreshCollections = (keys, opts) => dataStore.refreshCollections(keys, opts);

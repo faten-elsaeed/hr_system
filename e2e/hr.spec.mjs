@@ -46,7 +46,7 @@ function installMockApi(page, calls, opts = {}) {
         return ok({ token: "e2e-token", user: ADMIN, must_change_password: "" });
       case "collections": {
         // تأخير اختياري لاختبار اللودر أثناء الجلب.
-        const delay = opts.delayCollections ? opts.delayCollections() : 0;
+        const delay = opts.delayCollections ? opts.delayCollections(body) : 0;
         if (delay) await new Promise(r => setTimeout(r, delay));
         // محاكاة عقد الاستعلام الخادمي: صفحة واحدة فقط في الرد.
         const data = {}, pagination = {};
@@ -411,4 +411,44 @@ test("جلسة منتهية: لودر إقلاع ثم دخول بعد رفض ا�
   await expect(page.locator("#loginView")).toBeVisible();
   await expect(page.locator("#bootView")).toBeHidden();
   await expect(page.locator("#appView")).toBeHidden();
+});
+
+test("إلغاء فعلي: قسم بطيء ثم تنقّل سريع يلغي الطلب القديم في الشبكة", async ({ page }) => {
+  const calls = [];
+  let slowEmployees = false;
+  await installMockApi(page, calls, {
+    delayCollections: body => (slowEmployees && body.queries?.employees ? 5000 : 0)
+  });
+  const failed = [];
+  page.on("requestfailed", req => failed.push(req.failure()?.errorText || ""));
+  await page.goto("/index.html");
+  await page.waitForFunction(() => window.__hrAppReady === true);
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator("#pageTitle")).toContainText("لوحة المعلومات");
+  await expect(page.locator(".hr-loader:visible")).toHaveCount(0);
+
+  // قسم بطيء: طلب العاملين معلّق في الشبكة.
+  slowEmployees = true;
+  await page.locator("#sideNav .nav-group-head", { hasText: "العاملون" }).first().click();
+  const employeesItem = page.locator('#sideNav [data-module="employees"]');
+  await expect(employeesItem).toBeVisible();
+  await employeesItem.click();
+  await expect(page.locator("#content .hr-loader")).toBeVisible();
+  await expect.poll(() => calls.some(c => c.queries?.employees)).toBe(true);
+
+  // تنقّل سريع لقسم آخر: الطلب القديم يُلغى فعليًا والقسم الجديد يعرض.
+  await page.locator("#sideNav .nav-group-head", { hasText: "الوقت والإجازات" }).first().click();
+  const leavesItem = page.locator('#sideNav [data-module="leaves"]');
+  await expect(leavesItem).toBeVisible();
+  await leavesItem.click();
+  await expect(page.locator("#pageTitle")).toContainText("الإجازات");
+  await expect(page.locator("#content")).toContainText("سجل");
+  await expect.poll(() => failed.some(t => /ABORTED/i.test(t))).toBe(true);
+  // لا toast خطأ ولا بطاقة خطأ من الطلب الملغي، والمحتوى يبقى للإجازات.
+  await expect(page.locator("#toast")).toBeHidden();
+  await page.waitForTimeout(300);
+  await expect(page.locator("#pageTitle")).toContainText("الإجازات");
+  slowEmployees = false;
 });
