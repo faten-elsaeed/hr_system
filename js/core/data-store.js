@@ -7,12 +7,12 @@
 // وأي رد من جيل قديم يُهمل كليًا فلا يلوث كاش المستخدم التالي.
 // إبطال مجموعة أثناء تحميلها يعلّمها dirty فتُعاد بعد استقرار الطلب،
 // وحفظ/حذف أثناء التحميل يُحفظ كعملية معلّقة تُطبَّق فوق الرد حتى لا يختفي.
-import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=53";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=53";
-import { state } from "./state.js?v=53";
-import { api } from "./api-client.js?v=53";
-import { apiMode } from "./config.js?v=53";
-import { sameId } from "./validation.js?v=53";
+import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=54";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=54";
+import { state } from "./state.js?v=54";
+import { api } from "./api-client.js?v=54";
+import { apiMode } from "./config.js?v=54";
+import { sameId } from "./validation.js?v=54";
 
 export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   const entries = new Map(); // key -> {status, rows, promise, error, dirty, pendingOps}

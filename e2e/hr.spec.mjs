@@ -223,7 +223,7 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   const logged = calls.find(c => c.action === "logClientError");
   expect(logged.message).not.toContain("سر");
   expect(logged.fingerprint).toContain("fp_");
-  expect(logged.app_version).toContain("v53");
+  expect(logged.app_version).toContain("v54");
 
   // بطاقة مراقبة الأخطاء في قسم مديري النظام والصلاحيات.
   await page.locator("#sideNav .nav-group-head", { hasText: "إدارة النظام" }).first().click();
@@ -585,4 +585,39 @@ test("دارك مود شامل: لا أسطح بيضاء وتباين مقروء
   expect(lightLogo.bg).toBe("rgb(255, 255, 255)");
   expect(seen.tableWrap.bgLum).toBeGreaterThan(0.8);
   expect(seen.sideSearch.bgLum).toBeGreaterThan(0.8);
+});
+
+test("توجيه بالهاش: تحديث يبقى في القسم، رابط مباشر، رجوع وأمام", async ({ page }) => {
+  const calls = [];
+  await installMockApi(page, calls);
+  await page.goto("/index.html");
+  await page.fill("#loginUser", "e2e-admin");
+  await page.fill("#loginPass", "e2e-pass");
+  await page.click('#loginForm button[type="submit"]');
+  await expect(page.locator("#pageTitle")).toContainText("لوحة المعلومات");
+
+  await page.locator("#sideNav .nav-group-head", { hasText: "العاملون" }).first().click();
+  await page.locator('#sideNav [data-module="employees"]').click();
+  await expect(page.locator("#pageTitle")).toContainText("ملفات العاملين");
+  expect(new URL(page.url()).hash).toBe("#/employees");
+
+  // التحديث يبقى في نفس القسم لا يرجع للوحة.
+  await page.reload();
+  await expect(page.locator("#appView")).toBeVisible();
+  await expect(page.locator("#pageTitle")).toContainText("ملفات العاملين");
+
+  // رابط مباشر لقسم آخر.
+  await page.goto("/index.html#/leaves");
+  await expect(page.locator("#pageTitle")).toContainText("الإجازات");
+
+  // رجوع وأمام المتصفح بين الأقسام.
+  await page.goBack();
+  await expect(page.locator("#pageTitle")).toContainText("ملفات العاملين");
+  await page.goForward();
+  await expect(page.locator("#pageTitle")).toContainText("الإجازات");
+
+  // قسم غير صالح يرجع للوحة بأمان ويصحح الرابط.
+  await page.goto("/index.html#/nope");
+  await expect(page.locator("#pageTitle")).toContainText("لوحة المعلومات");
+  expect(new URL(page.url()).hash).toBe("#/dashboard");
 });

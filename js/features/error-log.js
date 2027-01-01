@@ -1,15 +1,15 @@
 // بطاقة مراقبة الأخطاء في «مديرو النظام والصلاحيات» (للمدير فقط):
 // آخر الأخطاء المجمّعة ببصمتها مع pagination خادمي، وعدّادات 24 ساعة/7 أيام،
 // وحالة مراجعة وإعداد بريد التنبيه اليومي المجدول في خادم النظام.
-import { state } from "../core/state.js?v=53";
-import { api } from "../core/api-client.js?v=53";
-import { apiMode } from "../core/config.js?v=53";
-import { saveRow } from "../core/repository.js?v=53";
-import { getSettingRaw } from "../domain/settings.js?v=53";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=53";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=53";
-import { icon } from "../ui/icons.js?v=53";
-import { pagerHtml, currentPage, pageSize } from "../ui/pagination.js?v=53";
+import { state } from "../core/state.js?v=54";
+import { api } from "../core/api-client.js?v=54";
+import { apiMode } from "../core/config.js?v=54";
+import { saveRow } from "../core/repository.js?v=54";
+import { getSettingRaw } from "../domain/settings.js?v=54";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=54";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=54";
+import { icon } from "../ui/icons.js?v=54";
+import { pagerHtml, currentPage, pageSize } from "../ui/pagination.js?v=54";
 
 export function errorLogSummaryText(summary) {
   if (!summary) return "سجل الأخطاء غير متاح بعد — حدّث خادم النظام أولًا.";

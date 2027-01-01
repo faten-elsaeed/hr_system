@@ -1,14 +1,14 @@
 // التقارير والحاسبات.
-import { state } from "../core/state.js?v=53";
-import { canModule, canEdit } from "../core/permissions.js?v=53";
-import { getSetting } from "../domain/settings.js?v=53";
-import { saveRow } from "../core/repository.js?v=53";
-import { ensureCollections, dataStore } from "../core/data-store.js?v=53";
-import { sameId } from "../core/validation.js?v=53";
-import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=53";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=53";
-import { goTo } from "../app/router.js?v=53";
-import { icon } from "../ui/icons.js?v=53";
+import { state } from "../core/state.js?v=54";
+import { canModule, canEdit } from "../core/permissions.js?v=54";
+import { getSetting } from "../domain/settings.js?v=54";
+import { saveRow } from "../core/repository.js?v=54";
+import { ensureCollections, dataStore } from "../core/data-store.js?v=54";
+import { sameId } from "../core/validation.js?v=54";
+import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=54";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=54";
+import { goTo } from "../app/router.js?v=54";
+import { icon } from "../ui/icons.js?v=54";
 
 export async function renderReports(){
  const emps=await dataStore.fetchLookup("employees",["name_ar","hire_date","basic_salary","housing","transport","other_allowances"]).catch(()=>state.data.employees||[]);

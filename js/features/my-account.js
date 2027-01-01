@@ -1,20 +1,20 @@
 // حسابي كموظف: بياناتي وسجل حركاتي وعهدي والتواصل مع شؤون العاملين.
-import { MODULES } from "../domain/modules-registry.js?v=53";
-import { getSettingRaw } from "../domain/settings.js?v=53";
-import { state } from "../core/state.js?v=53";
-import { canModule } from "../core/permissions.js?v=53";
-import { saveRow } from "../core/repository.js?v=53";
-import { sameId } from "../core/validation.js?v=53";
-import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=53";
-import { withBusy, guardHandler } from "../ui/toast.js?v=53";
-import { goTo, render } from "../app/router.js?v=53";
-import { icon } from "../ui/icons.js?v=53";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=53";
-import { dataStore } from "../core/data-store.js?v=53";
-import { api } from "../core/api-client.js?v=53";
-import { apiMode } from "../core/config.js?v=53";
-import { toast } from "../ui/toast.js?v=53";
-import { errorMessage } from "../core/errors.js?v=53";
+import { MODULES } from "../domain/modules-registry.js?v=54";
+import { getSettingRaw } from "../domain/settings.js?v=54";
+import { state } from "../core/state.js?v=54";
+import { canModule } from "../core/permissions.js?v=54";
+import { saveRow } from "../core/repository.js?v=54";
+import { sameId } from "../core/validation.js?v=54";
+import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=54";
+import { withBusy, guardHandler } from "../ui/toast.js?v=54";
+import { goTo, render } from "../app/router.js?v=54";
+import { icon } from "../ui/icons.js?v=54";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=54";
+import { dataStore } from "../core/data-store.js?v=54";
+import { api } from "../core/api-client.js?v=54";
+import { apiMode } from "../core/config.js?v=54";
+import { toast } from "../ui/toast.js?v=54";
+import { errorMessage } from "../core/errors.js?v=54";
 
 // الموظف المرتبط بالحساب فقط — بلا رجوع لأول موظف عند غياب الربط.
 export function myEmployee(){const own=state.user?.employee_id;if(!own)return null;return (state.data.employees||[]).find(e=>sameId(e.id,own))||null}

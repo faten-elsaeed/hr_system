@@ -1,25 +1,25 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=53";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=53";
-import { state } from "../core/state.js?v=53";
-import { canModule } from "../core/permissions.js?v=53";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=53";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=53";
-import { renderNav } from "../ui/nav.js?v=53";
-import { renderList } from "../ui/list-engine.js?v=53";
-import { renderDashboard } from "../features/dashboard.js?v=53";
-import { renderReports } from "../features/reports.js?v=53";
-import { renderUsers } from "../features/users-admin.js?v=53";
-import { renderWhatsApp } from "../features/whatsapp.js?v=53";
-import { renderMyAccount, renderMySection } from "../features/my-account.js?v=53";
-import { renderMailbox } from "../features/mailbox.js?v=53";
-import { renderRequestsInbox, renderMyRequests, renderMyApprovals, renderApprovalSettings, resetChainDraft } from "../features/requests.js?v=53";
-import { renderAbout } from "../features/about.js?v=53";
-import { renderMySchedule, renderMyTasks, renderMyLeaveBalance, renderMyCirculars, renderSettingsCenter } from "../features/school.js?v=53";
-import { icon } from "../ui/icons.js?v=53";
-import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=53";
-import { t, moduleTitle, isEn } from "../core/i18n.js?v=53";
+import { MODULES } from "../domain/modules-registry.js?v=54";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=54";
+import { state } from "../core/state.js?v=54";
+import { canModule } from "../core/permissions.js?v=54";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=54";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=54";
+import { renderNav } from "../ui/nav.js?v=54";
+import { renderList } from "../ui/list-engine.js?v=54";
+import { renderDashboard } from "../features/dashboard.js?v=54";
+import { renderReports } from "../features/reports.js?v=54";
+import { renderUsers } from "../features/users-admin.js?v=54";
+import { renderWhatsApp } from "../features/whatsapp.js?v=54";
+import { renderMyAccount, renderMySection } from "../features/my-account.js?v=54";
+import { renderMailbox } from "../features/mailbox.js?v=54";
+import { renderRequestsInbox, renderMyRequests, renderMyApprovals, renderApprovalSettings, resetChainDraft } from "../features/requests.js?v=54";
+import { renderAbout } from "../features/about.js?v=54";
+import { renderMySchedule, renderMyTasks, renderMyLeaveBalance, renderMyCirculars, renderSettingsCenter } from "../features/school.js?v=54";
+import { icon } from "../ui/icons.js?v=54";
+import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=54";
+import { t, moduleTitle, isEn } from "../core/i18n.js?v=54";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.
@@ -109,10 +109,55 @@ const PAGE_SUBS = {
 let navSeq = 0;
 let lastCompletedSeq = 0; // آخر عرض اكتمل وهو الأحدث وقت اكتماله
 
-export function goTo(key) {
+// توجيه بالهاش: القسم الحالي ينعكس في الرابط (#/employees) فيبقى عند
+// التحديث، ويعمل رابطًا مباشرًا، وزرّا الرجوع/الأمام يتنقلان بين الأقسام.
+// نقبل أيضًا الصيغة القديمة #employees حتى لا تنكسر روابط سابقة.
+export function parseRouteHash(hash) {
+  const raw = String(hash || "").replace(/^#\/?/, "").split(/[/?]/)[0];
+  let key = raw;
+  try { key = decodeURIComponent(raw); } catch (e) { /* هاش تالف: يُعامل كغير صالح */ }
+  return MODULES[key] ? key : null;
+}
+export const routeHashFor = key => "#/" + key;
+
+function syncRouteHash(key, replace) {
+  if (typeof window === "undefined" || !window.history || !window.location) return;
+  const target = routeHashFor(key);
+  if (window.location.hash === target) return;
+  try {
+    if (replace) window.history.replaceState(null, "", target);
+    else window.history.pushState(null, "", target);
+  } catch (e) { /* بيئة بلا تاريخ: التنقّل يعمل دون رابط */ }
+}
+
+// استعادة القسم من الرابط عند الإقلاع/الدخول. قسم غير صالح أو غير مصرح
+// يرجع للوحة بأمان ويُصحَّح الرابط دون إضافة خطوة تاريخ.
+export function restoreRouteFromHash() {
+  if (typeof window === "undefined" || !window.location) return state.module;
+  const key = parseRouteHash(window.location.hash);
+  if (key && (!state.user || canModule(key))) state.module = key;
+  else if (window.location.hash) { state.module = "dashboard"; syncRouteHash("dashboard", true); }
+  return state.module;
+}
+
+let hashRoutingReady = false;
+export function initHashRouting() {
+  if (hashRoutingReady || typeof window === "undefined" || !window.addEventListener) return;
+  hashRoutingReady = true;
+  window.addEventListener("hashchange", () => {
+    if (!state.user) return; // قبل الدخول: يُستعاد الرابط عند دخول التطبيق
+    const key = parseRouteHash(window.location.hash);
+    if (!key) { goTo("dashboard", { replace: true }); return; }
+    if (key !== state.module) goTo(key, { fromHash: true });
+  });
+}
+
+export function goTo(key, opts = {}) {
+  const target = MODULES[key] ? key : "dashboard";
   // مغادرة القسم تُلغي فعليًا قراءاته الجارية (لا الكتابة ولا الخلفية المحمية).
   dataStore.beginNavigation();
-  state.module = key;
+  state.module = target;
+  if (!opts.fromHash) syncRouteHash(target, opts.replace);
   return render();
 }
 
@@ -131,7 +176,7 @@ export async function render() {
 
 async function renderInner(seq) {
   if (!state.user) return;
-  if (!canModule(state.module)) state.module = "dashboard";
+  if (!canModule(state.module)) { state.module = "dashboard"; syncRouteHash("dashboard", true); }
   const key = state.module;
   renderNav();
   const m = MODULES[key];

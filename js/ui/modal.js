@@ -1,13 +1,13 @@
 // نماذج الإدخال والنوافذ المنبثقة والتأكيد.
-import { MODULES } from "../domain/modules-registry.js?v=53";
-import { state } from "../core/state.js?v=53";
-import { canEdit } from "../core/permissions.js?v=53";
-import { saveRow } from "../core/repository.js?v=53";
-import { isRequiredField, sameId } from "../core/validation.js?v=53";
-import { $, esc, uid, today } from "./dom.js?v=53";
-import { toast, withBusy } from "./toast.js?v=53";
-import { errorMessage } from "../core/errors.js?v=53";
-import { dataStore } from "../core/data-store.js?v=53";
+import { MODULES } from "../domain/modules-registry.js?v=54";
+import { state } from "../core/state.js?v=54";
+import { canEdit } from "../core/permissions.js?v=54";
+import { saveRow } from "../core/repository.js?v=54";
+import { isRequiredField, sameId } from "../core/validation.js?v=54";
+import { $, esc, uid, today } from "./dom.js?v=54";
+import { toast, withBusy } from "./toast.js?v=54";
+import { errorMessage } from "../core/errors.js?v=54";
+import { dataStore } from "../core/data-store.js?v=54";
 
 // حقل إدخال واحد: required للحقول الجوهرية، maxlength لآخر 4 آيبان،
 // وقيمة select غير موجودة في الخيارات تُحفظ كخيار محدد بدل تغييرها صامتًا.
