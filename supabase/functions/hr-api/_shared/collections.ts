@@ -6,7 +6,7 @@ import { insert, rpc, select, selectOne, update, updateWhere } from "./db.ts";
 import { audit } from "./auth.ts";
 import {
   allowed, effectivePerms, employeeInScope, empKeys, filterSettingsRows,
-  isScopeLimited, mailboxVisibleToEmployee, scopeFor,
+  canBroadcastMail, defaultRolePerms, isScopeLimited, mailboxVisibleToEmployee, mailUnreadFor, ROLES, scopeFor, setRolePermsCache, SPECIAL_PERMS,
   type HrUser, type Row,
 } from "./permissions.ts";
 import { daysUntil, queryRows, type QueryReq, type QueryResult } from "./query.ts";
@@ -99,6 +99,22 @@ export async function alertCount(user: HrUser, perms: Record<string, string>): P
   (await rows("custody", ["status", "return_due"]))
     .filter((x) => x.status === "مع الموظف").forEach((x) => push(x.return_due));
   return n;
+}
+
+export async function mailUnreadCount(user: HrUser, perms: Record<string, string>): Promise<number> {
+  if (!perms.mailbox) return 0;
+  const rows = await scopedAll(user, "mailbox",
+    ["sender_employee_id", "recipient_type", "employee_id", "department", "status", "read_by"]);
+  const emp = user.employee_id ? await getEmployee(String(user.employee_id)) : null;
+  return rows.filter((m) => mailUnreadFor(m, user, emp)).length;
+}
+
+// دليل موظفين آمن لاختيار مستلم البريد: الاسم والقسم والفرع فقط.
+export async function employeeDirectory(): Promise<Row> {
+  const rows = await select("employees",
+    "select=id,name_ar,department,branch,employment_status&deleted_at=is.null&order=name_ar.asc&limit=2000");
+  return { employees: rows.filter((r) => r.employment_status !== "منتهية خدمته")
+    .map((r) => ({ id: r.id, name_ar: r.name_ar, department: r.department || "", branch: r.branch || "" })) };
 }
 
 export async function dashboardSummary(user: HrUser,
@@ -223,8 +239,58 @@ export async function collectionsAction(user: HrUser, body: Row): Promise<Row> {
       }
     }
     out.alert_count = await alertCount(user, perms);
+    out.mail_unread_count = await mailUnreadCount(user, perms);
   }
   return out;
+}
+
+
+// ---- صلاحيات الأدوار المحفوظة ----
+export async function loadRolePerms(): Promise<void> {
+  try {
+    const rows = await select("role_permissions", "select=role,permissions");
+    setRolePermsCache(rows);
+  } catch { /* قبل تطبيق migration: بذرة الكود تسري */ }
+}
+export async function getRolePermissions(user: HrUser): Promise<Row> {
+  if (user.role !== "admin") throw new Error("إدارة صلاحيات الأدوار لمدير النظام فقط");
+  await loadRolePerms();
+  const saved = await select("role_permissions", "select=role,permissions,updated_by,updated_at")
+    .catch(() => [] as Row[]);
+  const roles: Record<string, Row> = {};
+  for (const [role, meta] of Object.entries(ROLES)) {
+    const row = saved.find((r) => r.role === role);
+    roles[role] = { ...meta, saved: !!row,
+      permissions: row ? row.permissions : defaultRolePerms(role),
+      updated_by: row?.updated_by || "", updated_at: row?.updated_at || "" };
+  }
+  return { roles, specials: SPECIAL_PERMS };
+}
+export async function saveRolePermissions(user: HrUser, body: Row): Promise<Row> {
+  if (user.role !== "admin") throw new Error("إدارة صلاحيات الأدوار لمدير النظام فقط");
+  const role = String(body.role || "");
+  if (!ROLES[role]) throw new Error("دور غير صحيح");
+  if (role === "admin") throw new Error("صلاحيات مدير النظام كاملة دائمًا ولا تُعدّل حتى لا يُقفل النظام");
+  const input = (body.permissions || {}) as Record<string, unknown>;
+  const cleanPerms: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (SPECIAL_PERMS[k]) { if (v === true) cleanPerms[k] = true; continue; }
+    if (!COLLECTIONS[k] || k === "users") continue;
+    if (["view", "create", "update", "delete", "edit"].includes(String(v))) cleanPerms[k] = v;
+    else if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      const crud = ["view", "create", "update", "delete"].filter((a) => o[a] === true);
+      if (crud.length) cleanPerms[k] = Object.fromEntries(crud.map((a) => [a, true]));
+    }
+  }
+  const existing = await selectOne("role_permissions", `select=role&role=eq.${role}`);
+  const payload = { role, permissions: cleanPerms, updated_by: user.username,
+    updated_at: new Date().toISOString() };
+  if (existing) await updateWhere("role_permissions", `role=eq.${role}`, payload);
+  else await insert("role_permissions", payload);
+  await loadRolePerms();
+  await audit(user, "تعديل صلاحيات دور", "مديرو النظام والصلاحيات", role, ROLES[role].label);
+  return { done: true, role, permissions: cleanPerms };
 }
 
 export async function bootstrap(user: HrUser): Promise<Record<string, Row[]>> {
@@ -260,6 +326,8 @@ export async function bootstrapLite(user: HrUser): Promise<Row> {
     user: publicUser(user),
     settings: perms.settings ? (await fetchCollection(user, "settings", null)).rows : [],
     counts, alert_count: await alertCount(user, perms),
+    mail_unread_count: await mailUnreadCount(user, perms),
+    effective_permissions: perms,
     server_version: SERVER_VERSION,
   };
 }
@@ -594,7 +662,7 @@ function sanitizeClientRow(collection: string, row: Row, before: Row | null): Ro
 
 export async function saveCollection(user: HrUser, collection: string,
   input: Row): Promise<Row> {
-  allowed(user, collection, true);
+  allowed(user, collection, input && input.id ? "update" : "create");
   if (collection === "users") {
     throw new Error("إدارة المستخدمين من قسم مديري النظام والصلاحيات فقط");
   }
@@ -631,8 +699,29 @@ export async function saveCollection(user: HrUser, collection: string,
         const emp = await getEmployee(own);
         row.sender_employee_id = own;
         row.sender_name = emp ? emp.name_ar : user.display_name;
-        row.recipient_type = "hr"; row.employee_id = "";
-        row.department = emp ? emp.department : "";
+        const rt = String(row.recipient_type || "hr");
+        if (rt === "all") {
+          throw new Error("الإرسال لجميع الموظفين متاح للإدارة وشؤون العاملين فقط");
+        }
+        if (!["employee", "department", "hr"].includes(rt)) {
+          throw new Error("نوع مستلم الرسالة غير صالح");
+        }
+        row.recipient_type = rt;
+        if (rt === "employee") {
+          if (!row.employee_id || String(row.employee_id) === own) {
+            throw new Error("اختر موظفًا مستلمًا غيرك");
+          }
+          if (!(await getEmployee(String(row.employee_id)))) {
+            throw new Error("الموظف المستلم غير موجود");
+          }
+          row.department = "";
+        } else if (rt === "department") {
+          if (!String(row.department || "").trim()) throw new Error("اختر القسم المستلم");
+          row.employee_id = "";
+        } else {
+          row.employee_id = "";
+          row.department = emp ? emp.department : "";
+        }
       }
     } else if (["employee_requests", "leaves"].includes(collection)) {
       if (before && String(before.employee_id) !== own) {
@@ -667,8 +756,20 @@ export async function saveCollection(user: HrUser, collection: string,
       out.sender_employee_id = before.sender_employee_id;
       out.sender_name = before.sender_name;
     } else if (user.role !== "employee") {
-      out.sender_employee_id = null;
+      out.sender_employee_id = user.employee_id || null;
       out.sender_name = user.display_name || user.username;
+      const rt = String(out.recipient_type || "employee");
+      if (!["employee", "department", "all", "hr"].includes(rt)) {
+        throw new Error("نوع مستلم الرسالة غير صالح");
+      }
+      if (rt === "all" && !canBroadcastMail(user, effectivePerms(user))) {
+        throw new Error("الإرسال لجميع الموظفين متاح للإدارة وشؤون العاملين أو من له صلاحية البريد فقط");
+      }
+      if (rt === "employee" && !out.employee_id) throw new Error("اختر الموظف المستلم");
+      if (rt === "department" && !String(out.department || "").trim()) {
+        throw new Error("اختر القسم المستلم");
+      }
+      out.recipient_type = rt;
     }
   }
   if (collection === "whatsapp") {
@@ -762,8 +863,7 @@ export async function saveCollection(user: HrUser, collection: string,
 
 export async function deleteCollection(user: HrUser, collection: string,
   id: unknown): Promise<Row> {
-  if (user.role === "employee") throw new Error("حساب الموظف لا يحذف السجلات");
-  allowed(user, collection, true);
+  allowed(user, collection, "delete");
   if (collection === "users") {
     throw new Error("حذف المستخدمين من قسم مديري النظام والصلاحيات فقط");
   }

@@ -1,28 +1,28 @@
 // التقارير والحاسبات.
-import { state } from "../core/state.js?v=47";
-import { canModule, canEdit } from "../core/permissions.js?v=47";
-import { getSetting } from "../domain/settings.js?v=47";
-import { saveRow } from "../core/repository.js?v=47";
-import { ensureCollections, dataStore } from "../core/data-store.js?v=47";
-import { sameId } from "../core/validation.js?v=47";
-import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=47";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=47";
-import { goTo } from "../app/router.js?v=47";
-import { icon } from "../ui/icons.js?v=47";
+import { state } from "../core/state.js?v=48";
+import { canModule, canEdit } from "../core/permissions.js?v=48";
+import { getSetting } from "../domain/settings.js?v=48";
+import { saveRow } from "../core/repository.js?v=48";
+import { ensureCollections, dataStore } from "../core/data-store.js?v=48";
+import { sameId } from "../core/validation.js?v=48";
+import { $, $$, esc, uid, today, fmtMoney } from "../ui/dom.js?v=48";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=48";
+import { goTo } from "../app/router.js?v=48";
+import { icon } from "../ui/icons.js?v=48";
 
 export async function renderReports(){
  const emps=await dataStore.fetchLookup("employees",["name_ar","hire_date","basic_salary","housing","transport","other_allowances"]).catch(()=>state.data.employees||[]);
  state.data.employees=emps;
  $("#content").innerHTML=`<div class="grid two">
  <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
- ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ${icon("back",15)}</span></button>`).join("")}
+ ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>تصدير / طباعة ${icon("back",15)}</span></button>`).join("")}
  </div><p class="muted">التصدير متاح لمن له صلاحية تعديل القسم فقط، وراجع البيانات الحساسة قبل مشاركتها.</p></div>
  <div class="grid">
   <div class="card"><h3>حاسبة التأمينات GOSI</h3><div class="form-grid"><label>أجر الاشتراك<input id="gosiWage" type="number" min="0" value="10000"></label><label>الجنسية<select id="gosiType"><option value="saudi">سعودي</option><option value="non">غير سعودي</option></select></label></div><div id="gosiResult" class="calc-result"></div><p class="muted">النسب من الإعدادات وبتاريخ سريان، وراجع GOSI قبل الاعتماد النهائي.</p></div>
   <div class="card"><h3>حاسبة مكافأة نهاية الخدمة</h3><div class="form-grid"><label>العامل<select id="eosbEmp">${emps.map(e=>`<option value="${esc(e.id)}">${esc(e.name_ar)}</option>`).join("")}</select></label><label>سبب الانتهاء<select id="eosbReason"><option value="termination">انتهاء/فسخ من المنشأة</option><option value="resignation">استقالة</option></select></label><label>آخر يوم عمل<input id="eosbDate" type="date" value="${today()}"></label></div><button class="btn primary" id="eosbCalc" style="margin-top:1rem">احسب واحفظ مسودة</button><div id="eosbResult" class="calc-result">اختر العامل ثم احسب.</div></div>
   <div class="card"><h3>حاسبة الإضافي</h3><div class="form-grid"><label>الراتب الشهري<input id="otSalary" type="number" min="0" value="8000"></label><label>ساعات الإضافي<input id="otHours" type="number" min="0" value="10"></label><label>المعامل<input id="otMult" type="number" min="0" step="0.1" value="${getSetting("overtime_multiplier",1.5)}"></label></div><div id="otResult" class="calc-result"></div></div>
  </div></div>`;
- $$("[data-report]").forEach(b=>b.onclick=()=>{goTo(b.dataset.report);setTimeout(()=>toast("استخدم تصدير CSV أو زر الطباعة أعلى الصفحة"),100)});
+ $$("[data-report]").forEach(b=>b.onclick=()=>{goTo(b.dataset.report);setTimeout(()=>toast("استخدم زر التصدير أو الطباعة أعلى الصفحة"),100)});
  const calcGosi=()=>{const w=Math.min(Number($("#gosiWage").value||0),45000),saudi=$("#gosiType").value==="saudi",emp=saudi?w*getSetting("gosi_saudi_employee_rate",9.75)/100:0,er=w*(saudi?getSetting("gosi_saudi_employer_rate",11.75):getSetting("gosi_non_saudi_employer_rate",2))/100;$("#gosiResult").innerHTML=`حصة العامل <b>${fmtMoney(emp)}</b><br>حصة المنشأة <b>${fmtMoney(er)}</b><br>الإجمالي ${fmtMoney(emp+er)}`};
  $("#gosiWage").oninput=calcGosi;$("#gosiType").onchange=calcGosi;calcGosi();
  const calcOt=()=>{const amt=Number($("#otSalary").value||0)/240*Number($("#otMult").value||1.5)*Number($("#otHours").value||0);$("#otResult").innerHTML=`قيمة الإضافي <b>${fmtMoney(amt)}</b>`};

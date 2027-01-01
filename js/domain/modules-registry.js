@@ -66,10 +66,11 @@ export const ROLE_MODULES={
  hr:["dashboard","approval_settings","settings_center","school_calendar","teacher_schedule","leave_balance_adjustments","bonus_deductions","tasks","admin_decisions","circulars","employees","branches","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","reports","audit","about","my_account","mailbox","employee_requests","custody","employee_movements"],
  payroll:["dashboard","settings_center","school_calendar","teacher_schedule","bonus_deductions","tasks","admin_decisions","circulars","employees","branches","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","reports","about","my_account","mailbox","employee_requests","custody","employee_movements"],
  manager:["dashboard","settings_center","school_calendar","teacher_schedule","tasks","admin_decisions","circulars","employees","branches","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","reports","about","my_account","mailbox","employee_requests","custody","employee_movements"],
+ supervisor:["dashboard","school_calendar","teacher_schedule","tasks","admin_decisions","circulars","employees","branches","attendance","leaves","evaluations","documents","alerts","about","my_account","mailbox","employee_requests","custody","employee_movements"],
  viewer:["dashboard","employees","branches","alerts","reports","nitaqat","school_calendar","admin_decisions","circulars","about"],
  employee:["dashboard","my_account","my_approvals","my_profile","my_attendance","my_leaves","my_loans","my_payslips","my_custody","my_documents","my_warnings","my_evaluations","my_requests","my_schedule","my_tasks","my_leave_balance","my_circulars","mailbox","about"]
 };
-export const ROLE_LABELS={admin:"مدير نظام",hr:"شؤون عاملين",payroll:"رواتب",manager:"مدير قسم",viewer:"مشاهد",employee:"موظف"};
+export const ROLE_LABELS={admin:"مدير نظام",hr:"موارد بشرية",payroll:"رواتب",manager:"مدير مدرسة/قسم",supervisor:"مشرف",viewer:"مشاهد",employee:"موظف/معلم"};
 export const MY_MODULES=["my_account","my_approvals","my_profile","my_attendance","my_leaves","my_loans","my_payslips","my_custody","my_documents","my_warnings","my_evaluations","my_requests","my_schedule","my_tasks","my_leave_balance","my_circulars"];
 export const PERM_MODULES=Object.keys(MODULES).filter(k=>!["dashboard","about"].includes(k)&&!MY_MODULES.includes(k));
 

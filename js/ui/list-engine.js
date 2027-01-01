@@ -1,22 +1,22 @@
 // محرك عرض القوائم: القيم والفلترة وشريط الأدوات والجداول.
-import { MODULES } from "../domain/modules-registry.js?v=47";
-import { allAlerts, computedAlerts } from "../domain/alerts.js?v=47";
-import { state, empName } from "../core/state.js?v=47";
-import { canEdit } from "../core/permissions.js?v=47";
-import { saveRow, deleteRow } from "../core/repository.js?v=47";
-import { httpsUrl, sameId } from "../core/validation.js?v=47";
-import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=47";
-import { toast, withBusy, guardHandler } from "./toast.js?v=47";
-import { openForm, confirmModal } from "./modal.js?v=47";
-import { openProfile } from "../features/employees.js?v=47";
-import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=47";
-import { generatePayroll } from "../features/payroll.js?v=47";
-import { render } from "../app/router.js?v=47";
-import { icon } from "./icons.js?v=47";
-import { paginate, pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "./pagination.js?v=47";
-import { dataStore } from "../core/data-store.js?v=47";
-import { t, fieldLabel, moduleTitle, isEn } from "../core/i18n.js?v=47";
-import { withPageLoader } from "./loader.js?v=47";
+import { MODULES } from "../domain/modules-registry.js?v=48";
+import { allAlerts, computedAlerts } from "../domain/alerts.js?v=48";
+import { state, empName } from "../core/state.js?v=48";
+import { canEdit, canCreate, canDelete, canSpecial } from "../core/permissions.js?v=48";
+import { saveRow, deleteRow } from "../core/repository.js?v=48";
+import { httpsUrl, sameId } from "../core/validation.js?v=48";
+import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=48";
+import { toast, withBusy, guardHandler } from "./toast.js?v=48";
+import { openForm, confirmModal } from "./modal.js?v=48";
+import { openProfile } from "../features/employees.js?v=48";
+import { exportCSV, bulkDeleteEmployees } from "../features/export-backup.js?v=48";
+import { generatePayroll } from "../features/payroll.js?v=48";
+import { render } from "../app/router.js?v=48";
+import { icon } from "./icons.js?v=48";
+import { paginate, pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "./pagination.js?v=48";
+import { dataStore } from "../core/data-store.js?v=48";
+import { t, fieldLabel, moduleTitle, isEn } from "../core/i18n.js?v=48";
+import { withPageLoader } from "./loader.js?v=48";
 
 export function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=row.employee_name||empName(v);
@@ -39,9 +39,9 @@ export function toolbar(key,statuses){
  statuses=statuses||[...new Set((state.data[key]||[]).map(r=>r.status||r.employment_status).filter(Boolean))];
  return `<div class="toolbar"><input class="search" id="searchInput" placeholder="${t("searchPlaceholder")}" value="${esc(state.search)}">
  <select id="statusFilter"><option value="">${t("allStatuses")}</option>${statuses.map(s=>`<option ${state.statusFilter===s?"selected":""}>${esc(s)}</option>`).join("")}</select><div class="spacer"></div>
- ${key==="payroll"&&canEdit(key)?`<button class="btn gold" id="generatePayroll">${icon("payroll",16)} توليد مسير الشهر</button><button class="btn" id="wpsExport">${icon("download",16)} تصدير CSV مراجعة داخلي</button>`:""}
+ ${key==="payroll"&&canSpecial("generate_payroll")?`<button class="btn gold" id="generatePayroll">${icon("payroll",16)} توليد مسير الشهر</button>`:""}
  ${key==="alerts"&&canEdit(key)?`<button class="btn gold" id="saveAlerts">${icon("save",16)} حفظ التنبيهات المحسوبة</button>`:""}
- <button class="btn primary" id="printListBtn">${icon("print",16)} ${t("printShown")}</button>${canEdit(key)?`<button class="btn" id="exportBtn">${icon("download",16)} ${t("exportCsv")}</button>`:""}${key==="employees"&&state.user?.role==="admin"?`<button class="btn" id="backupBtn">${icon("database",16)} نسخة احتياطية JSON</button><button class="btn" id="templateBtn">${icon("file",16)} قالب استيراد الموظفين</button><button class="btn danger" id="deleteDemoBtn">${icon("delete",16)} حذف الموظفين التجريبيين</button><button class="btn danger" id="deleteAllEmpBtn">${icon("delete",16)} حذف كل الموظفين</button>`:""}${canEdit(key)&&key!=="audit"&&key!=="users"?`<button class="btn" id="importBtn">${icon("upload",16)} ${key==="employees"?"استيراد CSV/Excel":"استيراد CSV/JSON"}</button><button class="btn primary" id="addBtn">${icon("add",16)} إضافة</button>`:""}</div>`;
+ <button class="btn primary" id="printListBtn">${icon("print",16)} ${t("printShown")}</button>${canEdit(key)||canCreate(key)?`<button class="btn" id="exportBtn">${icon("download",16)} ${t("exportCsv")}</button>`:""}${key==="employees"&&state.user?.role==="admin"?`<button class="btn danger" id="deleteDemoBtn">${icon("delete",16)} حذف الموظفين التجريبيين</button><button class="btn danger" id="deleteAllEmpBtn">${icon("delete",16)} حذف كل الموظفين</button>`:""}${canCreate(key)&&key!=="audit"&&key!=="users"?`<button class="btn primary" id="addBtn">${icon("add",16)} إضافة</button>`:""}</div>`;
 }
 export function renderList(key){return renderListInner(key).catch(err=>{if(err&&err.kind==="aborted")return;console.error("renderList",err);renderErrorCard(err,()=>renderList(key))})}
 let listSeq=0;
@@ -63,7 +63,7 @@ async function renderListInner(key){
  const res=await withPageLoader(()=>dataStore.fetchPage(key,query)); // بحث/فلتر/ترتيب/صفحة: overlay فوق القائمة المعروضة؛ عند التنقّل اللودر الداخلي يكفي فيُخفى
  if(seq!==listSeq||res.stale)return; // تنقل/بحث أحدث تجاوز هذا الرد
  rows=res.rows;total=res.total;const statuses=res.facets?.status;
- if(res.page&&res.page!==query.page){const {setPage}=await import("./pagination.js?v=47");setPage(key,res.page)}
+ if(res.page&&res.page!==query.page){const {setPage}=await import("./pagination.js?v=48");setPage(key,res.page)}
  drawList(key,m,cols,rows,total,statuses);
 }
 let lastDisplayed=null;
@@ -86,7 +86,7 @@ function drawList(key,m,cols,rows,total,statuses){
  ${total?`<div class="table-wrap"><table><thead><tr>${head}<th>${t("actions")}</th></tr></thead><tbody>
  ${rows.map(r=>`<tr>${cols.map(f=>`<td>${valueHtml(key,f,r)}</td>`).join("")}<td><div class="actions">
  ${key==="employees"?`<button class="btn small gold" data-profile="${esc(r.id)}">${icon("account",14)} ${t("fullProfile")}</button>`:""}
- ${canEdit(key)&&!String(r.id).startsWith("calc_")?`<button class="btn small" data-edit="${esc(r.id)}">${icon("edit",14)} ${t("edit")}</button><button class="btn small danger" data-delete="${esc(r.id)}">${icon("delete",14)} ${t("delete")}</button>`:""}
+ ${!String(r.id).startsWith("calc_")?`${canEdit(key)?`<button class="btn small" data-edit="${esc(r.id)}">${icon("edit",14)} ${t("edit")}</button>`:""}${canDelete(key)?`<button class="btn small danger" data-delete="${esc(r.id)}">${icon("delete",14)} ${t("delete")}</button>`:""}`:""}
  </div></td></tr>`).join("")}</tbody></table></div>${pagerHtml(key,total)}`:`<div class="empty">${t("noRecords")}</div>`}</div>`;
  bindToolbar(key);bindPagers(()=>renderList(key));
  const pl=$("#printListBtn");if(pl)pl.onclick=()=>printDisplayed();
@@ -101,12 +101,8 @@ export function bindToolbar(key){
  const f=$("#statusFilter");if(f)f.onchange=e=>{state.statusFilter=e.target.value;resetPage(key);renderList(key)};
  const add=$("#addBtn");if(add)add.onclick=()=>openForm(key,null,render);
  const exp=$("#exportBtn");if(exp)exp.onclick=guardHandler(async()=>{const rows=key==="alerts"?filteredRows(key):await dataStore.fetchAllFiltered(key,{search:state.search.trim(),filters:state.statusFilter?{status:state.statusFilter}:{},...(state.sort?.[key]?{sort:state.sort[key]}:{})});exportCSV(key,rows)});
- const imp=$("#importBtn");if(imp)imp.onclick=()=>{state.importModule=key;$("#importFile").click()};
- const bk=$("#backupBtn");if(bk)bk.onclick=guardHandler(()=>withBusy(bk,()=>downloadBackup()));
- const tp=$("#templateBtn");if(tp)tp.onclick=guardHandler(downloadEmployeeTemplate);
  const dd=$("#deleteDemoBtn");if(dd)dd.onclick=guardHandler(()=>bulkDeleteEmployees(true));
  const da=$("#deleteAllEmpBtn");if(da)da.onclick=guardHandler(()=>bulkDeleteEmployees(false));
  const gp=$("#generatePayroll");if(gp)gp.onclick=guardHandler(()=>generatePayroll());
- const wps=$("#wpsExport");if(wps)wps.onclick=guardHandler(async()=>exportCSV("wps_mudad",await dataStore.fetchAllFiltered("payroll",{search:state.search.trim(),filters:state.statusFilter?{status:state.statusFilter}:{}})));
  const sa=$("#saveAlerts");if(sa)sa.onclick=guardHandler(()=>withBusy(sa,async()=>{for(const a of computedAlerts()){if(!(state.data.alerts||[]).some(x=>x.title===a.title&&x.due_date===a.due_date))await saveRow("alerts",{...a,id:uid("alert")},false)}toast("تم حفظ التنبيهات المحسوبة");render()}));
 }

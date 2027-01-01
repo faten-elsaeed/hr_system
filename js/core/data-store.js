@@ -7,17 +7,18 @@
 // وأي رد من جيل قديم يُهمل كليًا فلا يلوث كاش المستخدم التالي.
 // إبطال مجموعة أثناء تحميلها يعلّمها dirty فتُعاد بعد استقرار الطلب،
 // وحفظ/حذف أثناء التحميل يُحفظ كعملية معلّقة تُطبَّق فوق الرد حتى لا يختفي.
-import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=47";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=47";
-import { state } from "./state.js?v=47";
-import { api } from "./api-client.js?v=47";
-import { apiMode } from "./config.js?v=47";
-import { sameId } from "./validation.js?v=47";
+import { COLLECTION_KEYS } from "../domain/modules-registry.js?v=48";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=48";
+import { state } from "./state.js?v=48";
+import { api } from "./api-client.js?v=48";
+import { apiMode } from "./config.js?v=48";
+import { sameId } from "./validation.js?v=48";
 
 export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   const entries = new Map(); // key -> {status, rows, promise, error, dirty, pendingOps}
   let counts = {};           // عدّادات من الخادم لمجموعات لم تُحمّل بعد
-  let alertCount = null;     // عدّاد تنبيهات من الخادم (null = غير معروف)
+  let alertCount = null;
+  let mailCount = null;     // عدّاد بريد غير مقروء من الخادم
   let countsRequested = false;
   let legacyMode = false;
   let legacyPromise = null;
@@ -93,6 +94,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
     }
     if (meta.counts && typeof meta.counts === "object") counts = { ...counts, ...meta.counts };
     if (typeof meta.alertCount === "number") alertCount = meta.alertCount;
+    if (typeof meta.mailCount === "number") mailCount = meta.mailCount;
     if (meta.counts || typeof meta.alertCount === "number") countsRequested = true;
   }
 
@@ -134,6 +136,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
         countsRequested = true;
         if (res.counts && typeof res.counts === "object") counts = { ...counts, ...res.counts };
         if (typeof res.alert_count === "number") alertCount = res.alert_count;
+        if (typeof res.mail_unread_count === "number") mailCount = res.mail_unread_count;
         if (Array.isArray(res.unknown_collections) && res.unknown_collections.length) {
           console.warn("collections: مجموعات غير معروفة للخادم وتُخطّيت", res.unknown_collections);
         }
@@ -233,7 +236,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
   }
 
   function invalidateAlertCount() {
-    alertCount = null;
+    alertCount = null; mailCount = null;
     countsRequested = false; // الطلب التالي يطلب عدّادات وعدّاد تنبيهات جديدين
   }
 
@@ -312,7 +315,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
     epoch += 1; // أي رد في الطريق من الجلسة السابقة يُهمل عند وصوله
     entries.clear();
     counts = {};
-    alertCount = null;
+    alertCount = null; mailCount = null;
     countsRequested = false;
     legacyMode = false;
     legacyPromise = null;
@@ -411,6 +414,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
         countsRequested = true;
         if (res.counts) counts = { ...counts, ...res.counts };
         if (typeof res.alert_count === "number") alertCount = res.alert_count;
+        if (typeof res.mail_unread_count === "number") mailCount = res.mail_unread_count;
         const meta = res.pagination && res.pagination[key];
         if (meta && meta.server_paged) {
           serverPaged = true;
@@ -475,6 +479,7 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
       countsRequested = true;
       if (res && res.counts) counts = { ...counts, ...res.counts };
       if (res && typeof res.alert_count === "number") alertCount = res.alert_count;
+      if (res && typeof res.mail_unread_count === "number") mailCount = res.mail_unread_count;
       if (res && res.summary) { serverPaged = true; summaryCache = res.summary; return summaryCache; }
       serverPaged = false;
       return null;
@@ -511,6 +516,8 @@ export function createDataStore({ apiFn = api, isApiMode = apiMode } = {}) {
       : (typeof counts[key] === "number" ? counts[key]
         : (entry(key).status === "ready" ? entry(key).rows.length : null)),
     alertCount: () => alertCount,
+    mailCount: () => mailCount,
+    setMailCount: n => { mailCount = n; },
     setCounts: (c, a) => seedAll(null, { counts: c, alertCount: a }),
     isLegacyMode: () => legacyMode
   };

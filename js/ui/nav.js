@@ -2,17 +2,17 @@
 // على طريقة كروت بيضاء فوق خلفية كريمي، والمجموعة المفتوحة بنية.
 // العدّادات من المجموعات المحمّلة أو عدّادات الخادم، وشارة التنبيهات
 // من الحزمة المحمّلة أو alert_count القادم من الخادم.
-import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=47";
-import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=47";
-import { state } from "../core/state.js?v=47";
-import { canModule } from "../core/permissions.js?v=47";
-import { dataStore } from "../core/data-store.js?v=47";
-import { apiMode, companyName } from "../core/config.js?v=47";
-import { $, $$, esc } from "./dom.js?v=47";
-import { goTo } from "../app/router.js?v=47";
-import { icon } from "./icons.js?v=47";
-import { filterNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup, sortNavGroups } from "./nav-model.js?v=47";
-import { t, moduleTitle, groupName, roleLabel } from "../core/i18n.js?v=47";
+import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=48";
+import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=48";
+import { state } from "../core/state.js?v=48";
+import { canModule } from "../core/permissions.js?v=48";
+import { dataStore } from "../core/data-store.js?v=48";
+import { apiMode, companyName } from "../core/config.js?v=48";
+import { $, $$, esc } from "./dom.js?v=48";
+import { goTo } from "../app/router.js?v=48";
+import { icon } from "./icons.js?v=48";
+import { filterNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup, sortNavGroups } from "./nav-model.js?v=48";
+import { t, moduleTitle, groupName, roleLabel } from "../core/i18n.js?v=48";
 
 function navCount(key) {
   if (key === "alerts") {
@@ -87,6 +87,7 @@ export function renderNav() {
   });
   $("#userChip").innerHTML = `<b>${esc(state.user.display_name || state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(roleLabel(state.user.role, ROLE_LABELS[state.user.role]))}</span>`;
   const ac = navCount("alerts"); const badge = $("#alertCount"); badge.textContent = ac != null ? (ac > 99 ? "99+" : ac) : "…"; badge.classList.toggle("hidden", !ac);
+  const mc = dataStore.mailCount(); const mb = $("#mailCount"); if (mb) { mb.textContent = mc != null ? (mc > 99 ? "99+" : mc) : "…"; mb.classList.toggle("hidden", !mc); }
   $("#modeBadge").textContent = apiMode() ? t("systemName") : t("demoMode");
   $("#companyName").textContent = companyName();
 }

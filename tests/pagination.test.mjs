@@ -1,8 +1,8 @@
 // اختبار مكوّن pagination الموحّد لكل قوائم النظام.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "../js/core/state.js?v=47";
-import { paginate, pagerHtml, pageNumbers, pageCount, setPage, resetPage, setPageSize, pageSize } from "../js/ui/pagination.js?v=47";
+import { state } from "../js/core/state.js?v=48";
+import { paginate, pagerHtml, pageNumbers, pageCount, setPage, resetPage, setPageSize, pageSize } from "../js/ui/pagination.js?v=48";
 
 const rows = n => Array.from({ length: n }, (_, i) => ({ id: i + 1 }));
 

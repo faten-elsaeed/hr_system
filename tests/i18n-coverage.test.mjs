@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PHRASES } from "../js/core/i18n-phrases.js?v=47";
-import { setLang, trText } from "../js/core/i18n.js?v=47";
+import { PHRASES } from "../js/core/i18n-phrases.js?v=48";
+import { setLang, trText } from "../js/core/i18n.js?v=48";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const AR = /[\u0600-\u06FF]/;

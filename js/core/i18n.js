@@ -1,7 +1,7 @@
 // بنية ترجمة نظيفة قابلة للتوسع: قاموس مفاتيح للشل والعناصر المشتركة،
 // وعناوين الأقسام والمجموعات، وتسميات الحقول تُشتق من مفتاح الحقل
 // مع تجاوزات للمصطلحات الشائعة. البيانات نفسها لا تُترجم أبدًا.
-import { storageGet, storageSet } from "./state.js?v=47";
+import { storageGet, storageSet } from "./state.js?v=48";
 
 const DICT = {
   appName: ["شؤون العاملين", "Human Resources"],
@@ -11,18 +11,19 @@ const DICT = {
   logout: ["تسجيل الخروج", "Log out"],
   alerts: ["التنبيهات", "Alerts"],
   print: ["طباعة", "Print"],
-  printShown: ["طباعة المعروض", "Print shown"],
+  printShown: ["طباعة", "Print"],
   language: ["تغيير اللغة", "Switch language"],
   theme: ["الوضع الليلي / النهاري", "Dark / light mode"],
   contact: ["تواصل مع شؤون العاملين", "Contact HR"],
   notifications: ["الإشعارات", "Notifications"],
+  mail: ["البريد الداخلي", "Internal mail"],
   loading: ["جارٍ التحميل", "Loading"],
   records: ["سجل", "records"],
   actions: ["إجراءات", "Actions"],
   add: ["إضافة", "Add"],
   edit: ["تعديل", "Edit"],
   delete: ["حذف", "Delete"],
-  exportCsv: ["تصدير CSV", "Export CSV"],
+  exportCsv: ["تصدير", "Export"],
   searchPlaceholder: ["بحث بالاسم أو الرقم أو أي معلومة…", "Search by name, number, or anything…"],
   allStatuses: ["كل الحالات", "All statuses"],
   noRecords: ["لا توجد سجلات مطابقة.", "No matching records."],
@@ -130,7 +131,7 @@ export function applyLang() {
 // النص الأصلي يُحفظ ويُستعاد عند الرجوع للعربية، وقيم الخيارات لا تتغير
 // أبدًا (تُثبَّت value قبل ترجمة نص العرض). البيانات المدخلة تبقى كما هي؛
 // ما يُترجم هو نصوص الواجهة والخيارات الثابتة ورسائل الخادم المعروفة.
-import { PHRASES } from "./i18n-phrases.js?v=47";
+import { PHRASES } from "./i18n-phrases.js?v=48";
 
 const PHRASE_KEYS = Object.keys(PHRASES).sort((a, b) => b.length - a.length);
 const AR_RE = /[\u0600-\u06FF]/;

@@ -1,27 +1,26 @@
 // نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
 // البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
-import { apiMode, demoMode } from "./core/config.js?v=47";
-import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=47";
-import { api, configureApi } from "./core/api-client.js?v=47";
-import { installErrorReporting } from "./core/error-reporter.js?v=47";
-import { dataStore, ensureCollections } from "./core/data-store.js?v=47";
-import { setDemoAdapter } from "./core/repository.js?v=47";
-import { canModule } from "./core/permissions.js?v=47";
-import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=47";
-import { errorMessage } from "./core/errors.js?v=47";
-import { $ } from "./ui/dom.js?v=47";
-import { MODULES } from "./domain/modules-registry.js?v=47";
-import { toast, withBusy, guardHandler } from "./ui/toast.js?v=47";
-import { closeModal } from "./ui/modal.js?v=47";
-import { renderNav } from "./ui/nav.js?v=47";
-import { render, goTo, depsFor } from "./app/router.js?v=47";
-import { importFile } from "./features/employee-import.js?v=47";
-import { hydrateIcons, icon } from "./ui/icons.js?v=47";
-import { applyLang, setLang, lang, t } from "./core/i18n.js?v=47";
-import { storageGet, storageSet } from "./core/state.js?v=47";
-import { getSettingRaw } from "./domain/settings.js?v=47";
-import { printDisplayed } from "./ui/list-engine.js?v=47";
-import { esc } from "./ui/dom.js?v=47";
+import { apiMode, demoMode } from "./core/config.js?v=48";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=48";
+import { api, configureApi } from "./core/api-client.js?v=48";
+import { installErrorReporting } from "./core/error-reporter.js?v=48";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=48";
+import { setDemoAdapter } from "./core/repository.js?v=48";
+import { canModule } from "./core/permissions.js?v=48";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=48";
+import { errorMessage } from "./core/errors.js?v=48";
+import { $ } from "./ui/dom.js?v=48";
+import { MODULES } from "./domain/modules-registry.js?v=48";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=48";
+import { closeModal } from "./ui/modal.js?v=48";
+import { renderNav } from "./ui/nav.js?v=48";
+import { render, goTo, depsFor } from "./app/router.js?v=48";
+import { hydrateIcons, icon } from "./ui/icons.js?v=48";
+import { applyLang, setLang, lang, t } from "./core/i18n.js?v=48";
+import { storageGet, storageSet } from "./core/state.js?v=48";
+import { getSettingRaw } from "./domain/settings.js?v=48";
+import { printDisplayed } from "./ui/list-engine.js?v=48";
+import { esc } from "./ui/dom.js?v=48";
 
 // حارس تنفيذ مزدوج: استرداد حارس الإقلاع قد يعيد استيراد هذه الوحدة
 // بمعامل كسر كاش؛ المعالجات بالتعيين تُستبدل بأمان، لكن استعادة الجلسة
@@ -39,7 +38,7 @@ try { hydrateIcons(); } catch (e) { console.warn("hydrateIcons", e); }
 let demoModule = null;
 async function ensureDemo() {
   if (!demoModule) {
-    demoModule = await import("./domain/demo-data.js?v=47"); // كسول: تجريبي فقط
+    demoModule = await import("./domain/demo-data.js?v=48"); // كسول: تجريبي فقط
     setDemoAdapter(demoModule);
   }
   return demoModule;
@@ -247,6 +246,7 @@ $("#printBtn").onclick = () => {
   $("#printDate").textContent = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   window.print();
 };
+$("#mailBtn").onclick = () => goTo("mailbox");
 $("#alertsBtn").onclick = () => {
   const count = $("#alertCount").textContent;
   openInfoModal(t("notifications"),
@@ -288,12 +288,6 @@ $("#contactBtn").onclick = () => {
     : `<p class="muted">${esc(t("contactEmpty"))}</p>`;
   openInfoModal(t("contactTitle"), html);
 };
-$("#importFile").onchange = e => {
-  const file = e.target.files[0];
-  e.target.value = "";
-  if (file) guardHandler(() => importFile(file))();
-};
-
 if (demoMode()) {
   $("#demoBox").innerHTML = "<b>وضع تجريبي ببيانات وهمية</b><span>admin / hr / payroll / manager / viewer — كلمة المرور: demo123</span>";
 } else if (!apiMode()) {
@@ -321,6 +315,8 @@ if (!hrMainAlreadyStarted && (!apiMode() || !state.token)) showLogin();
     if (!saveUserLocal(lite.user)) toast("تعذر حفظ الجلسة على هذا الجهاز، تحديث الصفحة قد يطلب تسجيل الدخول من جديد");
     if (Array.isArray(lite.settings)) dataStore.setRows("settings", lite.settings);
     dataStore.setCounts(lite.counts, typeof lite.alert_count === "number" ? lite.alert_count : undefined);
+    if (typeof lite.mail_unread_count === "number") dataStore.setMailCount(lite.mail_unread_count);
+    if (lite.effective_permissions) state.effectivePermissions = lite.effective_permissions;
     if (!saved) await enterApp(lite.user);
     else { state.user = lite.user; renderNav(); }
   } catch (err) {

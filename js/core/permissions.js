@@ -1,7 +1,48 @@
 // صلاحيات الأدوار والأقسام — نفس قواعد النظام القائمة حرفيًا،
 // مع حراس تُستدعى داخل الدوال الحساسة لا إخفاء أزرار فقط.
-import { MODULES, ROLE_MODULES, PERM_MODULES, MY_MODULES } from "../domain/modules-registry.js?v=47";
-import { state } from "./state.js?v=47";
+import { MODULES, ROLE_MODULES, PERM_MODULES, MY_MODULES } from "../domain/modules-registry.js?v=48";
+import { state } from "./state.js?v=48";
+
+
+// الأدوار معرفة هنا مرة واحدة (نفس تعريف الخادم) مع وصف لكل دور.
+export const ROLES = {
+  admin: { label: "مدير نظام", description: "كل الصلاحيات وإدارة المستخدمين والصلاحيات" },
+  hr: { label: "موارد بشرية", description: "إدارة العاملين والوثائق والحضور والإجازات والاعتمادات" },
+  payroll: { label: "رواتب", description: "مسير الرواتب والسلف ونهاية الخدمة والتأمينات" },
+  manager: { label: "مدير مدرسة/قسم", description: "إشراف أوسع على المدرسة أو القسم واعتماد الطلبات، دون رواتب تفصيلية" },
+  supervisor: { label: "مشرف", description: "يرى فريقه وجداولهم واعتماداتهم وتقييماتهم" },
+  viewer: { label: "مشاهد", description: "اطلاع فقط دون أي تعديل" },
+  employee: { label: "موظف/معلم", description: "منصته الذاتية وجدوله وطلباته وبياناته هو فقط" }
+};
+export const SPECIAL_PERMS = {
+  mail_broadcast: "إرسال بريد لجميع الموظفين",
+  approve_requests: "اعتماد الطلبات",
+  generate_payroll: "توليد مسير الرواتب"
+};
+// قيمة القسم: view/create/update/delete/edit(كامل) أو كائن CRUD.
+export function permAllows(value, action) {
+  if (!value) return false;
+  if (typeof value === "object") return value[action] === true || (action === "view" && (value.create || value.update || value.delete) === true);
+  if (value === "edit") return true;
+  if (value === "view") return action === "view";
+  return action === "view" || action === value;
+}
+export function canSpecial(key) {
+  const u = state.user;
+  if (!u) return false;
+  if (u.role === "admin") return true;
+  const perms = userPerms();
+  if (perms[key] === true || perms[key] === "edit") return true;
+  const custom = parsePerms(u.permissions);
+  if ((custom && Object.keys(custom).length) || state.rolePerms?.[u.role]) {
+    if (key === "mail_broadcast") return u.role === "hr" || perms.mailbox === "edit";
+    return false;
+  }
+  if (key === "approve_requests") return u.role !== "viewer";
+  if (key === "generate_payroll") return permAllows(perms.payroll, "create");
+  if (key === "mail_broadcast") return ["hr"].includes(u.role) || perms.mailbox === "edit";
+  return false;
+}
 
 export function parsePerms(v) {
   if (!v) return null;
@@ -15,9 +56,10 @@ export function parsePerms(v) {
 }
 
 export function defaultPerms(role) {
+  if (state.rolePerms?.[role]) return { ...state.rolePerms[role] };
   const o = {};
   (ROLE_MODULES[role] || []).forEach(m => {
-    if (m !== "dashboard" && m !== "about") o[m] = (role === "viewer" || role === "employee" || m === "audit" || (m === "branches" && role !== "hr") || (["school_calendar","admin_decisions","circulars"].includes(m) && role !== "hr") || (role === "payroll" && ["teacher_schedule","tasks"].includes(m))) ? "view" : "edit";
+    if (m !== "dashboard" && m !== "about") o[m] = (role === "viewer" || role === "employee" || m === "audit" || (m === "branches" && role !== "hr") || (["school_calendar","admin_decisions","circulars"].includes(m) && role !== "hr") || (role === "payroll" && ["teacher_schedule","tasks"].includes(m)) || (role === "supervisor" && ["employees","attendance","leaves","documents","alerts","custody","employee_movements"].includes(m))) ? "view" : "edit";
   });
   return o;
 }
@@ -29,20 +71,23 @@ export function userPerms(u = state.user) {
     PERM_MODULES.forEach(m => o[m] = "edit");
     return o;
   }
-  // الموظف كالخادم تمامًا: صلاحيات ثابتة، وأي permissions مخصصة
-  // (ومنها "{}" التي كان يولّدها الخادم) تُتجاهل حتى لا تُقفل بوابته.
-  if (u.role === "employee") return defaultPerms("employee");
-  return parsePerms(u.permissions) || defaultPerms(u.role);
+  const custom = parsePerms(u.permissions);
+  if (custom && Object.keys(custom).length) return custom;
+  if (u === state.user && state.effectivePermissions) return state.effectivePermissions;
+  return defaultPerms(u.role);
 }
 
-export function canEdit(m) {
+export function canAction(m, action) {
   if (!state.user) return false;
-  if (state.user.role === "employee") return false;
   if (state.user.role === "admin") return true;
-  if (m === "users" || m === "audit" || m === "settings") return false;
-  if (m) return userPerms()[m] === "edit";
-  return Object.values(userPerms()).includes("edit");
+  if (m === "users") return false;
+  if ((m === "audit" || m === "settings") && action !== "view") return false;
+  if (m) return permAllows(userPerms()[m], action);
+  return Object.values(userPerms()).some(v => permAllows(v, action));
 }
+export function canEdit(m) { return canAction(m, "update"); }
+export function canCreate(m) { return canAction(m, "create"); }
+export function canDelete(m) { return canAction(m, "delete"); }
 
 export function canModule(m) {
   if (!state.user) return false;

@@ -4,7 +4,7 @@
 // الباقي قراءة/كتابة عبر db.ts وإشعارات بريد داخلي.
 import { insert, insertMany, select, selectOne, update, updateWhere } from "./db.ts";
 import { audit } from "./auth.ts";
-import type { HrUser, Row } from "./permissions.ts";
+import { hasSpecial, type HrUser, type Row } from "./permissions.ts";
 import { clean, newId, today } from "./util.ts";
 
 export const REQUEST_TYPES = ["إجازة", "إذن", "فقدان بصمة", "سلفة", "مستند",
@@ -272,6 +272,9 @@ async function applyApprovedSideEffects(request: Row): Promise<void> {
 // ---------- اعتماد / رفض الخطوة الحالية ----------
 export async function actOnRequest(user: HrUser, body: Row,
   decision: "معتمد" | "مرفوض"): Promise<Row> {
+  if (!hasSpecial(user, "approve_requests")) {
+    throw new Error("ليس لديك صلاحية اعتماد الطلبات");
+  }
   const own = sid(user.employee_id);
   if (!own) throw new Error("الحساب غير مرتبط بموظف، فلا خطوات اعتماد عندك");
   const requestId = sid(body.request_id || body.id);

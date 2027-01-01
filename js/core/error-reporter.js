@@ -2,8 +2,8 @@
 // يلتقط أخطاء النافذة والوعود المرفوضة وفشل طلبات API المهم، ويرسل
 // ملخصًا آمنًا فقط (رسالة منقّاة + سياق + إصدار) إلى أكشن logClientError.
 // حدود ضد الإغراق: نفس البصمة مرة كل دقيقة، 5 في الدقيقة، 20 في الجلسة.
-import { HR_CONFIG, APP_VERSION } from "./config.js?v=47";
-import { state } from "./state.js?v=47";
+import { HR_CONFIG, APP_VERSION } from "./config.js?v=48";
+import { state } from "./state.js?v=48";
 
 export const ERROR_REPORT_LIMITS = { perMinute: 5, perSession: 20, dedupeMs: 60000 };
 

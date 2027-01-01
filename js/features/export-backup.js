@@ -1,29 +1,24 @@
-// التصدير CSV والنسخ الاحتياطي وقالب الاستيراد والحذف الجماعي.
-import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=47";
-import { state, empName } from "../core/state.js?v=47";
-import { canEdit, assertAdmin } from "../core/permissions.js?v=47";
-import { api } from "../core/api-client.js?v=47";
-import { apiMode } from "../core/config.js?v=47";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=47";
-import { audit, saveDemo } from "../core/repository.js?v=47";
-import { today } from "../ui/dom.js?v=47";
-import { toast, withBusy } from "../ui/toast.js?v=47";
-import { confirmModal, promptModal } from "../ui/modal.js?v=47";
-import { render } from "../app/router.js?v=47";
+// التصدير والنسخ الاحتياطي والحذف الجماعي.
+import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=48";
+import { state, empName } from "../core/state.js?v=48";
+import { canEdit, assertAdmin } from "../core/permissions.js?v=48";
+import { api } from "../core/api-client.js?v=48";
+import { apiMode } from "../core/config.js?v=48";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=48";
+import { audit, saveDemo } from "../core/repository.js?v=48";
+import { today } from "../ui/dom.js?v=48";
+import { toast, withBusy } from "../ui/toast.js?v=48";
+import { confirmModal, promptModal } from "../ui/modal.js?v=48";
+import { render } from "../app/router.js?v=48";
 
 export function csvEscape(v){v=String(v??"");if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 export function exportCSV(key,rows){
- if(key!=="wps_mudad"&&key!=="users"&&!canEdit(key)){toast("التصدير متاح لمن له صلاحية تعديل القسم فقط");return}
- if(key==="wps_mudad"&&!canEdit("payroll")){toast("التصدير متاح لمن له صلاحية تعديل الرواتب فقط");return}
+ if(key!=="users"&&!canEdit(key)){toast("التصدير متاح لمن له صلاحية تعديل القسم فقط");return}
  const fields=MODULES[key]?.fields||Object.keys(rows[0]||{}).map(k=>F(k,k));
  const head=fields.map(f=>f.key),labels=fields.map(f=>f.label);
  const lines=[labels.map(csvEscape).join(","),...rows.map(r=>head.map(k=>csvEscape(k==="employee_id"?empName(r[k]):r[k])).join(","))];
  const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=key+"-"+today()+".csv";a.click();URL.revokeObjectURL(a.href);
  audit("تصدير",MODULES[key]?.title||key,"",rows.length+" سجل");toast("تم تصدير "+rows.length+" سجل");
-}
-export function parseCSV(text){
- const rows=[];let row=[],cell="",q=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(q&&c==='"'&&n==='"'){cell+='"';i++}else if(c==='"')q=!q;else if(!q&&(c===","||c===";"||c==="\t")){row.push(cell);cell=""}else if(!q&&(c==="\n"||c==="\r")){if(cell||row.length){row.push(cell);rows.push(row);row=[];cell=""}if(c==="\r"&&n==="\n")i++}else cell+=c}
- if(cell||row.length){row.push(cell);rows.push(row)}const head=rows.shift()||[];return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(head.map((h,i)=>[h.trim(),r[i]||""])));
 }
 
 export function downloadBlob(name,content,type){const blob=new Blob([content],{type}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
@@ -58,7 +53,6 @@ export async function downloadAdminBackup(format="json"){
 }
 
 export function downloadBackup(){return withBusy("admin-backup",()=>downloadAdminBackup("json"))}
-export function downloadEmployeeTemplate(){const fields=MODULES.employees.fields;downloadBlob("قالب-استيراد-الموظفين.csv","\ufeff"+fields.map(f=>csvEscape(f.label)).join(",")+"\n"+fields.map(f=>f.key==="branch"?"المدينة المنورة":f.key==="employment_status"?"نشط":"").join(","),"text/csv;charset=utf-8");toast("تم تنزيل قالب الاستيراد")}
 export function isDemoEmployee(e){return e.is_demo==="نعم"||e.is_demo===true||/^emp\d+$/.test(String(e.id||""))||String(e.notes||"").includes("بيانات تجريبية")}
 export async function bulkDeleteEmployees(demoOnly){
  try{assertAdmin("الحذف الجماعي للمدير فقط")}catch(err){toast(err.message);return}

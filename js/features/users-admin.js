@@ -1,25 +1,25 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=47";
-import { getSettingRaw } from "../domain/settings.js?v=47";
-import { state } from "../core/state.js?v=47";
-import { parsePerms, defaultPerms, assertAdmin } from "../core/permissions.js?v=47";
-import { api } from "../core/api-client.js?v=47";
-import { apiMode } from "../core/config.js?v=47";
-import { dataStore } from "../core/data-store.js?v=47";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=47";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=47";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=47";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=47";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=47";
-import { valueHtml } from "../ui/list-engine.js?v=47";
-import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=47";
-import { openDuplicateEmployees } from "./employees.js?v=47";
-import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=47";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=47";
-import { render } from "../app/router.js?v=47";
-import { icon } from "../ui/icons.js?v=47";
-import { loaderHtml, withPageLoader } from "../ui/loader.js?v=47";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=47";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=48";
+import { getSettingRaw } from "../domain/settings.js?v=48";
+import { state } from "../core/state.js?v=48";
+import { parsePerms, defaultPerms, assertAdmin, ROLES, SPECIAL_PERMS } from "../core/permissions.js?v=48";
+import { api } from "../core/api-client.js?v=48";
+import { apiMode } from "../core/config.js?v=48";
+import { dataStore } from "../core/data-store.js?v=48";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=48";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=48";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=48";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=48";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=48";
+import { valueHtml } from "../ui/list-engine.js?v=48";
+import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=48";
+import { openDuplicateEmployees } from "./employees.js?v=48";
+import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=48";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=48";
+import { render } from "../app/router.js?v=48";
+import { icon } from "../ui/icons.js?v=48";
+import { loaderHtml, withPageLoader } from "../ui/loader.js?v=48";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=48";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
@@ -28,7 +28,7 @@ function paintBackupStatus(status){const el=$("#backupStatus");if(el)el.textCont
 function empAccountsCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("account",20)} حسابات الموظفين (اطلاع فقط)</h3><p class="muted">حساب لكل موظف نشط: اسم المستخدم هو الرقم الوظيفي، والدخول أيضًا برقم الهوية أو الجوال مع الرقم السري المولّد (6 أرقام، يظهر مرة واحدة). الموظف يرى بياناته فقط دون تعديل، ومشكلته يتواصل بها مع شؤون العاملين.</p><div class="toolbar"><button class="btn primary" id="genEmpAccountsBtn">${icon("pin",16)} توليد حسابات الموظفين الناقصة</button><button class="btn" id="printEmpCardsBtn">${icon("iqama",16)} طباعة بطاقات الحسابات</button></div><label style="display:block;margin-top:.7rem">أرقام شؤون العاملين للتواصل (سطر لكل رقم، تظهر للموظف في «حسابي»)<textarea id="hrContacts" rows="2" style="width:100%" placeholder="شؤون العاملين: 05xxxxxxxx">${esc(getSettingRaw("hr_contacts"))}</textarea></label><button class="btn" id="saveHrContacts">حفظ أرقام التواصل</button></div>`}
 function fingerprintCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("fingerprint",20)} ربط جهاز البصمة ZKTeco MB10</h3><p class="muted">الجهاز على شبكة المدرسة الداخلية، والموقع لا يصله مباشرة: وسيط صغير على كمبيوتر داخل المدرسة (مكتبك أو مسؤول شؤون العاملين) يقرأ البصمات كل 5 دقائق ويرفعها هنا. املأ الإعدادات الآن، وبكرة لما يتوفر IP الجهاز نكمل الربط. رقم كل موظف على الجهاز يُكتب في ملفه «رقم الموظف على جهاز البصمة».</p><div class="form-grid"><label>IP جهاز البصمة<input id="fpIp" dir="ltr" placeholder="192.168.1.201" value="${esc(getSettingRaw("fingerprint_ip"))}"></label><label>المنفذ<input id="fpPort" dir="ltr" type="number" value="${esc(getSettingRaw("fingerprint_port","4370"))}"></label><label>بداية الدوام<input id="fpStart" type="time" value="${esc(getSettingRaw("work_start","07:00"))}"></label><label>سماحية التأخير (دقيقة)<input id="fpGrace" type="number" min="0" value="${esc(getSettingRaw("grace_minutes","10"))}"></label></div><div class="toolbar" style="margin-top:.6rem"><button class="btn primary" id="saveFpBtn">حفظ إعدادات البصمة</button><button class="btn" id="fpTokenBtn">${icon("key",16)} توليد رمز الوسيط</button><button class="btn" id="fpTestBtn">اختبار جاهزية الربط</button></div><p class="muted" id="fpStatus">حالة المزامنة: ${esc(getSettingRaw("fingerprint_last_sync","لم تتم مزامنة بعد — بانتظار تشغيل الوسيط على كمبيوتر المدرسة"))}</p></div>`}
 function companySettingsCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("building",20)} إعدادات الشركة</h3><div class="form-grid"><label>رقم واتساب الإرسال (للإرسال مستقبلًا)<input id="waSenderNumber" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(getSettingRaw("whatsapp_sender_number"))}"></label><div><button class="btn primary" id="saveWaSender" style="margin-top:1.35rem">حفظ الرقم</button></div></div><p class="muted">يُحفظ الرقم فقط الآن بصيغة سعودية صحيحة، ولا يوجد أي إرسال واتساب حاليًا. يُستخدم مستقبلًا عند تفعيل WhatsApp Business API.</p></div>`}
-function usersToolbarHtml(){return `<div class="toolbar"><input class="search" id="searchInput" placeholder="بحث باسم المستخدم أو الاسم أو الدور…" value="${esc(state.search)}"><div class="spacer"></div><button class="btn" id="exportBtn">تصدير CSV</button><button class="btn primary" id="addUserBtn">${icon("add",16)} إضافة مستخدم</button></div>
+function usersToolbarHtml(){return `<div class="toolbar"><input class="search" id="searchInput" placeholder="بحث باسم المستخدم أو الاسم أو الدور…" value="${esc(state.search)}"><div class="spacer"></div><button class="btn" id="exportBtn">تصدير</button><button class="btn primary" id="addUserBtn">${icon("add",16)} إضافة مستخدم</button></div>
  `}
 function usersKpiHtml(kpi={}){return `<div class="grid kpi">${[["permissions","كل المستخدمين",kpi.total??"—"],["crown","مديرو نظام نشطون",kpi.adminActive??"—"],["check","نشطون",kpi.active??"—"],["ban","موقوفون",kpi.suspended??"—"]].map(x=>`<div class="card kpi-card"><div class="icon">${icon(x[0],26)}</div><b>${x[2]}</b><span>${x[1]}</span></div>`).join("")}</div>
  `}
@@ -41,6 +41,60 @@ function usersTableHtml(res){const rows=res.rows;return `<div class="card" style
  <p class="muted">كلمات المرور 6 حروف على الأقل وتُحفظ مجزأة في الخادم فقط. إيقاف أو حذف أو تغيير دور/صلاحيات أي مستخدم ينهي جلساته. لا يمكن إيقاف أو حذف نفسك أو آخر مدير نظام نشط.</p></div>
  `}
 function auditCardHtml(res){if(!res)return `<div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} آخر نشاط في سجل التدقيق</h3><div class="empty"><p>تعذر تحميل سجل التدقيق الآن.</p><button class="btn primary" id="auditRetry">إعادة المحاولة</button></div></div>`;const audits=res.rows;return `<div class="card" style="margin-top:1rem"><h3>${icon("audit",20)} آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>${pagerHtml("audit-card",res.total)}`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`}
+
+
+// مصفوفة الصلاحيات: لكل قسم منع/عرض/إضافة/تعديل/حذف/كامل + صلاحيات خاصة.
+const PERM_OPTIONS=[["","منع"],["view","عرض فقط"],["create","عرض + إضافة"],["update","عرض + تعديل"],["delete","عرض + حذف"],["edit","كامل (عرض/إضافة/تعديل/حذف)"]];
+function permValue(v){if(!v)return "";if(typeof v==="object"){const a=["create","update","delete"].filter(x=>v[x]);return a.length===3?"edit":a.length===1?a[0]:"view"}return v}
+export function permMatrixHtml(perms,prefix){
+ return `<div class="perm-grid">${PERM_MODULES.map(m=>`<label class="perm-item"><span>${icon(MODULES[m].icon,16)} ${esc(MODULES[m].title)}</span><select name="${prefix}${m}" ${m==="users"?"disabled":""}>${PERM_OPTIONS.map(([v,l])=>`<option value="${v}" ${permValue(perms[m])===v?"selected":""}>${l}</option>`).join("")}</select></label>`).join("")}</div>
+ <h4 style="margin:.8rem 0 .3rem">صلاحيات خاصة</h4><div class="perm-grid">${Object.entries(SPECIAL_PERMS).map(([k,l])=>`<label class="perm-item"><span>${esc(l)}</span><input type="checkbox" name="${prefix}special_${k}" ${perms[k]===true||perms[k]==="edit"?"checked":""} style="width:auto"></label>`).join("")}</div>`;
+}
+export function readPermMatrix(fd,prefix){
+ const permissions={};
+ PERM_MODULES.forEach(m=>{const v=m==="users"?"":fd.get(prefix+m);if(v)permissions[m]=v});
+ Object.keys(SPECIAL_PERMS).forEach(k=>{if(fd.get(prefix+"special_"+k))permissions[k]=true});
+ return permissions;
+}
+export function applyPermMatrix(root,prefix,perms){
+ PERM_MODULES.forEach(m=>{const sel=root.querySelector(`[name="${prefix}${m}"]`);if(sel&&!sel.disabled)sel.value=permValue(perms[m])});
+ Object.keys(SPECIAL_PERMS).forEach(k=>{const cb=root.querySelector(`[name="${prefix}special_${k}"]`);if(cb)cb.checked=perms[k]===true||perms[k]==="edit"});
+}
+// نسخ سريع من دور آخر كنقطة بداية ثم التعديل قبل الحفظ.
+export function copyFromRoleHtml(id){
+ return `<div class="toolbar" style="margin:.5rem 0"><label>نسخ سريع من دور آخر <select id="${id}"><option value="">اختر دورًا للنسخ منه</option>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("")}</select></label></div>`;
+}
+function bindCopyFrom(selectId,root,prefix){
+ const sel=document.getElementById(selectId);if(!sel)return;
+ sel.onchange=()=>{if(!sel.value)return;applyPermMatrix(root,prefix,defaultPerms(sel.value));toast("تم نسخ صلاحيات "+ROLES[sel.value].label+" — عدّل عليها ثم احفظ")};
+}
+let rolePermsData=null;
+async function loadRolePerms(){
+ if(!apiMode()){rolePermsData={roles:Object.fromEntries(Object.entries(ROLES).map(([k,v])=>[k,{...v,saved:false,permissions:defaultPerms(k)}]))};return rolePermsData}
+ rolePermsData=await api("getRolePermissions",{});
+ state.rolePerms={};Object.entries(rolePermsData.roles).forEach(([k,v])=>{if(v.saved)state.rolePerms[k]=v.permissions});
+ return rolePermsData;
+}
+function rolePermsCardHtml(){
+ return `<div class="card" style="margin-bottom:1rem"><h3>${icon("permissions",20)} صلاحيات الأدوار</h3><p class="muted">عدّل صلاحيات أي دور وتُحفظ في قاعدة البيانات وتسري فورًا على كل من يحمل الدور، إلا من له صلاحيات مخصصة تتجاوز دوره. صلاحيات مدير النظام كاملة دائمًا ولا تُعدّل.</p><div class="toolbar"><label>الدور <select id="rolePermSelect">${Object.entries(ROLES).filter(([k])=>k!=="admin").map(([k,v])=>`<option value="${k}">${v.label} — ${v.description}</option>`).join("")}</select></label></div><div id="rolePermMatrix">${loaderHtml("")}</div></div>`;
+}
+async function paintRoleMatrix(){
+ const host=$("#rolePermMatrix");if(!host)return;
+ try{
+  const data=rolePermsData||await loadRolePerms();
+  const role=$("#rolePermSelect").value;
+  const perms=data.roles[role]?.permissions||defaultPerms(role);
+  host.innerHTML=`<form id="rolePermForm">${copyFromRoleHtml("roleCopyFrom")}${permMatrixHtml(perms,"roleperm_")}<div class="form-actions"><button class="btn primary" type="submit">حفظ صلاحيات الدور</button></div></form>`;
+  bindCopyFrom("roleCopyFrom",host,"roleperm_");
+  $("#rolePermForm").onsubmit=async e=>{e.preventDefault();await withBusy(e.target.querySelector('button[type="submit"]'),guardHandler(async()=>{
+    const permissions=readPermMatrix(new FormData(e.target),"roleperm_");
+    if(apiMode())await api("saveRolePermissions",{role,permissions});
+    state.rolePerms=state.rolePerms||{};state.rolePerms[role]=permissions;
+    if(rolePermsData?.roles?.[role]){rolePermsData.roles[role].permissions=permissions;rolePermsData.roles[role].saved=true}
+    toast("تم حفظ صلاحيات دور "+ROLES[role].label+" وتسري فورًا");render();
+  }))};
+ }catch(err){host.innerHTML=`<div class="empty">تعذر تحميل صلاحيات الأدوار: ${esc(err.message||"")}</div>`}
+}
 
 let usersSearchTimer=null;
 export async function renderUsers(){
@@ -66,7 +120,7 @@ export async function renderUsers(){
  const totalAll=dataStore.countFor("users")??usersRes.total;
  const kpi={total:totalAll,adminActive:adminRes?adminRes.total:undefined,active:activeRes?activeRes.total:undefined,suspended:activeRes?Math.max(0,totalAll-activeRes.total):undefined};
  const errorLogRes=errorLogSettled.status==="fulfilled"?errorLogSettled.value:null;
- $("#content").innerHTML=dupCardHtml()+backupCardHtml()+errorLogCardHtml(errorLogRes)+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
+ $("#content").innerHTML=rolePermsCardHtml()+dupCardHtml()+backupCardHtml()+errorLogCardHtml(errorLogRes)+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
  const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;resetPage("users-list");const pos=e.target.selectionStart;clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(async()=>{await withPageLoader(()=>renderUsers());const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}},300)};
  $("#exportBtn").onclick=guardHandler(async()=>{const all=await dataStore.fetchAllFiltered("users",{search:state.search.trim()});exportCSV("users",all.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})))});
  fetchBackupStatus().then(paintBackupStatus);
@@ -74,6 +128,7 @@ export async function renderUsers(){
  const bkTrig=$("#dbBackupTriggerBtn");if(bkTrig)bkTrig.onclick=guardHandler(()=>withBusy(bkTrig,async()=>{const st=await installDailyBackup();if(st)paintBackupStatus(st)}));
  const dupB=$("#dupEmployeesBtn");if(dupB)dupB.onclick=guardHandler(()=>withBusy(dupB,openDuplicateEmployees));const dbJ=$("#dbBackupJsonBtn");if(dbJ)dbJ.onclick=guardHandler(()=>withBusy(dbJ,()=>downloadAdminBackup("json")));const dbX=$("#dbBackupExcelBtn");if(dbX)dbX.onclick=guardHandler(()=>withBusy(dbX,()=>downloadAdminBackup("excel")));
  $("#addUserBtn").onclick=()=>openUserForm(null);
+ const rps=$("#rolePermSelect");if(rps){rps.onchange=paintRoleMatrix;paintRoleMatrix()}
  $("#saveWaSender").onclick=guardHandler(()=>withBusy($("#saveWaSender"),async()=>{const mobile=normalizeSaudiMobile($("#waSenderNumber").value);if(!mobile){toast("اكتب رقم جوال سعودي صحيح بصيغة 05xxxxxxxx");return}const value=mobile.intl;const old=(state.data.settings||[]).find(x=>x.key==="whatsapp_sender_number");await saveRow("settings",{id:old?.id||uid("set"),key:"whatsapp_sender_number",value,effective_from:today(),description:"رقم واتساب إرسال الشركة - للإرسال مستقبلًا عند تفعيل WhatsApp Business API"},false);toast("تم حفظ رقم واتساب الإرسال "+value);render()}));
  bindPagers(renderUsers);
  bindErrorLog(renderUsers);
@@ -105,7 +160,7 @@ export async function openUserForm(u){
  // قائمة الموظفين لنموذج الربط/النطاق فقط: تُجلب عند فتح النموذج لا
  // عند فتح القسم، وفشلها لا يمنع فتح النموذج (خيارات أضيق فقط).
  try{await ensureEmployeesLookup()}catch(err){console.warn("employees lookup",err)}
- const isNew=!u,role=u?.role||"hr",perms=role==="employee"?defaultPerms("employee"):(parsePerms(u?.permissions)||defaultPerms(role));
+ const isNew=!u,role=u?.role||"hr",perms=parsePerms(u?.permissions)||defaultPerms(role);
  $("#modalTitle").textContent=isNew?"إضافة مستخدم":"تعديل المستخدم والصلاحيات";
  $("#modalBody").innerHTML=`<form id="userForm"><div class="form-grid">
  <label>اسم المستخدم<input name="username" dir="ltr" required value="${esc(u?.username||"")}" placeholder="مثال: hr.madinah"></label>
@@ -118,14 +173,15 @@ export async function openUserForm(u){
  ${isNew?`<label>كلمة المرور (6 حروف على الأقل)<input name="password" type="password" minlength="6" required autocomplete="new-password"></label><label>تأكيد كلمة المرور<input name="password2" type="password" minlength="6" required autocomplete="new-password"></label>`:`<p class="muted">لتغيير كلمة المرور استخدم زر «إعادة كلمة المرور» في القائمة.</p>`}
  </div>
  <h3 style="margin:1rem 0 .4rem">الصلاحيات التفصيلية لكل قسم</h3>
- <p class="muted">مدير النظام له كل الصلاحيات دائمًا. تغيير الدور يملأ الصلاحيات الافتراضية، وبعدها عدّل أي قسم: منع / عرض فقط / عرض وتعديل. قسم مديري النظام نفسه للمدير فقط مهما اخترت.</p>
- <div class="perm-grid">${PERM_MODULES.map(m=>`<label class="perm-item"><span>${icon(MODULES[m].icon,16)} ${esc(MODULES[m].title)}</span><select name="perm_${m}" ${m==="users"?"disabled":""}><option value="" ${!perms[m]?"selected":""}>منع</option><option value="view" ${perms[m]==="view"?"selected":""}>عرض فقط</option><option value="edit" ${perms[m]==="edit"?"selected":""}>عرض وتعديل</option></select></label>`).join("")}</div>
+ <p class="muted">مدير النظام له كل الصلاحيات دائمًا. الصلاحيات هنا مخصصة لهذا الشخص وتتجاوز دوره. أو انسخ سريعًا من دور آخر كنقطة بداية ثم عدّل قبل الحفظ. قسم مديري النظام نفسه للمدير فقط مهما اخترت.</p>
+ ${copyFromRoleHtml("userCopyFrom")}${permMatrixHtml(perms,"perm_")}
  <div class="form-actions"><button class="btn primary" type="submit">${isNew?"إنشاء المستخدم":"حفظ التعديلات"}</button><button class="btn" type="button" id="cancelForm">إلغاء</button></div></form>`;
  $("#modal").classList.remove("hidden");$("#cancelForm").onclick=closeModal;
- $("#userRole").onchange=e=>{const d=defaultPerms(e.target.value);PERM_MODULES.forEach(m=>{const sel=document.querySelector(`[name="perm_${m}"]`);if(sel&&!sel.disabled)sel.value=e.target.value==="admin"?"edit":(d[m]||"")})};
+ $("#userRole").onchange=e=>applyPermMatrix(document,"perm_",e.target.value==="admin"?Object.fromEntries(PERM_MODULES.map(m=>[m,"edit"])):defaultPerms(e.target.value));
+ bindCopyFrom("userCopyFrom",document,"perm_");
  $("#userForm").onsubmit=async e=>{e.preventDefault();await withBusy(e.target.querySelector('button[type="submit"]'),guardHandler(async()=>{const fd=new FormData(e.target);
   if(isNew&&fd.get("password")!==fd.get("password2")){toast("كلمتا المرور غير متطابقتين");return}
-  const permissions={};PERM_MODULES.forEach(m=>{const v=m==="users"?"":fd.get("perm_"+m);if(v)permissions[m]=v});
+  const permissions=readPermMatrix(fd,"perm_");
   const obj={id:u?.id||"",username:String(fd.get("username")).trim(),display_name:String(fd.get("display_name")).trim(),role:fd.get("role"),employee_id:fd.get("employee_id")||"",status:fd.get("status"),branch_scope:fd.get("branch_scope"),department_scope:fd.get("department_scope"),permissions:JSON.stringify(permissions)};
   if(isNew)obj.password=fd.get("password");
   await saveUser(obj);closeModal();toast(isNew?"تم إنشاء المستخدم":"تم حفظ المستخدم والصلاحيات");render()}))};

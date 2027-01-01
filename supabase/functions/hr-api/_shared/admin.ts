@@ -18,7 +18,7 @@ export async function saveUser(actor: HrUser, row: Row): Promise<Row> {
   requireAdmin(actor);
   const username = String(row.username || "").trim();
   if (!username) throw new Error("اسم المستخدم مطلوب");
-  const roles = ["admin","hr","payroll","manager","viewer","employee"];
+  const roles = ["admin","hr","payroll","manager","supervisor","viewer","employee"];
   if (!roles.includes(String(row.role))) throw new Error("دور غير صحيح");
   const users = await select("users", "select=*");
   const old = row.id

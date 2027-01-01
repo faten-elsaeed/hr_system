@@ -74,3 +74,7 @@ payroll/الموظف (جدوله)؛ `bonus_deductions` admin/hr/payroll والم
 admin/hr/manager، والموظف يحدث حالة مهمته فقط وحالة «متأخرة» محسوبة من
 الاستحقاق؛ `leave_balance_adjustments` admin/hr والموظف يعرض تعديلاته؛
 `circular_reads` عرض فقط ولا تُكتب إلا بـ markCircularRead.
+
+- `employeeDirectory`: دليل موظفين آمن (الاسم/القسم/الفرع) لاختيار مستلم البريد الداخلي؛ `mail_unread_count` يأتي مع bootstrapLite/with_counts؛ الإرسال للكل (`recipient_type=all`) للإدارة/شؤون العاملين أو صلاحية بريد صريحة فقط، والخادم يرفضه من الموظف العادي.
+- `getRolePermissions`/`saveRolePermissions` (admin فقط): مصفوفة صلاحيات كل دور (عرض/إضافة/تعديل/حذف لكل قسم + صلاحيات خاصة mail_broadcast/approve_requests/generate_payroll) محفوظة في جدول `role_permissions` وتسري فورًا؛ دور admin مقفل كاملًا. صلاحيات مستخدم مخصصة (`users.permissions`) تتجاوز دوره. `bootstrapLite` يرجع `effective_permissions`. يحتاج migration `20270101000600_role_permissions.sql` وإعادة نشر function.
+- قاعدة دائمة: أي ميزة جديدة تُضاف لقائمة الصلاحيات (مصفوفة CRUD أو صلاحية خاصة)، وإن كانت لدور افتراضيًا يُعدَّل بذر الدور في الخادم والواجهة معًا.

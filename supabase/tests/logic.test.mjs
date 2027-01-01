@@ -396,3 +396,52 @@ test("تحقق حمولة الطلب: إجازة معكوسة وسلفة سال�
     { start_date: "2027-02-01", end_date: "2027-02-05", days: 5 });
   validateRequestPayload("سلفة", { amount: 5000, installment: 500 });
 });
+
+import { canBroadcastMail, mailUnreadFor } from "../functions/hr-api/_shared/permissions.ts";
+
+test("البريد: البث للكل للإدارة/شؤون العاملين أو صلاحية صريحة فقط", () => {
+  assert.equal(canBroadcastMail({ role: "admin" }, {}), true);
+  assert.equal(canBroadcastMail({ role: "hr" }, {}), true);
+  assert.equal(canBroadcastMail({ role: "manager" }, { mailbox: "edit" }), true);
+  assert.equal(canBroadcastMail({ role: "manager" }, { mailbox: "view" }), false);
+  assert.equal(canBroadcastMail({ role: "employee" }, { mailbox: "edit" }), false);
+  assert.equal(canBroadcastMail({ role: "viewer" }, { mailbox: "edit" }), false);
+});
+
+test("البريد: غير المقروء حسب المستلم والقارئ والمرسل", () => {
+  const emp = { id: "e1", department: "الرياضيات" };
+  const user = { role: "employee", username: "e1", employee_id: "e1" };
+  assert.equal(mailUnreadFor({ recipient_type: "employee", employee_id: "e1", status: "جديدة" }, user, emp), true);
+  assert.equal(mailUnreadFor({ recipient_type: "employee", employee_id: "e1", status: "مقروءة" }, user, emp), false);
+  assert.equal(mailUnreadFor({ recipient_type: "all", sender_employee_id: "e2", read_by: "" }, user, emp), true);
+  assert.equal(mailUnreadFor({ recipient_type: "all", sender_employee_id: "e2", read_by: "e1" }, user, emp), false);
+  assert.equal(mailUnreadFor({ recipient_type: "department", department: "الرياضيات", sender_employee_id: "e2" }, user, emp), true);
+  assert.equal(mailUnreadFor({ recipient_type: "department", department: "العلوم", sender_employee_id: "e2" }, user, emp), false);
+  assert.equal(mailUnreadFor({ recipient_type: "hr", sender_employee_id: "e1" }, user, emp), false);
+  assert.equal(mailUnreadFor({ recipient_type: "hr", status: "جديدة" }, { role: "hr", username: "hr1" }, null), true);
+  assert.equal(mailUnreadFor({ recipient_type: "hr", status: "جديدة" }, { role: "manager", username: "m1" }, null), false);
+});
+
+import { setRolePermsCache, permAllows } from "../functions/hr-api/_shared/permissions.ts";
+
+test("الصلاحيات: دور معدّل من قاعدة البيانات يسري، والمخصص يتجاوز الدور", () => {
+  setRolePermsCache([{ role: "manager", permissions: { employees: "view", leaves: "create", mail_broadcast: true } }]);
+  const mgr = { role: "manager", username: "m1" };
+  assert.equal(effectivePerms(mgr).employees, "view");
+  assert.equal(permAllows(effectivePerms(mgr).leaves, "create"), true);
+  assert.equal(permAllows(effectivePerms(mgr).leaves, "delete"), false);
+  assert.throws(() => allowed(mgr, "employees", "delete"), /حذف/);
+  const custom = { role: "manager", username: "m2",
+    permissions: JSON.stringify({ employees: "edit", payroll: "view" }) };
+  assert.equal(effectivePerms(custom).employees, "edit");
+  assert.equal(effectivePerms(custom).leaves, undefined);
+  setRolePermsCache([]);
+  // البذرة الافتراضية لمدرسة سعودية: المشرف يرى فريقه عرضًا، والمعلم منصته فقط
+  const sup = effectivePerms({ role: "supervisor", username: "s1" });
+  assert.equal(sup.employees, "view");
+  assert.equal(sup.evaluations, "edit");
+  assert.equal(sup.payroll, undefined);
+  const teacher = effectivePerms({ role: "employee", username: "t1" });
+  assert.equal(teacher.payroll, "view");
+  assert.equal(teacher.users, undefined);
+});

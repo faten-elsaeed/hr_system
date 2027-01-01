@@ -1,22 +1,22 @@
 // المرحلة الرابعة: جدولي ومهامي ورصيد إجازاتي والتعاميم في منصة الموظف،
 // ومركز الإعدادات المصنف. البيانات مقيدة بالموظف المرتبط في الخادم أصلًا،
 // والفلترة هنا عرضية فوقها.
-import { MODULES } from "../domain/modules-registry.js?v=47";
-import { getSetting } from "../domain/settings.js?v=47";
-import { state } from "../core/state.js?v=47";
-import { canModule } from "../core/permissions.js?v=47";
-import { saveRow } from "../core/repository.js?v=47";
-import { sameId } from "../core/validation.js?v=47";
-import { $, $$, esc, fmtDate, today } from "../ui/dom.js?v=47";
-import { withBusy, guardHandler, toast } from "../ui/toast.js?v=47";
-import { goTo, render } from "../app/router.js?v=47";
-import { icon } from "../ui/icons.js?v=47";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=47";
-import { dataStore } from "../core/data-store.js?v=47";
-import { api } from "../core/api-client.js?v=47";
-import { apiMode } from "../core/config.js?v=47";
-import { errorMessage } from "../core/errors.js?v=47";
-import { myEmployee } from "./my-account.js?v=47";
+import { MODULES } from "../domain/modules-registry.js?v=48";
+import { getSetting } from "../domain/settings.js?v=48";
+import { state } from "../core/state.js?v=48";
+import { canModule } from "../core/permissions.js?v=48";
+import { saveRow } from "../core/repository.js?v=48";
+import { sameId } from "../core/validation.js?v=48";
+import { $, $$, esc, fmtDate, today } from "../ui/dom.js?v=48";
+import { withBusy, guardHandler, toast } from "../ui/toast.js?v=48";
+import { goTo, render } from "../app/router.js?v=48";
+import { icon } from "../ui/icons.js?v=48";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=48";
+import { dataStore } from "../core/data-store.js?v=48";
+import { api } from "../core/api-client.js?v=48";
+import { apiMode } from "../core/config.js?v=48";
+import { errorMessage } from "../core/errors.js?v=48";
+import { myEmployee } from "./my-account.js?v=48";
 
 async function ownOrMessage() {
   let e = myEmployee();

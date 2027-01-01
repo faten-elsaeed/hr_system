@@ -14,8 +14,9 @@ import {
   createBackup,
 } from "./_shared/backup.ts";
 import {
-  bootstrap, bootstrapLite, collectionsAction, deleteCollection,
-  saveCollection, SERVER_VERSION,
+  bootstrap, bootstrapLite, collectionsAction, deleteCollection, employeeDirectory,
+  getRolePermissions, loadRolePerms, saveCollection, saveRolePermissions,
+  SERVER_VERSION,
 } from "./_shared/collections.ts";
 import {
   adminErrorDigestInstallTrigger, adminErrorDigestNow, adminErrorLog,
@@ -73,6 +74,7 @@ Deno.serve(async (req: Request) => {
 
     const user = await requireUser(body.token);
     actor = user;
+    await loadRolePerms();
     if (mustChangePassword(user) && action !== "changePassword" && action !== "logout") {
       throw new Error("يجب تغيير كلمة المرور المؤقتة أولًا");
     }
@@ -117,6 +119,9 @@ Deno.serve(async (req: Request) => {
       case "mobilePunch": return jsonOut(await mobilePunch(user, body));
       case "approveRequest": return jsonOut(await actOnRequest(user, body, "معتمد"));
       case "rejectRequest": return jsonOut(await actOnRequest(user, body, "مرفوض"));
+      case "getRolePermissions": return jsonOut(await getRolePermissions(user));
+      case "saveRolePermissions": return jsonOut(await saveRolePermissions(user, body));
+      case "employeeDirectory": return jsonOut(await employeeDirectory());
       case "myApprovals": return jsonOut(await myPendingApprovals(user));
       case "leaveBalance": return jsonOut(await leaveBalance(user, body));
       case "markCircularRead": return jsonOut(await markCircularRead(user, body));
