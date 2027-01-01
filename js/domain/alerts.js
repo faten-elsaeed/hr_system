@@ -1,6 +1,6 @@
 // التنبيهات المحسوبة من تواريخ الانتهاء + التنبيهات المحفوظة.
-import { state, empName } from "../core/state.js?v=49";
-import { daysUntil } from "../ui/dom.js?v=49";
+import { state, empName } from "../core/state.js?v=50";
+import { daysUntil } from "../ui/dom.js?v=50";
 
 // مجموعات حساب التنبيهات (اسم الموظف يأتي داخل الصف من الخادم).
 export const ALERT_BUNDLE = ["alerts", "contracts", "iqamas", "work_permits", "passports", "medical", "documents", "gov_tasks", "custody"];

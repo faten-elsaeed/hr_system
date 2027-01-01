@@ -1,25 +1,25 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=49";
-import { getSettingRaw } from "../domain/settings.js?v=49";
-import { state } from "../core/state.js?v=49";
-import { parsePerms, defaultPerms, assertAdmin, ROLES, SPECIAL_PERMS } from "../core/permissions.js?v=49";
-import { api } from "../core/api-client.js?v=49";
-import { apiMode } from "../core/config.js?v=49";
-import { dataStore } from "../core/data-store.js?v=49";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=49";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=49";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=49";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=49";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=49";
-import { valueHtml } from "../ui/list-engine.js?v=49";
-import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=49";
-import { openDuplicateEmployees } from "./employees.js?v=49";
-import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=49";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=49";
-import { render } from "../app/router.js?v=49";
-import { icon } from "../ui/icons.js?v=49";
-import { loaderHtml, withPageLoader } from "../ui/loader.js?v=49";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=49";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=50";
+import { getSettingRaw } from "../domain/settings.js?v=50";
+import { state } from "../core/state.js?v=50";
+import { parsePerms, defaultPerms, assertAdmin, ROLES, SPECIAL_PERMS } from "../core/permissions.js?v=50";
+import { api } from "../core/api-client.js?v=50";
+import { apiMode } from "../core/config.js?v=50";
+import { dataStore } from "../core/data-store.js?v=50";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=50";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=50";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=50";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=50";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=50";
+import { valueHtml } from "../ui/list-engine.js?v=50";
+import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=50";
+import { openDuplicateEmployees } from "./employees.js?v=50";
+import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=50";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=50";
+import { render } from "../app/router.js?v=50";
+import { icon } from "../ui/icons.js?v=50";
+import { loaderHtml, withPageLoader } from "../ui/loader.js?v=50";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=50";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
@@ -76,7 +76,7 @@ async function loadRolePerms(){
  return rolePermsData;
 }
 function rolePermsCardHtml(){
- return `<div class="card" style="margin-bottom:1rem"><h3>${icon("permissions",20)} صلاحيات الأدوار</h3><p class="muted">عدّل صلاحيات أي دور وتُحفظ في قاعدة البيانات وتسري فورًا على كل من يحمل الدور، إلا من له صلاحيات مخصصة تتجاوز دوره. صلاحيات مدير النظام كاملة دائمًا ولا تُعدّل.</p><div class="toolbar"><label>الدور <select id="rolePermSelect">${Object.entries(ROLES).filter(([k])=>k!=="admin").map(([k,v])=>`<option value="${k}">${v.label} — ${v.description}</option>`).join("")}</select></label></div><div id="rolePermMatrix">${loaderHtml("")}</div></div>`;
+ return `<div class="card" style="margin-bottom:1rem"><h3>${icon("permissions",20)} صلاحيات الأدوار</h3><p class="muted">عدّل صلاحيات أي دور وتُحفظ في قاعدة البيانات وتسري فورًا على كل من يحمل الدور، إلا من له صلاحيات مخصصة تتجاوز دوره. صلاحيات مدير النظام كاملة دائمًا ولا تُعدّل.</p><div class="toolbar"><label>الدور <select id="rolePermSelect">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v.label} — ${v.description}</option>`).join("")}</select></label></div><div id="rolePermMatrix">${loaderHtml("")}</div></div>`;
 }
 async function paintRoleMatrix(){
  const host=$("#rolePermMatrix");if(!host)return;
@@ -84,6 +84,7 @@ async function paintRoleMatrix(){
   const data=rolePermsData||await loadRolePerms();
   const role=$("#rolePermSelect").value;
   const perms=data.roles[role]?.permissions||defaultPerms(role);
+  if(role==="admin"){host.innerHTML=`<p class="muted">مدير النظام له كل الصلاحيات دائمًا، وهذا الدور مقفل للعرض فقط ولا يُعدّل. يمكنك إعطاء الدور لأي حساب من تعديل الشخص بالأسفل.</p><fieldset disabled>${permMatrixHtml({...Object.fromEntries(PERM_MODULES.map(m=>[m,"edit"])),...Object.fromEntries(Object.keys(SPECIAL_PERMS).map(k=>[k,true]))},"roleperm_")}</fieldset>`;return}
   host.innerHTML=`<form id="rolePermForm">${copyFromRoleHtml("roleCopyFrom")}${permMatrixHtml(perms,"roleperm_")}<div class="form-actions"><button class="btn primary" type="submit">حفظ صلاحيات الدور</button></div></form>`;
   bindCopyFrom("roleCopyFrom",host,"roleperm_");
   $("#rolePermForm").onsubmit=async e=>{e.preventDefault();await withBusy(e.target.querySelector('button[type="submit"]'),guardHandler(async()=>{

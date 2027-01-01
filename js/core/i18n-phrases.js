@@ -24,6 +24,7 @@ export const PHRASES = {
   "اختر دورًا للنسخ منه": "Choose a role to copy from",
   "تم نسخ صلاحيات": "Copied permissions of",
   "— عدّل عليها ثم احفظ": "— edit then save",
+  "مدير النظام له كل الصلاحيات دائمًا، وهذا الدور مقفل للعرض فقط ولا يُعدّل. يمكنك إعطاء الدور لأي حساب من تعديل الشخص بالأسفل.": "The system admin always has all permissions; this role is locked and view-only. You can assign it to any account from editing the person below.",
   "صلاحيات الأدوار": "Role permissions",
   "عدّل صلاحيات أي دور وتُحفظ في قاعدة البيانات وتسري فورًا على كل من يحمل الدور، إلا من له صلاحيات مخصصة تتجاوز دوره. صلاحيات مدير النظام كاملة دائمًا ولا تُعدّل.": "Edit any role's permissions; saved in the database and applied immediately to everyone with that role, except users with custom permissions overriding their role. System admin permissions are always full and cannot be edited.",
   "حفظ صلاحيات الدور": "Save role permissions",

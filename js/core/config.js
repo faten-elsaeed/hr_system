@@ -6,7 +6,7 @@ export const HR_CONFIG = {
   DEMO_MODE: false
 };
 // إصدار الواجهة يظهر في سجل الأخطاء لربط الخطأ بالنسخة المنشورة.
-export const APP_VERSION = "hr-web-v49-2027-01-01";
+export const APP_VERSION = "hr-web-v50-2027-01-01";
 // توافق رجعي: أي كود خارجي قديم يقرأ window.HR_CONFIG يظل يعمل.
 if (typeof window !== "undefined") window.HR_CONFIG = HR_CONFIG;
 
