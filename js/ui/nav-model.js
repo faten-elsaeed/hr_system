@@ -4,17 +4,15 @@
 // أيقونة كل مجموعة في القائمة (أسماء من سجل js/ui/icons.js)
 export const GROUP_ICONS = {
   "الرئيسية": "dashboard",
-  "إدارة النظام": "permissions",
-  "الخدمات الذاتية": "account",
+  "منصة الموظف": "account",
   "العاملون": "employees",
-  "الوثائق الحكومية": "government",
-  "التأمينات": "insurance",
-  "الوقت والإجازات": "attendance",
+  "الحضور والوقت": "attendance",
   "الرواتب": "payroll",
-  "الأداء": "evaluations",
-  "الامتثال": "discipline",
-  "الإدارة": "reports",
-  "الخدمات": "whatsapp",
+  "الوثائق والامتثال": "government",
+  "الأداء والانضباط": "evaluations",
+  "طلبات الموظفين": "requests",
+  "الإعدادات": "settings",
+  "إدارة النظام": "permissions",
 };
 export const groupIcon = group => GROUP_ICONS[group] || "documents";
 
@@ -54,7 +52,7 @@ export function nextOpenGroup(openGroup, currentGroup, clickedGroup) {
   return resolveOpenGroup(openGroup, currentGroup) === clickedGroup ? null : clickedGroup;
 }
 
-const GROUP_ORDER = ["الرئيسية", "إدارة النظام"];
+const GROUP_ORDER = ["الرئيسية", "منصة الموظف", "العاملون", "الحضور والوقت", "الرواتب", "الوثائق والامتثال", "الأداء والانضباط", "طلبات الموظفين", "الإعدادات", "إدارة النظام"];
 export function sortNavGroups(groups) {
   return [...groups].sort((a, b) => {
     const ia = GROUP_ORDER.indexOf(a[0]), ib = GROUP_ORDER.indexOf(b[0]);

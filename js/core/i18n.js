@@ -1,7 +1,7 @@
 // بنية ترجمة نظيفة قابلة للتوسع: قاموس مفاتيح للشل والعناصر المشتركة،
 // وعناوين الأقسام والمجموعات، وتسميات الحقول تُشتق من مفتاح الحقل
 // مع تجاوزات للمصطلحات الشائعة. البيانات نفسها لا تُترجم أبدًا.
-import { storageGet, storageSet } from "./state.js?v=43";
+import { storageGet, storageSet } from "./state.js?v=44";
 
 const DICT = {
   appName: ["شؤون العاملين", "Human Resources"],
@@ -42,7 +42,11 @@ const DICT = {
 };
 
 const MODULE_EN = {
-  dashboard: "Dashboard", my_account: "My Account", mailbox: "Internal Mail",
+  dashboard: "Dashboard", my_account: "My Portal", my_profile: "My Profile",
+  my_attendance: "My Attendance", my_leaves: "My Leaves", my_loans: "My Loans",
+  my_payslips: "My Payslips", my_custody: "My Custody", my_documents: "My Documents",
+  my_warnings: "My Warnings", my_evaluations: "My Evaluations", my_requests: "My Requests",
+  mailbox: "Internal Mail",
   employee_requests: "Employee Requests", employee_movements: "Employee Movements",
   custody: "Custody & Assets", employees: "Employee Files", dependents: "Dependents",
   contracts: "Contracts & Qiwa", iqamas: "Iqamas", work_permits: "Work Permits",
@@ -52,15 +56,15 @@ const MODULE_EN = {
   eosb: "End of Service", discipline: "Discipline", evaluations: "Evaluation & Training",
   nitaqat: "Nitaqat & Saudization", documents: "Documents", alerts: "Alerts",
   whatsapp: "WhatsApp Services", reports: "Reports & Calculators",
-  users: "System Admins & Permissions", audit: "Audit Log",
+  branches: "Branches & Locations", users: "System Admins & Permissions", audit: "Audit Log",
   settings: "Settings & Rules", about: "About the System"
 };
 
 const GROUP_EN = {
-  "الرئيسية": "Main", "الخدمات الذاتية": "Self Service", "العاملون": "Employees",
-  "الوثائق الحكومية": "Government Documents", "التأمينات": "Insurance",
-  "الوقت والإجازات": "Time & Leaves", "الرواتب": "Payroll", "الأداء": "Performance",
-  "الامتثال": "Compliance", "الخدمات": "Services", "الإدارة": "Management",
+  "الرئيسية": "Main", "منصة الموظف": "Employee Portal", "العاملون": "Employees",
+  "الحضور والوقت": "Attendance & Time", "الرواتب": "Payroll",
+  "الوثائق والامتثال": "Documents & Compliance", "الأداء والانضباط": "Performance & Discipline",
+  "طلبات الموظفين": "Employee Requests", "الإعدادات": "Settings",
   "إدارة النظام": "System Administration"
 };
 
@@ -126,7 +130,7 @@ export function applyLang() {
 // النص الأصلي يُحفظ ويُستعاد عند الرجوع للعربية، وقيم الخيارات لا تتغير
 // أبدًا (تُثبَّت value قبل ترجمة نص العرض). البيانات المدخلة تبقى كما هي؛
 // ما يُترجم هو نصوص الواجهة والخيارات الثابتة ورسائل الخادم المعروفة.
-import { PHRASES } from "./i18n-phrases.js?v=43";
+import { PHRASES } from "./i18n-phrases.js?v=44";
 
 const PHRASE_KEYS = Object.keys(PHRASES).sort((a, b) => b.length - a.length);
 const AR_RE = /[\u0600-\u06FF]/;

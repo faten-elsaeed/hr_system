@@ -1,20 +1,20 @@
 // العاملون: كشف/دمج المكرر والملف الكامل بتبويبات تُحمَّل عند النقر.
-import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=43";
-import { state } from "../core/state.js?v=43";
-import { canModule, assertAdmin } from "../core/permissions.js?v=43";
-import { api } from "../core/api-client.js?v=43";
-import { apiMode } from "../core/config.js?v=43";
-import { dataStore, refreshCollections } from "../core/data-store.js?v=43";
-import { audit, saveDemo } from "../core/repository.js?v=43";
-import { EMP_DUP_FIELDS, normalizeEmployeeKey, sameId } from "../core/validation.js?v=43";
-import { $, $$, esc } from "../ui/dom.js?v=43";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=43";
-import { closeModal, confirmModal } from "../ui/modal.js?v=43";
-import { valueHtml } from "../ui/list-engine.js?v=43";
-import { render } from "../app/router.js?v=43";
-import { loaderHtml } from "../ui/loader.js?v=43";
-import { icon } from "../ui/icons.js?v=43";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=43";
+import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=44";
+import { state } from "../core/state.js?v=44";
+import { canModule, assertAdmin } from "../core/permissions.js?v=44";
+import { api } from "../core/api-client.js?v=44";
+import { apiMode } from "../core/config.js?v=44";
+import { dataStore, refreshCollections } from "../core/data-store.js?v=44";
+import { audit, saveDemo } from "../core/repository.js?v=44";
+import { EMP_DUP_FIELDS, normalizeEmployeeKey, sameId } from "../core/validation.js?v=44";
+import { $, $$, esc } from "../ui/dom.js?v=44";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=44";
+import { closeModal, confirmModal } from "../ui/modal.js?v=44";
+import { valueHtml } from "../ui/list-engine.js?v=44";
+import { render } from "../app/router.js?v=44";
+import { loaderHtml } from "../ui/loader.js?v=44";
+import { icon } from "../ui/icons.js?v=44";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=44";
 
 function empCompleteness(e){return Object.keys(e).filter(k=>!["id","deleted_at"].includes(k)&&e[k]!==""&&e[k]!=null&&String(e[k]).trim()!=="").length}
 export function localDuplicateGroups(){const emps=state.data.employees||[],parent={};emps.forEach(e=>parent[e.id]=e.id);const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a};EMP_DUP_FIELDS.forEach(([f])=>{const seen={};emps.forEach(e=>{const k=normalizeEmployeeKey(f,e[f]);if(!k)return;if(seen[k])union(seen[k],e.id);else seen[k]=e.id})});const groups={};emps.forEach(e=>{(groups[find(e.id)]=groups[find(e.id)]||[]).push(e)});return Object.values(groups).filter(g=>g.length>1).map(g=>{const sorted=g.slice().sort((a,b)=>empCompleteness(b)-empCompleteness(a));const reasons=EMP_DUP_FIELDS.filter(([f])=>{const vals={};g.forEach(e=>{const k=normalizeEmployeeKey(f,e[f]);if(k)vals[k]=(vals[k]||0)+1});return Object.values(vals).some(n=>n>1)}).map(x=>x[1]);return{ids:sorted.map(e=>e.id),keeper_id:sorted[0].id,reasons,employees:sorted.map(e=>({...e,completeness:empCompleteness(e)}))}})}

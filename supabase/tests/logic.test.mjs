@@ -205,3 +205,13 @@ test("branches perms: hr edits, manager/payroll/viewer view, employee none", () 
   assert.equal(effectivePerms(employee).branches, undefined);
   assert.throws(() => allowed(managerScoped, "branches", true), /للعرض فقط/);
 });
+
+test("منصة الموظف: عرض سلفي/إنذاراتي/تقييماتي ونطاق مقيد بالموظف نفسه", () => {
+  const p = effectivePerms(employee);
+  assert.equal(p.loans, "view");
+  assert.equal(p.discipline, "view");
+  assert.equal(p.evaluations, "view");
+  assert.deepEqual(scopeFor(employee), { mode: "employee", employee_id: employee.employee_id, department: "" });
+  assert.throws(() => allowed(employee, "loans", true));
+  assert.throws(() => allowed(employee, "discipline", true));
+});

@@ -4,16 +4,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { state } from "../js/core/state.js?v=43";
-import { userPerms, canModule, canEdit, canWriteMailbox } from "../js/core/permissions.js?v=43";
-import { createDataStore } from "../js/core/data-store.js?v=43";
-import { createApiClient } from "../js/core/api-client.js?v=43";
-import { validateRow } from "../js/core/validation.js?v=43";
-import { MODULES } from "../js/domain/modules-registry.js?v=43";
-import { planPayrollGeneration, payrollRowId } from "../js/features/payroll.js?v=43";
-import { csvEscape } from "../js/features/export-backup.js?v=43";
-import { mailboxVisible } from "../js/features/mailbox.js?v=43";
-import { fieldInput } from "../js/ui/modal.js?v=43";
+import { state } from "../js/core/state.js?v=44";
+import { userPerms, canModule, canEdit, canWriteMailbox } from "../js/core/permissions.js?v=44";
+import { createDataStore } from "../js/core/data-store.js?v=44";
+import { createApiClient } from "../js/core/api-client.js?v=44";
+import { validateRow } from "../js/core/validation.js?v=44";
+import { MODULES } from "../js/domain/modules-registry.js?v=44";
+import { planPayrollGeneration, payrollRowId } from "../js/features/payroll.js?v=44";
+import { csvEscape } from "../js/features/export-backup.js?v=44";
+import { mailboxVisible } from "../js/features/mailbox.js?v=44";
+import { fieldInput } from "../js/ui/modal.js?v=44";
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -21,9 +21,10 @@ test("موظف permissions={} لا تُقفل بوابته، والمخصصة ت
   state.user = { username: "e", role: "employee", employee_id: "emp1", permissions: "{}" };
   assert.ok(canModule("my_account"));
   assert.ok(canModule("mailbox"));
-  assert.ok(canModule("contracts"));
-  assert.ok(canModule("payroll"));
-  assert.ok(!canEdit("payroll"));
+  assert.ok(canModule("my_payslips"));
+  assert.ok(canModule("my_warnings"));
+  assert.ok(!canModule("payroll")); // أقسام الإدارة ليست للموظف؛ منصته بدلًا منها
+  assert.ok(!canEdit("my_payslips"));
   assert.ok(canWriteMailbox());
   assert.equal(userPerms().my_account, "view");
   state.user = { username: "e", role: "employee", employee_id: "emp1", permissions: JSON.stringify({ payroll: "edit" }) };
@@ -206,7 +207,7 @@ test("رد انتهاء جلسة قديم لا يقتل جلسة أحدث", asyn
   assert.equal(expired, 0);
 });
 
-test("إصدار كاش موحد ?v=43 على كل الاستيرادات الداخلية والديناميكية والأصول", () => {
+test("إصدار كاش موحد ?v=44 على كل الاستيرادات الداخلية والديناميكية والأصول", () => {
   const root = new URL("..", import.meta.url).pathname;
   const jsFiles = [];
   const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
@@ -218,19 +219,19 @@ test("إصدار كاش موحد ?v=43 على كل الاستيرادات الد
   for (const file of jsFiles) {
     const src = fs.readFileSync(file, "utf8");
     for (const m of src.matchAll(/(?:from\s+|import\()\s*"([^"]+)"/g)) {
-      assert.ok(m[1].endsWith(".js?v=43"), file + " -> " + m[1]);
+      assert.ok(m[1].endsWith(".js?v=44"), file + " -> " + m[1]);
     }
   }
   const html = fs.readFileSync(root + "index.html", "utf8");
   for (const m of html.matchAll(/(?:href|src)="((?:css|js|assets)\/[^"]+)"/g)) {
-    assert.ok(m[1].includes("?v=43"), "index.html -> " + m[1]);
+    assert.ok(m[1].includes("?v=44"), "index.html -> " + m[1]);
   }
   const logoCss = fs.readFileSync(root + "css/logo.css", "utf8");
-  assert.match(logoCss, /school-logo\.svg\?v=43/);
+  assert.match(logoCss, /school-logo\.svg\?v=44/);
 });
 
 test("بذرة تجريبية فيها واتساب ورقم إرسال وأرقام تواصل", async () => {
-  const demo = await import("../js/domain/demo-data.js?v=43");
+  const demo = await import("../js/domain/demo-data.js?v=44");
   const data = demo.seedData();
   assert.ok(Array.isArray(data.whatsapp) && data.whatsapp.length > 0);
   assert.ok(data.whatsapp[0].message);
@@ -252,7 +253,7 @@ test("بطاقة خطأ رسم مع إعادة محاولة بدل موت الش
     },
     querySelectorAll: () => []
   };
-  const { renderErrorCard } = await import("../js/ui/dom.js?v=43");
+  const { renderErrorCard } = await import("../js/ui/dom.js?v=44");
   let retried = 0;
   renderErrorCard(new Error("انكسر الرسم"), () => { retried++; });
   assert.match(registry.get("#content").innerHTML, /انكسر الرسم/);

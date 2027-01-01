@@ -150,15 +150,15 @@ test("دخول وهمي وأقسام وأكورديون أحادي وحفظ وح
   // أكورديون أحادي: فتح مجموعة يقفل أي مجموعة أخرى مفتوحة.
   const heads = page.locator("#sideNav .nav-group-head");
   expect(await heads.count()).toBeGreaterThan(1);
-  await heads.nth(0).click();
-  await expect(page.locator("#sideNav .nav-group.open")).toHaveCount(1);
   await heads.nth(1).click();
   await expect(page.locator("#sideNav .nav-group.open")).toHaveCount(1);
-  await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "true");
-  await expect(heads.nth(0)).toHaveAttribute("aria-expanded", "false");
+  await heads.nth(2).click();
+  await expect(page.locator("#sideNav .nav-group.open")).toHaveCount(1);
+  await expect(heads.nth(2)).toHaveAttribute("aria-expanded", "true");
+  await expect(heads.nth(1)).toHaveAttribute("aria-expanded", "false");
 
-  // فتح قسم ملفات العاملين من مجموعته (المجموعة الثانية المفتوحة أعلاه هي «العاملون»).
-  await expect(heads.nth(1)).toContainText("العاملون");
+  // فتح قسم ملفات العاملين من مجموعته (المجموعة المفتوحة أعلاه هي «العاملون» بعد الرئيسية ومنصة الموظف).
+  await expect(heads.nth(2)).toContainText("العاملون");
   const employeesItem = page.locator('#sideNav [data-module="employees"]');
   await expect(employeesItem).toBeVisible(); // بعد اكتمال أنيميشن الفتح
   await employeesItem.click();
@@ -223,9 +223,10 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   const logged = calls.find(c => c.action === "logClientError");
   expect(logged.message).not.toContain("سر");
   expect(logged.fingerprint).toContain("fp_");
-  expect(logged.app_version).toContain("v43");
+  expect(logged.app_version).toContain("v44");
 
   // بطاقة مراقبة الأخطاء في قسم مديري النظام والصلاحيات.
+  await page.locator("#sideNav .nav-group-head", { hasText: "إدارة النظام" }).first().click();
   const usersItem = page.locator('#sideNav [data-module="users"]');
   await usersItem.click();
   await expect(page.locator("#content")).toContainText("مراقبة الأخطاء والتنبيه");
@@ -313,6 +314,7 @@ test("لغة إنجليزية عميقة: لوحة ومديرون ونموذج،
   await expect(page.locator("#content")).not.toContainText("أقرب التنبيهات");
 
   // مديرو النظام: بطاقتا النسخ الاحتياطي ومراقبة الأخطاء بالإنجليزية.
+  await page.locator("#sideNav .nav-group-head", { hasText: "System Administration" }).first().click();
   await page.locator('#sideNav [data-module="users"]').click();
   await expect(page.locator("#content")).toContainText("Backup");
   await expect(page.locator("#content")).toContainText("Error");
@@ -439,7 +441,7 @@ test("إلغاء فعلي: قسم بطيء ثم تنقّل سريع يلغي ا�
   await expect.poll(() => calls.some(c => c.queries?.employees)).toBe(true);
 
   // تنقّل سريع لقسم آخر: الطلب القديم يُلغى فعليًا والقسم الجديد يعرض.
-  await page.locator("#sideNav .nav-group-head", { hasText: "الوقت والإجازات" }).first().click();
+  await page.locator("#sideNav .nav-group-head", { hasText: "الحضور والوقت" }).first().click();
   const leavesItem = page.locator('#sideNav [data-module="leaves"]');
   await expect(leavesItem).toBeVisible();
   await leavesItem.click();

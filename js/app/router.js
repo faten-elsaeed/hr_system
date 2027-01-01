@@ -1,23 +1,23 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=43";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=43";
-import { state } from "../core/state.js?v=43";
-import { canModule } from "../core/permissions.js?v=43";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=43";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=43";
-import { renderNav } from "../ui/nav.js?v=43";
-import { renderList } from "../ui/list-engine.js?v=43";
-import { renderDashboard } from "../features/dashboard.js?v=43";
-import { renderReports } from "../features/reports.js?v=43";
-import { renderUsers } from "../features/users-admin.js?v=43";
-import { renderWhatsApp } from "../features/whatsapp.js?v=43";
-import { renderMyAccount } from "../features/my-account.js?v=43";
-import { renderMailbox } from "../features/mailbox.js?v=43";
-import { renderAbout } from "../features/about.js?v=43";
-import { icon } from "../ui/icons.js?v=43";
-import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=43";
-import { t, moduleTitle, isEn } from "../core/i18n.js?v=43";
+import { MODULES } from "../domain/modules-registry.js?v=44";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=44";
+import { state } from "../core/state.js?v=44";
+import { canModule } from "../core/permissions.js?v=44";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=44";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=44";
+import { renderNav } from "../ui/nav.js?v=44";
+import { renderList } from "../ui/list-engine.js?v=44";
+import { renderDashboard } from "../features/dashboard.js?v=44";
+import { renderReports } from "../features/reports.js?v=44";
+import { renderUsers } from "../features/users-admin.js?v=44";
+import { renderWhatsApp } from "../features/whatsapp.js?v=44";
+import { renderMyAccount, renderMySection } from "../features/my-account.js?v=44";
+import { renderMailbox } from "../features/mailbox.js?v=44";
+import { renderAbout } from "../features/about.js?v=44";
+import { icon } from "../ui/icons.js?v=44";
+import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=44";
+import { t, moduleTitle, isEn } from "../core/i18n.js?v=44";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.
@@ -28,7 +28,9 @@ const SCREEN_DEPS = {
   reports: ["settings"],
   users: ["settings"],
   whatsapp: ["settings", "leaves", "payroll", "attendance", ...ALERT_BUNDLE],
-  my_account: ["settings"],
+  my_account: ["settings"], my_profile: ["settings"], my_attendance: [], my_leaves: [],
+  my_loans: [], my_payslips: [], my_custody: [], my_documents: [], my_warnings: [],
+  my_evaluations: [], my_requests: [],
   mailbox: [],
   about: []
 };
@@ -52,6 +54,16 @@ const SCREENS = {
   users: renderUsers,
   whatsapp: renderWhatsApp,
   my_account: renderMyAccount,
+  my_profile: () => renderMySection("my_profile"),
+  my_attendance: () => renderMySection("my_attendance"),
+  my_leaves: () => renderMySection("my_leaves"),
+  my_loans: () => renderMySection("my_loans"),
+  my_payslips: () => renderMySection("my_payslips"),
+  my_custody: () => renderMySection("my_custody"),
+  my_documents: () => renderMySection("my_documents"),
+  my_warnings: () => renderMySection("my_warnings"),
+  my_evaluations: () => renderMySection("my_evaluations"),
+  my_requests: () => renderMySection("my_requests"),
   mailbox: renderMailbox
 };
 
@@ -61,7 +73,7 @@ const PAGE_SUBS = {
   about: "نبذة عن نظام شؤون العاملين",
   users: "إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم",
   whatsapp: "قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي",
-  my_account: "كل بياناتك وعقودك ورواتبك وعهدك وطلباتك في مكان واحد",
+  my_account: "ملخص يومك وطلباتك وإجازاتك وعهدتك وتنبيهاتك",
   mailbox: "بريد داخلي بين الإدارة والموظفين مع الرد وحالة القراءة",
   custody: "سجل العهد المسلمة لكل موظف والإقرار والإرجاع"
 };

@@ -18,7 +18,7 @@ export const ROLE_COLLECTIONS: Record<string, string[]> = {
   payroll: ["employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements"],
   manager: ["employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements"],
   viewer: ["employees","alerts","nitaqat"],
-  employee: ["employees","contracts","iqamas","medical","attendance","leaves","payroll","documents","alerts","mailbox","employee_requests","custody","employee_movements","settings"],
+  employee: ["employees","contracts","iqamas","medical","attendance","leaves","payroll","loans","discipline","evaluations","documents","alerts","mailbox","employee_requests","custody","employee_movements","settings"],
 };
 
 export const PUBLIC_SETTING_KEYS = new Set([
@@ -30,7 +30,7 @@ export const PUBLIC_SETTING_KEYS = new Set([
 export function employeeDefaultPerms(): Record<string, string> {
   return { my_account:"view", mailbox:"view", employee_requests:"view", custody:"view",
     employee_movements:"view", contracts:"view", iqamas:"view", medical:"view",
-    attendance:"view", leaves:"view", payroll:"view", documents:"view", alerts:"view" };
+    attendance:"view", leaves:"view", payroll:"view", loans:"view", discipline:"view", evaluations:"view", documents:"view", alerts:"view" };
 }
 
 export function parsePerms(v: unknown): Record<string, string> | null {
@@ -44,7 +44,7 @@ export function parsePerms(v: unknown): Record<string, string> | null {
 export function effectivePerms(user: HrUser): Record<string, string> {
   if (user.role === "employee") {
     return { employees:"view", contracts:"view", iqamas:"view", medical:"view",
-      attendance:"view", leaves:"edit", payroll:"view", documents:"view", alerts:"view",
+      attendance:"view", leaves:"edit", payroll:"view", loans:"view", discipline:"view", evaluations:"view", documents:"view", alerts:"view",
       mailbox:"edit", employee_requests:"edit", custody:"view",
       employee_movements:"view", settings:"view" };
   }
