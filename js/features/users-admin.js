@@ -1,32 +1,31 @@
-// مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة والبصمة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=51";
-import { getSettingRaw } from "../domain/settings.js?v=51";
-import { state } from "../core/state.js?v=51";
-import { parsePerms, defaultPerms, assertAdmin, ROLES, SPECIAL_PERMS } from "../core/permissions.js?v=51";
-import { api } from "../core/api-client.js?v=51";
-import { apiMode } from "../core/config.js?v=51";
-import { dataStore } from "../core/data-store.js?v=51";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=51";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=51";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=51";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=51";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=51";
-import { valueHtml } from "../ui/list-engine.js?v=51";
-import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runDriveBackup, installDailyBackup } from "./export-backup.js?v=51";
-import { openDuplicateEmployees } from "./employees.js?v=51";
-import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=51";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=51";
-import { render } from "../app/router.js?v=51";
-import { icon } from "../ui/icons.js?v=51";
-import { loaderHtml, withPageLoader } from "../ui/loader.js?v=51";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=51";
+// مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة.
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=52";
+import { getSettingRaw } from "../domain/settings.js?v=52";
+import { state } from "../core/state.js?v=52";
+import { parsePerms, defaultPerms, assertAdmin, ROLES, SPECIAL_PERMS } from "../core/permissions.js?v=52";
+import { api } from "../core/api-client.js?v=52";
+import { apiMode } from "../core/config.js?v=52";
+import { dataStore } from "../core/data-store.js?v=52";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=52";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=52";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=52";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=52";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=52";
+import { valueHtml } from "../ui/list-engine.js?v=52";
+import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runStorageBackup } from "./export-backup.js?v=52";
+import { openDuplicateEmployees } from "./employees.js?v=52";
+import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=52";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=52";
+import { render } from "../app/router.js?v=52";
+import { icon } from "../ui/icons.js?v=52";
+import { loaderHtml, withPageLoader } from "../ui/loader.js?v=52";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=52";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
-function backupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("database",20)} النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: نسخة كاملة من كل أوراق قاعدة البيانات شاملة السجلات المحذوفة ناعمًا، دون كلمات مرور أو جلسات أو أسرار. النسخ المجدول يحفظ JSON بتاريخه في مجلد «HR - نسخ احتياطية» على Drive مع احتفاظ تلقائي. الملف حساس (عاملون ورواتب) فلا ترسله لأحد. تُسجَّل كل عملية في سجل التدقيق.</p><div id="backupStatus">${loaderHtml("")}</div><div class="toolbar"><button class="btn primary" id="dbBackupNowBtn">${icon("database",16)} نسخة احتياطية الآن على Drive</button><button class="btn" id="dbBackupTriggerBtn">${icon("check",16)} تفعيل النسخ اليومي التلقائي</button><button class="btn" id="dbBackupJsonBtn">${icon("download",16)} تنزيل JSON</button><button class="btn" id="dbBackupExcelBtn">${icon("download",16)} تنزيل Excel</button></div></div>`}
+function backupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("database",20)} النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: نسخة كاملة من كل جداول قاعدة بيانات Supabase شاملة السجلات المحذوفة ناعمًا، دون كلمات مرور أو جلسات أو أسرار. النسخ المجدول يوميًا 2 فجرًا بتوقيت الرياض يحفظ JSON بتاريخه في تخزين Supabase الخاص «hr-backups» مع احتفاظ تلقائي. الملف حساس (عاملون ورواتب) فلا ترسله لأحد. تُسجَّل كل عملية في سجل التدقيق.</p><div id="backupStatus">${loaderHtml("")}</div><div class="toolbar"><button class="btn primary" id="dbBackupNowBtn">${icon("database",16)} نسخة احتياطية الآن إلى تخزين Supabase الخاص</button><button class="btn" id="dbBackupJsonBtn">${icon("download",16)} تنزيل JSON</button><button class="btn" id="dbBackupExcelBtn">${icon("download",16)} تنزيل Excel</button></div></div>`}
 function paintBackupStatus(status){const el=$("#backupStatus");if(el)el.textContent=backupStatusText(status)}
 function empAccountsCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("account",20)} حسابات الموظفين (اطلاع فقط)</h3><p class="muted">حساب لكل موظف نشط: اسم المستخدم هو الرقم الوظيفي، والدخول أيضًا برقم الهوية أو الجوال مع الرقم السري المولّد (6 أرقام، يظهر مرة واحدة). الموظف يرى بياناته فقط دون تعديل، ومشكلته يتواصل بها مع شؤون العاملين.</p><div class="toolbar"><button class="btn primary" id="genEmpAccountsBtn">${icon("pin",16)} توليد حسابات الموظفين الناقصة</button><button class="btn" id="printEmpCardsBtn">${icon("iqama",16)} طباعة بطاقات الحسابات</button></div><label style="display:block;margin-top:.7rem">أرقام شؤون العاملين للتواصل (سطر لكل رقم، تظهر للموظف في «حسابي»)<textarea id="hrContacts" rows="2" style="width:100%" placeholder="شؤون العاملين: 05xxxxxxxx">${esc(getSettingRaw("hr_contacts"))}</textarea></label><button class="btn" id="saveHrContacts">حفظ أرقام التواصل</button></div>`}
-function fingerprintCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("fingerprint",20)} ربط جهاز البصمة ZKTeco MB10</h3><p class="muted">الجهاز على شبكة المدرسة الداخلية، والموقع لا يصله مباشرة: وسيط صغير على كمبيوتر داخل المدرسة (مكتبك أو مسؤول شؤون العاملين) يقرأ البصمات كل 5 دقائق ويرفعها هنا. املأ الإعدادات الآن، وبكرة لما يتوفر IP الجهاز نكمل الربط. رقم كل موظف على الجهاز يُكتب في ملفه «رقم الموظف على جهاز البصمة».</p><div class="form-grid"><label>IP جهاز البصمة<input id="fpIp" dir="ltr" placeholder="192.168.1.201" value="${esc(getSettingRaw("fingerprint_ip"))}"></label><label>المنفذ<input id="fpPort" dir="ltr" type="number" value="${esc(getSettingRaw("fingerprint_port","4370"))}"></label><label>بداية الدوام<input id="fpStart" type="time" value="${esc(getSettingRaw("work_start","07:00"))}"></label><label>سماحية التأخير (دقيقة)<input id="fpGrace" type="number" min="0" value="${esc(getSettingRaw("grace_minutes","10"))}"></label></div><div class="toolbar" style="margin-top:.6rem"><button class="btn primary" id="saveFpBtn">حفظ إعدادات البصمة</button><button class="btn" id="fpTokenBtn">${icon("key",16)} توليد رمز الوسيط</button><button class="btn" id="fpTestBtn">اختبار جاهزية الربط</button></div><p class="muted" id="fpStatus">حالة المزامنة: ${esc(getSettingRaw("fingerprint_last_sync","لم تتم مزامنة بعد — بانتظار تشغيل الوسيط على كمبيوتر المدرسة"))}</p></div>`}
 function companySettingsCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("building",20)} إعدادات الشركة</h3><div class="form-grid"><label>رقم واتساب الإرسال (للإرسال مستقبلًا)<input id="waSenderNumber" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(getSettingRaw("whatsapp_sender_number"))}"></label><div><button class="btn primary" id="saveWaSender" style="margin-top:1.35rem">حفظ الرقم</button></div></div><p class="muted">يُحفظ الرقم فقط الآن بصيغة سعودية صحيحة، ولا يوجد أي إرسال واتساب حاليًا. يُستخدم مستقبلًا عند تفعيل WhatsApp Business API.</p></div>`}
 function usersToolbarHtml(){return `<div class="toolbar"><input class="search" id="searchInput" placeholder="بحث باسم المستخدم أو الاسم أو الدور…" value="${esc(state.search)}"><div class="spacer"></div><button class="btn" id="exportBtn">تصدير</button><button class="btn primary" id="addUserBtn">${icon("add",16)} إضافة مستخدم</button></div>
  `}
@@ -121,12 +120,11 @@ export async function renderUsers(){
  const totalAll=dataStore.countFor("users")??usersRes.total;
  const kpi={total:totalAll,adminActive:adminRes?adminRes.total:undefined,active:activeRes?activeRes.total:undefined,suspended:activeRes?Math.max(0,totalAll-activeRes.total):undefined};
  const errorLogRes=errorLogSettled.status==="fulfilled"?errorLogSettled.value:null;
- $("#content").innerHTML=rolePermsCardHtml()+dupCardHtml()+backupCardHtml()+errorLogCardHtml(errorLogRes)+empAccountsCardHtml()+fingerprintCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
+ $("#content").innerHTML=rolePermsCardHtml()+dupCardHtml()+backupCardHtml()+errorLogCardHtml(errorLogRes)+empAccountsCardHtml()+companySettingsCardHtml()+usersToolbarHtml()+usersKpiHtml(kpi)+usersTableHtml(usersRes)+auditCardHtml(auditRes);
  const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;resetPage("users-list");const pos=e.target.selectionStart;clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(async()=>{await withPageLoader(()=>renderUsers());const n=$("#searchInput");if(n){n.focus();n.setSelectionRange(pos,pos)}},300)};
  $("#exportBtn").onclick=guardHandler(async()=>{const all=await dataStore.fetchAllFiltered("users",{search:state.search.trim()});exportCSV("users",all.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})))});
  fetchBackupStatus().then(paintBackupStatus);
- const bkNow=$("#dbBackupNowBtn");if(bkNow)bkNow.onclick=guardHandler(()=>withBusy(bkNow,async()=>{const st=await runDriveBackup();if(st)paintBackupStatus(st)}));
- const bkTrig=$("#dbBackupTriggerBtn");if(bkTrig)bkTrig.onclick=guardHandler(()=>withBusy(bkTrig,async()=>{const st=await installDailyBackup();if(st)paintBackupStatus(st)}));
+ const bkNow=$("#dbBackupNowBtn");if(bkNow)bkNow.onclick=guardHandler(()=>withBusy(bkNow,async()=>{const st=await runStorageBackup();if(st)paintBackupStatus(st)}));
  const dupB=$("#dupEmployeesBtn");if(dupB)dupB.onclick=guardHandler(()=>withBusy(dupB,openDuplicateEmployees));const dbJ=$("#dbBackupJsonBtn");if(dbJ)dbJ.onclick=guardHandler(()=>withBusy(dbJ,()=>downloadAdminBackup("json")));const dbX=$("#dbBackupExcelBtn");if(dbX)dbX.onclick=guardHandler(()=>withBusy(dbX,()=>downloadAdminBackup("excel")));
  $("#addUserBtn").onclick=()=>openUserForm(null);
  const rps=$("#rolePermSelect");if(rps){rps.onchange=paintRoleMatrix;paintRoleMatrix()}
@@ -139,9 +137,6 @@ export async function renderUsers(){
  const genBtn=$("#genEmpAccountsBtn");if(genBtn)genBtn.onclick=guardHandler(()=>generateEmployeeAccounts());
  const printBtn=$("#printEmpCardsBtn");if(printBtn)printBtn.onclick=guardHandler(()=>printEmployeeCards());
  const saveContacts=$("#saveHrContacts");if(saveContacts)saveContacts.onclick=guardHandler(()=>withBusy(saveContacts,async()=>{const value=$("#hrContacts").value.trim();const old=(state.data.settings||[]).find(x=>x.key==="hr_contacts");await saveRow("settings",{id:old?.id||uid("set"),key:"hr_contacts",value,effective_from:today(),description:"أرقام شؤون العاملين للتواصل"},false);toast("تم حفظ أرقام شؤون العاملين");render()}));
- const saveFp=$("#saveFpBtn");if(saveFp)saveFp.onclick=guardHandler(()=>withBusy(saveFp,async()=>{const ip=$("#fpIp").value.trim();if(ip&&!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)){toast("اكتب IP صحيحًا للجهاز مثل 192.168.1.201");return}for(const [k,val,desc] of [["fingerprint_ip",ip,"IP جهاز البصمة MB10"],["fingerprint_port",$("#fpPort").value||"4370","منفذ جهاز البصمة"],["work_start",$("#fpStart").value||"07:00","بداية الدوام"],["grace_minutes",$("#fpGrace").value||"10","سماحية التأخير بالدقائق"]]){const old=(state.data.settings||[]).find(x=>x.key===k);await saveRow("settings",{id:old?.id||uid("set"),key:k,value:String(val),effective_from:today(),description:desc},false)}toast("تم حفظ إعدادات البصمة");render()}));
- const fpTok=$("#fpTokenBtn");if(fpTok)fpTok.onclick=guardHandler(async()=>{if(!await confirmModal("رمز وسيط البصمة","توليد رمز جديد؟ الرمز القديم سيتوقف، وسيظهر الرمز مرة واحدة لنسخه في إعدادات الوسيط على كمبيوتر المدرسة.","توليد الرمز"))return;await withBusy(fpTok,async()=>{let token;if(apiMode()){token=(await api("fingerprintToken",{})).token}else{token="fp_"+Array.from(crypto.getRandomValues(new Uint8Array(18))).map(b=>b.toString(16).padStart(2,"0")).join("");const old=(state.data.settings||[]).find(x=>x.key==="fingerprint_agent_token");await saveRow("settings",{id:old?.id||uid("set"),key:"fingerprint_agent_token",value:token,effective_from:today(),description:"رمز وسيط البصمة (تجريبي محلي)"},false)}await promptModal("رمز الوسيط — انسخه الآن","الصقه في config.json على كمبيوتر المدرسة. لن يظهر مرة أخرى.",token)})});
- const fpTest=$("#fpTestBtn");if(fpTest)fpTest.onclick=()=>{const ip=$("#fpIp").value.trim(),last=getSettingRaw("fingerprint_last_sync");toast(!ip?"أدخل IP جهاز البصمة أولًا ثم احفظ":last?"الإعدادات جاهزة وآخر مزامنة: "+last:"الإعدادات محفوظة ("+ip+") — الاختبار الحقيقي من كمبيوتر المدرسة: ping "+ip+" ثم تشغيل الوسيط، لأن الموقع لا يصل لشبكة المدرسة الداخلية")};
  $$("[data-emp-pin]").forEach(b=>b.onclick=guardHandler(()=>resetEmployeePin(b.dataset.empPin)));
  $$("[data-emp-wa]").forEach(b=>b.onclick=guardHandler(()=>sendEmployeeWhatsApp(b.dataset.empWa)));
  $$("[data-emp-card]").forEach(b=>b.onclick=guardHandler(()=>printEmployeeCards([b.dataset.empCard])));

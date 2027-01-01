@@ -1,4 +1,4 @@
-// بصمة الجوال: حضور/انصراف الموظف لنفسه مع تحقق نطاق فرعه الجغرافي.
+// بصمة الموقع: حضور/انصراف الموظف لنفسه مع تحقق نطاق فرعه الجغرافي.
 // بلا إحداثيات أو فرع بلا إحداثيات: السلوك القديم (قبول) مع وسم «بدون تحقق موقع».
 // خارج النطاق: رفض برسالة واضحة + تسجيل المحاولة في attendance_attempts.
 import { audit } from "./auth.ts";
@@ -49,7 +49,7 @@ export async function mobilePunch(user: HrUser, body: Row): Promise<Row> {
   let saved: Row;
   if (kind === "in") {
     if (existing?.check_in) throw new Error(`سجلت حضورك اليوم بالفعل الساعة ${existing.check_in}`);
-    const row = { check_in: time, source: "جوال", status: "حاضر", ...location,
+    const row = { check_in: time, source: "موقع", status: "حاضر", ...location,
       updated_at: new Date().toISOString() };
     saved = existing
       ? (await update("attendance", String(existing.id), row)) as Row
@@ -62,7 +62,7 @@ export async function mobilePunch(user: HrUser, body: Row): Promise<Row> {
     saved = (await update("attendance", String(existing.id),
       { check_out: time, ...location, updated_at: new Date().toISOString() })) as Row;
   }
-  await audit(user, kind === "in" ? "بصمة حضور جوال" : "بصمة انصراف جوال",
+  await audit(user, kind === "in" ? "بصمة حضور بالموقع" : "بصمة انصراف بالموقع",
     "attendance", String(saved.id),
     `${date} ${time} • ${location.location_status}` +
     (verdict.distance_m !== null ? ` • ${verdict.distance_m}م` : ""));

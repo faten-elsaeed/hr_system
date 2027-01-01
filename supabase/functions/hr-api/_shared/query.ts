@@ -1,4 +1,4 @@
-// In-memory query with the exact contract of the Apps Script queryRows_.
+// In-memory collection query: scope, search, filters, sort, pagination.
 // Used for small/special collections (settings, audit, error log); the big
 // collections go through the SQL RPC with the same semantics.
 import type { Row } from "./permissions.ts";

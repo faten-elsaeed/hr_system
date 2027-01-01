@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createApiClient } from "../js/core/api-client.js?v=51";
+import { createApiClient } from "../js/core/api-client.js?v=52";
 
 const jsonRes = (body, status = 200) => ({
   ok: status >= 200 && status < 300,

@@ -70,7 +70,7 @@ export async function rpc(fn: string, args: Row): Promise<unknown> {
   return await call(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(args) });
 }
 
-// Private storage bucket for secret-free JSON backups (replaces Drive folder).
+// Private Supabase Storage bucket for secret-free JSON backups.
 export async function storageUpload(bucket: string, path: string, text: string): Promise<number> {
   const res = await fetch(`${BASE}/storage/v1/object/${bucket}/${path}`, {
     method: "POST",

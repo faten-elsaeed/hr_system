@@ -2,10 +2,10 @@
 // رسائل عربية، إعادة محاولة للقراءة فقط، ومعالجة مركزية لانتهاء الجلسة
 // وإجبار تغيير كلمة المرور المؤقتة. عقد الطلب كما هو: POST نصي JSON
 // بصيغة {...payload, action, token} حتى لا يغيّر payload الحقلين المحجوزين.
-import { HR_CONFIG } from "./config.js?v=51";
-import { state } from "./state.js?v=51";
-import { ApiError, classifyServerMessage } from "./errors.js?v=51";
-import { reportApiError } from "./error-reporter.js?v=51";
+import { HR_CONFIG } from "./config.js?v=52";
+import { state } from "./state.js?v=52";
+import { ApiError, classifyServerMessage } from "./errors.js?v=52";
+import { reportApiError } from "./error-reporter.js?v=52";
 
 export const READ_ACTIONS = new Set(["collections", "bootstrap", "bootstrapLite", "adminBackupStatus", "adminErrorLog"]);
 // إلغاء فعلي عند التنقل لطلبات قراءة القسم فقط (collections عبر مخزن البيانات).
@@ -17,9 +17,9 @@ export const NEVER_CANCEL_ACTIONS = new Set([
   "adminBackupStatus", "adminErrorLog", "logClientError",
   "save", "delete", "saveUser", "deleteUser", "resetUserPassword",
   "generateEmployeeAccounts", "resetEmployeePin", "mergeDuplicateEmployees",
-  "adminBackup", "adminBackupNow", "adminBackupInstallTrigger",
-  "adminErrorReview", "adminErrorDigestInstallTrigger", "adminErrorDigestNow",
-  "fingerprintToken", "duplicateEmployees"
+  "adminBackup", "adminBackupNow",
+  "adminErrorReview", "adminErrorDigestNow",
+  "duplicateEmployees"
 ]);
 export const isCancellableRead = action => READ_ACTIONS.has(action) && !NEVER_CANCEL_ACTIONS.has(action);
 const NO_SESSION_HANDLER = new Set(["login", "logout"]);

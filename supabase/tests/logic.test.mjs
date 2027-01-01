@@ -8,7 +8,7 @@ import {
   sanitizePerms, scopeFor,
 } from "../functions/hr-api/_shared/permissions.ts";
 import { daysUntil, queryRows } from "../functions/hr-api/_shared/query.ts";
-import { backupRetentionKeep } from "../functions/hr-api/_shared/backup.ts";
+import { backupRetentionKeep, nextBackupRunAt } from "../functions/hr-api/_shared/backup.ts";
 import { sanitizeErrorText } from "../functions/hr-api/_shared/errors.ts";
 
 const admin = { id: "u1", username: "admin", role: "admin" };
@@ -144,6 +144,13 @@ test("backup retention: 14 daily + weekly", () => {
   const keep = backupRetentionKeep(names);
   assert.ok(keep.size >= 14 && keep.size <= 22, `keep=${keep.size}`);
   assert.ok(keep.has(names[0]));
+});
+
+test("next backup run: daily 02:00 Asia/Riyadh (23:00 UTC)", () => {
+  assert.equal(nextBackupRunAt(new Date("2027-01-01T20:00:00Z")), "2027-01-02 02:00");
+  assert.equal(nextBackupRunAt(new Date("2027-01-01T22:59:00Z")), "2027-01-02 02:00");
+  assert.equal(nextBackupRunAt(new Date("2027-01-01T23:00:00Z")), "2027-01-03 02:00");
+  assert.equal(nextBackupRunAt(new Date("2027-01-01T23:30:00Z")), "2027-01-03 02:00");
 });
 
 test("error sanitization strips secrets, emails, urls, long numbers", () => {

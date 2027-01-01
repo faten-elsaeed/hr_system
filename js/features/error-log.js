@@ -1,26 +1,24 @@
 // بطاقة مراقبة الأخطاء في «مديرو النظام والصلاحيات» (للمدير فقط):
 // آخر الأخطاء المجمّعة ببصمتها مع pagination خادمي، وعدّادات 24 ساعة/7 أيام،
-// وحالة مراجعة، وإعداد بريد التنبيه اليومي ومشغّله. تتدهور بلطف مع خادم قديم.
-import { state } from "../core/state.js?v=51";
-import { api } from "../core/api-client.js?v=51";
-import { apiMode } from "../core/config.js?v=51";
-import { saveRow } from "../core/repository.js?v=51";
-import { getSettingRaw } from "../domain/settings.js?v=51";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=51";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=51";
-import { icon } from "../ui/icons.js?v=51";
-import { pagerHtml, currentPage, pageSize } from "../ui/pagination.js?v=51";
+// وحالة مراجعة وإعداد بريد التنبيه اليومي المجدول في Supabase.
+import { state } from "../core/state.js?v=52";
+import { api } from "../core/api-client.js?v=52";
+import { apiMode } from "../core/config.js?v=52";
+import { saveRow } from "../core/repository.js?v=52";
+import { getSettingRaw } from "../domain/settings.js?v=52";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=52";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=52";
+import { icon } from "../ui/icons.js?v=52";
+import { pagerHtml, currentPage, pageSize } from "../ui/pagination.js?v=52";
 
 export function errorLogSummaryText(summary) {
-  if (!summary) return "سجل الأخطاء غير متاح بعد — حدّث سكريبت الخادم أولًا.";
+  if (!summary) return "سجل الأخطاء غير متاح بعد — حدّث خادم Supabase أولًا.";
   const parts = [
     `آخر 24 ساعة: ${summary.last24_groups} مجموعة خطأ (${summary.last24_count} مرة)`,
     `آخر 7 أيام: ${summary.last7d_groups} مجموعة (${summary.last7d_count} مرة)`,
     `غير مراجعة: ${summary.unreviewed}`
   ];
-  parts.push(summary.digest_trigger_installed
-    ? "ملخص البريد اليومي مفعّل (8 صباحًا بتوقيت الرياض، ولا يُرسل عند صفر أخطاء)."
-    : "ملخص البريد اليومي غير مفعّل بعد.");
+  parts.push("ملخص البريد اليومي مجدول في Supabase (8 صباحًا بتوقيت الرياض، ولا يُرسل عند صفر أخطاء).");
   if (!summary.alert_email) parts.push("بريد التنبيه غير مضبوط بعد.");
   if (summary.last_digest_at) parts.push("آخر ملخص أُرسل: " + summary.last_digest_at + ".");
   return parts.join(" • ");
@@ -36,7 +34,7 @@ export function errorLogCardHtml(res) {
   const rows = res && Array.isArray(res.rows) ? res.rows : [];
   const email = (summary && summary.alert_email) || getSettingRaw("error_alert_email") || "";
   const table = !res
-    ? `<div class="empty"><p>تعذر تحميل سجل الأخطاء الآن (قد يحتاج سكريبت الخادم تحديثًا).</p><button class="btn primary" id="errorLogRetry">إعادة المحاولة</button></div>`
+    ? `<div class="empty"><p>تعذر تحميل سجل الأخطاء الآن (قد يحتاج خادم Supabase تحديثًا).</p><button class="btn primary" id="errorLogRetry">إعادة المحاولة</button></div>`
     : rows.length
       ? `<div class="table-wrap"><table><thead><tr><th>آخر ظهور</th><th>المصدر</th><th>الخطأ</th><th>السياق</th><th>المستخدم</th><th>مرات</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
         ${rows.map(r => `<tr><td>${esc(r.last_seen_at || "")}</td><td>${esc(r.source || "")} ${severityBadge(r.severity)}</td><td>${esc(String(r.message || "").slice(0, 160))}</td><td dir="ltr">${esc(r.context || "")}</td><td>${esc(r.username || "—")}${r.role ? " (" + esc(r.role) + ")" : ""}</td><td>${esc(r.count || 1)}</td><td>${r.status === "تمت مراجعته" ? '<span class="badge">تمت مراجعته</span>' : '<span class="badge gold">جديد</span>'}</td><td>${r.status === "تمت مراجعته" ? `<span class="muted">${esc(r.reviewed_by || "")}</span>` : `<button class="btn small" data-error-review="${esc(r.id)}">تمت مراجعته</button>`}</td></tr>`).join("")}
@@ -48,7 +46,7 @@ export function errorLogCardHtml(res) {
   ${table}
   <div class="form-grid" style="margin-top:.7rem"><label>بريد تنبيه الأخطاء (للمدير)<input id="errorAlertEmail" dir="ltr" type="email" placeholder="admin@example.com" value="${esc(email)}"></label>
   <div><button class="btn primary" id="saveErrorEmail" style="margin-top:1.35rem">حفظ بريد التنبيه</button></div></div>
-  <div class="toolbar" style="margin-top:.6rem"><button class="btn" id="errorDigestTriggerBtn">${icon("check", 16)} تفعيل ملخص البريد اليومي</button><button class="btn" id="errorDigestNowBtn">${icon("mail", 16)} إرسال ملخص الآن للتجربة</button></div></div>`;
+  <div class="toolbar" style="margin-top:.6rem"><button class="btn" id="errorDigestNowBtn">${icon("mail", 16)} إرسال ملخص الآن للتجربة</button></div></div>`;
 }
 
 export async function fetchErrorLog() {
@@ -81,12 +79,6 @@ export function bindErrorLog(rerender) {
     const old = (state.data.settings || []).find(x => x.key === "error_alert_email");
     await saveRow("settings", { id: old?.id || uid("set"), key: "error_alert_email", value, effective_from: today(), description: "بريد تنبيه أخطاء النظام اليومي للمدير" }, false);
     toast(value ? "تم حفظ بريد تنبيه الأخطاء" : "تم مسح بريد تنبيه الأخطاء");
-    rerender();
-  }));
-  const trig = $("#errorDigestTriggerBtn");
-  if (trig) trig.onclick = guardHandler(() => withBusy(trig, async () => {
-    const out = await api("adminErrorDigestInstallTrigger", {});
-    toast(out.already ? "ملخص البريد اليومي مفعّل من قبل" : "تم تفعيل ملخص البريد اليومي (8 صباحًا)");
     rerender();
   }));
   const nowBtn = $("#errorDigestNowBtn");

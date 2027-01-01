@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Migrate data from a secret-free HR backup JSON (Drive backup format,
+// Migrate data from a secret-free HR backup JSON (legacy backup JSON format,
 // backup_version 2) into Supabase Postgres, then verify row counts per table.
 //
 //   SUPABASE_URL=https://<ref>.supabase.co \
@@ -46,7 +46,7 @@ for (const m of sql.matchAll(/create table if not exists public\.(\w+) \(([\s\S]
 
 const payload = JSON.parse(readFileSync(file, "utf8"));
 const sheets = payload.sheets || {};
-const SKIP = new Set(["sessions", "fingerprint_tokens"]);
+const SKIP = new Set(["sessions"]);
 
 function convert(table, col, value) {
   const type = (tableTypes[table] || {})[col] || "text";

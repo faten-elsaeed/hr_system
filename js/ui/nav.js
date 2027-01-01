@@ -2,17 +2,17 @@
 // على طريقة كروت بيضاء فوق خلفية كريمي، والمجموعة المفتوحة بنية.
 // العدّادات من المجموعات المحمّلة أو عدّادات الخادم، وشارة التنبيهات
 // من الحزمة المحمّلة أو alert_count القادم من الخادم.
-import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=51";
-import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=51";
-import { state } from "../core/state.js?v=51";
-import { canModule } from "../core/permissions.js?v=51";
-import { dataStore } from "../core/data-store.js?v=51";
-import { companyName } from "../core/config.js?v=51";
-import { $, $$, esc } from "./dom.js?v=51";
-import { goTo } from "../app/router.js?v=51";
-import { icon } from "./icons.js?v=51";
-import { filterNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup, sortNavGroups } from "./nav-model.js?v=51";
-import { t, moduleTitle, groupName, roleLabel } from "../core/i18n.js?v=51";
+import { MODULES, ROLE_LABELS } from "../domain/modules-registry.js?v=52";
+import { ALERT_BUNDLE, allAlerts } from "../domain/alerts.js?v=52";
+import { state } from "../core/state.js?v=52";
+import { canModule } from "../core/permissions.js?v=52";
+import { dataStore } from "../core/data-store.js?v=52";
+import { companyName } from "../core/config.js?v=52";
+import { $, $$, esc } from "./dom.js?v=52";
+import { goTo } from "../app/router.js?v=52";
+import { icon } from "./icons.js?v=52";
+import { filterNavGroups, groupIcon, nextOpenGroup, resolveOpenGroup, sortNavGroups } from "./nav-model.js?v=52";
+import { t, moduleTitle, groupName, roleLabel } from "../core/i18n.js?v=52";
 
 function navCount(key) {
   if (key === "alerts") {

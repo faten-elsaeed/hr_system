@@ -1,5 +1,4 @@
-// Generated from the live sheet contract, then hand-extended for the restructure
-// phases (branches geofence 2027-01-01). Keep in sync with supabase/migrations. Collection -> table mapping matches the Apps Script COLLECTIONS map.
+// Supabase table/column registry. Keep in sync with supabase/migrations.
 export const COLLECTIONS: Record<string,string> = {
   "employees": "employees",
   "dependents": "dependents",
@@ -201,8 +200,6 @@ export const TABLE_COLUMNS: Record<string,string[]> = {
     "created_at",
     "updated_at",
     "deleted_at",
-    "device_user_id",
-    "fingerprint_id",
     "is_demo",
     "branch_id",
     "manager_id"
@@ -425,9 +422,6 @@ export const TABLE_COLUMNS: Record<string,string[]> = {
     "created_at",
     "updated_at",
     "deleted_at",
-    "external_id",
-    "fingerprint_id",
-    "synced_at",
     "notes",
     "latitude",
     "longitude",
@@ -984,16 +978,6 @@ export const TABLE_COLUMNS: Record<string,string[]> = {
     "created_at",
     "updated_at",
     "deleted_at"
-  ],
-  "fingerprint_tokens": [
-    "id",
-    "employee_id",
-    "token_hash",
-    "device_name",
-    "issued_at",
-    "revoked_at",
-    "created_at",
-    "updated_at"
   ]
 };
 export const ALL_TABLES = Object.keys(TABLE_COLUMNS);

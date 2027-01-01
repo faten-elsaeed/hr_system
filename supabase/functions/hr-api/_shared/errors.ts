@@ -115,7 +115,12 @@ export async function errorSummary(): Promise<Row> {
     total_groups: rows.length,
     alert_email: await getSetting(ALERT_EMAIL_KEY),
     last_digest_at: await getSetting(DIGEST_LAST_KEY),
-    digest_trigger_installed: (await getSetting("error_digest_cron_installed")) === "yes" };
+    // pg_cron is configured in Supabase at deploy time; the old field is
+    // retained only as a compatibility alias for cached clients.
+    digest_schedule_enabled: true,
+    digest_trigger_installed: true,
+    digest_schedule_time: "08:00",
+    digest_schedule_timezone: "Asia/Riyadh" };
 }
 export async function adminErrorLog(user: HrUser, body: Row): Promise<Row> {
   requireAdmin(user);
@@ -188,14 +193,11 @@ export async function sendErrorDigest(force: boolean): Promise<Row> {
 }
 export async function adminErrorDigestInstallTrigger(user: HrUser): Promise<Row> {
   requireAdmin(user);
-  const already = (await getSetting("error_digest_cron_installed")) === "yes";
-  if (!already) {
-    await setSetting("error_digest_cron_installed", "yes",
-      "ملخص الأخطاء اليومي 8 صباحًا بتوقيت الرياض (pg_cron)");
-  }
-  await audit(user, "تفعيل ملخص الأخطاء اليومي", "مراقبة الأخطاء", "",
-    already ? "كان مفعّلًا" : "تم إنشاء المشغّل اليومي 8 صباحًا");
-  return { done: true, installed: true, already, summary: await errorSummary() };
+  // Legacy action retained for older cached clients only. Scheduling is
+  // pg_cron in Supabase, configured at deploy time; nothing to activate
+  // from the UI and no settings row is written here.
+  return { done: true, installed: true, already: true,
+    summary: await errorSummary() };
 }
 export async function adminErrorDigestNow(user: HrUser): Promise<Row> {
   requireAdmin(user);

@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   sanitizeErrorMessage, errorFingerprint, classifyClientError, createErrorReporter
-} from "../js/core/error-reporter.js?v=51";
-import { errorLogSummaryText, errorLogCardHtml } from "../js/features/error-log.js?v=51";
+} from "../js/core/error-reporter.js?v=52";
+import { errorLogSummaryText, errorLogCardHtml } from "../js/features/error-log.js?v=52";
 
 test("تنقية الرسالة تحذف الروابط والبريد والأرقام الطويلة والأسرار", () => {
   const out = sanitizeErrorMessage("فشل https://x.example/a?token=abc عند admin@school.edu رقم 1012345678 token=zzz");
@@ -44,21 +44,21 @@ test("حدود الإغراق: تجميع دقيقة و5 في الدقيقة و2
 });
 
 test("نص ملخص بطاقة الأخطاء وحالة الخادم القديم", () => {
-  assert.match(errorLogSummaryText(null), /حدّث سكريبت الخادم/);
+  assert.match(errorLogSummaryText(null), /حدّث خادم Supabase/);
   const text = errorLogSummaryText({
     last24_groups: 2, last24_count: 5, last7d_groups: 3, last7d_count: 9,
-    unreviewed: 2, digest_trigger_installed: true, alert_email: "a@b.co", last_digest_at: "2026-12-31 08:00:00"
+    unreviewed: 2, digest_schedule_enabled: true, alert_email: "a@b.co", last_digest_at: "2026-12-31 08:00:00"
   });
   assert.match(text, /آخر 24 ساعة: 2 مجموعة خطأ \(5 مرة\)/);
   assert.match(text, /غير مراجعة: 2/);
-  assert.match(text, /مفعّل \(8 صباحًا/);
+  assert.match(text, /مجدول في Supabase \(8 صباحًا/);
 });
 
 test("بطاقة الأخطاء تعرض الصفوف وزر المراجعة وبريد التنبيه", () => {
   const html = errorLogCardHtml({
     rows: [{ id: "err_1", last_seen_at: "2026-12-31 10:00:00", source: "واجهة", severity: "عالية", message: "خطأ تجريبي", context: "api:save", username: "admin", role: "admin", count: 3, status: "جديد" }],
     total: 1,
-    summary: { last24_groups: 1, last24_count: 3, last7d_groups: 1, last7d_count: 3, unreviewed: 1, digest_trigger_installed: false, alert_email: "a@b.co", last_digest_at: "" }
+    summary: { last24_groups: 1, last24_count: 3, last7d_groups: 1, last7d_count: 3, unreviewed: 1, digest_schedule_enabled: true, alert_email: "a@b.co", last_digest_at: "" }
   });
   assert.match(html, /مراقبة الأخطاء والتنبيه/);
   assert.match(html, /خطأ تجريبي/);

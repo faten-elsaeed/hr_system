@@ -1,13 +1,13 @@
 // لوحة المعلومات.
-import { state } from "../core/state.js?v=51";
-import { canModule } from "../core/permissions.js?v=51";
-import { allAlerts } from "../domain/alerts.js?v=51";
-import { $, $$, esc, daysUntil, fmtMoney, fmtDate } from "../ui/dom.js?v=51";
-import { goTo } from "../app/router.js?v=51";
-import { icon } from "../ui/icons.js?v=51";
-import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=51";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=51";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=51";
+import { state } from "../core/state.js?v=52";
+import { canModule } from "../core/permissions.js?v=52";
+import { allAlerts } from "../domain/alerts.js?v=52";
+import { $, $$, esc, daysUntil, fmtMoney, fmtDate } from "../ui/dom.js?v=52";
+import { goTo } from "../app/router.js?v=52";
+import { icon } from "../ui/icons.js?v=52";
+import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=52";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=52";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=52";
 
 export async function renderDashboard(){
  const summary=await dataStore.fetchSummary().catch(()=>null);
@@ -30,7 +30,7 @@ function renderDashboardSummary(sm){
  </div>
  ${state.user.role==="admin"?`<div class="grid three" style="margin-top:1rem"><button class="card report-btn" data-go="users"><span><b>${icon("permissions",18)} مديرو النظام والصلاحيات</b><br><span class="muted">${sm.users_total??""} مستخدم • ${sm.admin_active??""} مدير نظام نشط • إضافة وتعديل وإيقاف وإعادة كلمة مرور</span></span><span>${icon("back",18)}</span></button><button class="card report-btn" data-go="audit"><span><b>${icon("audit",18)} سجل التدقيق</b><br><span class="muted">آخر الدخول والتعديلات والحذف وإعادة كلمات المرور</span></span><span>${icon("back",18)}</span></button><button class="card report-btn" data-go="settings"><span><b>${icon("settings",18)} الإعدادات والقواعد</b><br><span class="muted">نسب وقواعد النظام بتاريخ سريان</span></span><span>${icon("back",18)}</span></button></div>`:""}
  <div class="grid three" style="margin-top:1rem">
-  ${[["contracts","contracts","العقود وقوى","متابعة التوثيق وانتهاء العقود"],["gosi","insurance","التأمينات","أجور الاشتراك وحصص العامل والمنشأة"],["payroll","payroll","الرواتب ومدد","توليد المسير وتصدير حماية الأجور"],["nitaqat","nitaqat","نطاقات","نسبة السعودة والمستهدف"],["reports","calculator","الحاسبات","GOSI ونهاية الخدمة والإضافي"],["documents","documents","المستندات","روابط Drive الخاصة وتواريخ الانتهاء"],["whatsapp","whatsapp","خدمات واتساب","قوالب وروابط إرسال للعاملين وسجل يدوي"]].filter(x=>canModule(x[0])).map(x=>`<button class="card report-btn" data-go="${x[0]}"><span><b>${icon(x[1],18)} ${x[2]}</b><br><span class="muted">${x[3]}</span></span><span>${icon("back",18)}</span></button>`).join("")}
+  ${[["contracts","contracts","العقود وقوى","متابعة التوثيق وانتهاء العقود"],["gosi","insurance","التأمينات","أجور الاشتراك وحصص العامل والمنشأة"],["payroll","payroll","الرواتب ومدد","توليد المسير وتصدير حماية الأجور"],["nitaqat","nitaqat","نطاقات","نسبة السعودة والمستهدف"],["reports","calculator","الحاسبات","GOSI ونهاية الخدمة والإضافي"],["documents","documents","المستندات","روابط المستندات الخاصة وتواريخ الانتهاء"],["whatsapp","whatsapp","خدمات واتساب","قوالب وروابط إرسال للعاملين وسجل يدوي"]].filter(x=>canModule(x[0])).map(x=>`<button class="card report-btn" data-go="${x[0]}"><span><b>${icon(x[1],18)} ${x[2]}</b><br><span class="muted">${x[3]}</span></span><span>${icon("back",18)}</span></button>`).join("")}
  </div>`;
  bindPagers(renderDashboard);
  $$("[data-go]").forEach(b=>b.onclick=()=>goTo(b.dataset.go));
@@ -50,7 +50,7 @@ function renderDashboardLocal(){
  </div>
  ${state.user.role==="admin"?`<div class="grid three" style="margin-top:1rem"><button class="card report-btn" data-go="users"><span><b>${icon("permissions",18)} مديرو النظام والصلاحيات</b><br><span class="muted">${(state.data.users||[]).length} مستخدم • ${(state.data.users||[]).filter(u=>u.role==="admin"&&u.status==="نشط").length} مدير نظام نشط • إضافة وتعديل وإيقاف وإعادة كلمة مرور</span></span><span>${icon("back",18)}</span></button><button class="card report-btn" data-go="audit"><span><b>${icon("audit",18)} سجل التدقيق</b><br><span class="muted">آخر الدخول والتعديلات والحذف وإعادة كلمات المرور</span></span><span>${icon("back",18)}</span></button><button class="card report-btn" data-go="settings"><span><b>${icon("settings",18)} الإعدادات والقواعد</b><br><span class="muted">نسب وقواعد النظام بتاريخ سريان</span></span><span>${icon("back",18)}</span></button></div>`:""}
  <div class="grid three" style="margin-top:1rem">
-  ${[["contracts","contracts","العقود وقوى","متابعة التوثيق وانتهاء العقود"],["gosi","insurance","التأمينات","أجور الاشتراك وحصص العامل والمنشأة"],["payroll","payroll","الرواتب ومدد","توليد المسير وتصدير حماية الأجور"],["nitaqat","nitaqat","نطاقات","نسبة السعودة والمستهدف"],["reports","calculator","الحاسبات","GOSI ونهاية الخدمة والإضافي"],["documents","documents","المستندات","روابط Drive الخاصة وتواريخ الانتهاء"],["whatsapp","whatsapp","خدمات واتساب","قوالب وروابط إرسال للعاملين وسجل يدوي"]].filter(x=>canModule(x[0])).map(x=>`<button class="card report-btn" data-go="${x[0]}"><span><b>${icon(x[1],18)} ${x[2]}</b><br><span class="muted">${x[3]}</span></span><span>${icon("back",18)}</span></button>`).join("")}
+  ${[["contracts","contracts","العقود وقوى","متابعة التوثيق وانتهاء العقود"],["gosi","insurance","التأمينات","أجور الاشتراك وحصص العامل والمنشأة"],["payroll","payroll","الرواتب ومدد","توليد المسير وتصدير حماية الأجور"],["nitaqat","nitaqat","نطاقات","نسبة السعودة والمستهدف"],["reports","calculator","الحاسبات","GOSI ونهاية الخدمة والإضافي"],["documents","documents","المستندات","روابط المستندات الخاصة وتواريخ الانتهاء"],["whatsapp","whatsapp","خدمات واتساب","قوالب وروابط إرسال للعاملين وسجل يدوي"]].filter(x=>canModule(x[0])).map(x=>`<button class="card report-btn" data-go="${x[0]}"><span><b>${icon(x[1],18)} ${x[2]}</b><br><span class="muted">${x[3]}</span></span><span>${icon("back",18)}</span></button>`).join("")}
  </div>`;
  bindPagers(renderDashboard);
  $$("[data-go]").forEach(b=>b.onclick=()=>goTo(b.dataset.go));

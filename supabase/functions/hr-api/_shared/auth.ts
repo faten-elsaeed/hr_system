@@ -1,7 +1,7 @@
 // Login / sessions / password hashing.
 // New hashes: PBKDF2-SHA256 (WebCrypto, 210k iterations) stored as
 // "pbkdf2$<iterations>$<salt_b64>$<hash_b64>" in users.password_hash.
-// Legacy Apps Script hashes (iterated SHA-256 with pepper+salt, or the older
+// Legacy imported hashes (iterated SHA-256 with pepper+salt, or the older
 // single-round variant) still verify when HR_LEGACY_PEPPER is configured,
 // and are upgraded to PBKDF2 on the first successful login — so a direct
 // users-table import keeps working. (The secret-free JSON backup does NOT
@@ -39,7 +39,7 @@ async function verifyPbkdf2(password: string, stored: string): Promise<boolean> 
   return b64(new Uint8Array(bits)) === hashB64;
 }
 
-// Returns "current" | "legacy" | "" like the Apps Script verifyPassword_.
+// Returns "current" | "legacy" | "".
 export async function verifyPassword(password: string, user: HrUser): Promise<string> {
   if (!user?.password_hash) return "";
   if (user.password_hash.startsWith("pbkdf2$")) {

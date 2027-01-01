@@ -86,7 +86,7 @@ function installMockApi(page, calls, opts = {}) {
         return ok({
           rows: [{ id: "err-e2e", last_seen_at: "2026-12-31 10:00:00", source: "واجهة", severity: "عالية", message: "خطأ تجريبي للمراقبة", context: "api:save", username: "e2e-admin", role: "admin", count: 2, status: "جديد" }],
           total: 1, page: 1, pages: 1, page_size: body.page_size || 25,
-          summary: { last24_groups: 1, last24_count: 2, last7d_groups: 1, last7d_count: 2, unreviewed: 1, total_groups: 1, alert_email: "", last_digest_at: "", digest_trigger_installed: false }
+          summary: { last24_groups: 1, last24_count: 2, last7d_groups: 1, last7d_count: 2, unreviewed: 1, total_groups: 1, alert_email: "", last_digest_at: "", digest_schedule_enabled: true, digest_schedule_time: "08:00", digest_schedule_timezone: "Asia/Riyadh" }
         });
       case "logClientError":
         return ok({ done: true, grouped: false });
@@ -223,7 +223,7 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   const logged = calls.find(c => c.action === "logClientError");
   expect(logged.message).not.toContain("سر");
   expect(logged.fingerprint).toContain("fp_");
-  expect(logged.app_version).toContain("v51");
+  expect(logged.app_version).toContain("v52");
 
   // بطاقة مراقبة الأخطاء في قسم مديري النظام والصلاحيات.
   await page.locator("#sideNav .nav-group-head", { hasText: "إدارة النظام" }).first().click();
@@ -233,6 +233,10 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   await expect(page.locator("#content")).toContainText("خطأ تجريبي للمراقبة");
   await expect(page.locator("#errorLogSummary")).toContainText("آخر 24 ساعة: 1 مجموعة");
   await expect(page.locator("#errorAlertEmail")).toBeVisible();
+  await expect(page.locator("#content")).toContainText("تخزين Supabase الخاص");
+  await expect(page.locator("#content")).not.toContainText("Drive");
+  await expect(page.locator("#content")).not.toContainText("جهاز البصمة");
+  await expect(page.locator("#content")).not.toContainText("تفعيل النسخ اليومي");
   expect(calls.map(c => c.action)).toContain("adminErrorLog");
 });
 

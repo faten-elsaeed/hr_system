@@ -1,25 +1,25 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=51";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=51";
-import { state } from "../core/state.js?v=51";
-import { canModule } from "../core/permissions.js?v=51";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=51";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=51";
-import { renderNav } from "../ui/nav.js?v=51";
-import { renderList } from "../ui/list-engine.js?v=51";
-import { renderDashboard } from "../features/dashboard.js?v=51";
-import { renderReports } from "../features/reports.js?v=51";
-import { renderUsers } from "../features/users-admin.js?v=51";
-import { renderWhatsApp } from "../features/whatsapp.js?v=51";
-import { renderMyAccount, renderMySection } from "../features/my-account.js?v=51";
-import { renderMailbox } from "../features/mailbox.js?v=51";
-import { renderRequestsInbox, renderMyRequests, renderMyApprovals, renderApprovalSettings, resetChainDraft } from "../features/requests.js?v=51";
-import { renderAbout } from "../features/about.js?v=51";
-import { renderMySchedule, renderMyTasks, renderMyLeaveBalance, renderMyCirculars, renderSettingsCenter } from "../features/school.js?v=51";
-import { icon } from "../ui/icons.js?v=51";
-import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=51";
-import { t, moduleTitle, isEn } from "../core/i18n.js?v=51";
+import { MODULES } from "../domain/modules-registry.js?v=52";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=52";
+import { state } from "../core/state.js?v=52";
+import { canModule } from "../core/permissions.js?v=52";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=52";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=52";
+import { renderNav } from "../ui/nav.js?v=52";
+import { renderList } from "../ui/list-engine.js?v=52";
+import { renderDashboard } from "../features/dashboard.js?v=52";
+import { renderReports } from "../features/reports.js?v=52";
+import { renderUsers } from "../features/users-admin.js?v=52";
+import { renderWhatsApp } from "../features/whatsapp.js?v=52";
+import { renderMyAccount, renderMySection } from "../features/my-account.js?v=52";
+import { renderMailbox } from "../features/mailbox.js?v=52";
+import { renderRequestsInbox, renderMyRequests, renderMyApprovals, renderApprovalSettings, resetChainDraft } from "../features/requests.js?v=52";
+import { renderAbout } from "../features/about.js?v=52";
+import { renderMySchedule, renderMyTasks, renderMyLeaveBalance, renderMyCirculars, renderSettingsCenter } from "../features/school.js?v=52";
+import { icon } from "../ui/icons.js?v=52";
+import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=52";
+import { t, moduleTitle, isEn } from "../core/i18n.js?v=52";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.

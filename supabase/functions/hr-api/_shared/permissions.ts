@@ -1,4 +1,4 @@
-// Permission + scope rules ported 1:1 from the Apps Script backend.
+// Permission + scope rules for the Supabase backend.
 // Pure logic (no I/O) so it is unit-testable locally with node.
 import { COLLECTIONS } from "./schema.ts";
 
@@ -243,7 +243,8 @@ export function scopeFor(user: HrUser, ownDepartment = "",
 }
 
 export function isSensitiveSettingKey(k: unknown): boolean {
-  return /(token|secret|password|pepper)/i.test(String(k || ""));
+  return /(token|secret|password|pepper)/i.test(String(k || "")) ||
+    /^fingerprint_/i.test(String(k || "")); // retired device settings
 }
 export function filterSettingsRows(user: HrUser, rows: Row[]): Row[] {
   return rows.filter((r) => !isSensitiveSettingKey(r.key) &&

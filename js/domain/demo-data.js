@@ -1,8 +1,8 @@
 // بيانات الوضع التجريبي وحفظها محليًا — تُحمَّل كسولًا (dynamic import) في
 // الوضع التجريبي فقط، ولا تصل إلى متصفح الإنتاج أبدًا.
-import { state, storageGet, storageSet } from "../core/state.js?v=51";
-import { defaultPerms } from "../core/permissions.js?v=51";
-import { today, addDays, uid } from "../ui/dom.js?v=51";
+import { state, storageGet, storageSet } from "../core/state.js?v=52";
+import { defaultPerms } from "../core/permissions.js?v=52";
+import { today, addDays, uid } from "../ui/dom.js?v=52";
 
 export function seedData(){
  const names=[["أحمد محمد الشمري","Ahmed Alshammari","سعودي","نعم","الإدارة","مدير شؤون عاملين",12000],["سارة خالد العتيبي","Sara Alotaibi","سعودية","نعم","المالية","محاسبة رواتب",9500],["محمد علي حسن","Mohamed Hassan","مصري","لا","التشغيل","مشرف تشغيل",7000],["راجيش كومار","Rajesh Kumar","هندي","لا","تقنية المعلومات","مهندس دعم",8500],["نورة عبدالله القحطاني","Noura Alqahtani","سعودية","نعم","الموارد البشرية","أخصائية موارد بشرية",9000],["عمر فاروق","Omar Farouk","أردني","لا","المبيعات","مندوب مبيعات",6500],["فاطمة الزهراء علي","Fatima Ali","سعودية","نعم","خدمة العملاء","ممثلة خدمة عملاء",6000],["جون سانتوس","John Santos","فلبيني","لا","الصيانة","فني صيانة",5200],["خالد سعيد الغامدي","Khaled Alghamdi","سعودي","نعم","التشغيل","مشرف وردية",8800],["ريم وليد الحربي","Reem Alharbi","سعودية","نعم","المالية","محاسبة",8200],["بلال أحمد خان","Bilal Khan","باكستاني","لا","المستودعات","أمين مستودع",4800],["هند سامي الدوسري","Hind Aldosari","سعودية","نعم","الموارد البشرية","منسقة تدريب",7600]];
@@ -18,7 +18,7 @@ export function seedData(){
  gov_tasks:rel("gov",(e,i)=>({task_type:e.is_saudi==="نعم"?["توثيق عقد","تأمين طبي","تحديث GOSI","توثيق عقد"][i%4]:["تجديد إقامة","رخصة عمل","تجديد إقامة","تأمين طبي"][i%4],platform:e.is_saudi==="نعم"?["قوى","التأمينات","التأمينات","قوى"][i%4]:["مقيم","قوى","مقيم","التأمينات"][i%4],due_date:addDays(today(),[5,18,40,75][i%4]),assignee:"سارة خالد العتيبي",cost_estimate:1000+i*100,actual_cost:"",reference_no:"REF-DEMO-"+i,status:i%3?"قيد الإجراء":"نشط",notes:""})),
  gosi:rel("gosi",(e,i)=>{const wage=Math.min(e.basic_salary+e.housing,45000),saudi=e.is_saudi==="نعم";return{gosi_no:"GOSI-DEMO-"+i,registration_date:e.hire_date,system_type:saudi?"سعودي - معاشات وساند":"غير سعودي - أخطار مهنية",contribution_wage:wage,employee_share:saudi?Math.round(wage*.0975):0,employer_share:Math.round(wage*(saudi?.1175:.02)),period:today().slice(0,7),status:"نشط"}}),
  medical:rel("med",(e,i)=>({insurer:"شركة تأمين تجريبية",policy_no:"POL-DEMO-2026",class_name:i%3?"B":"A",network:"شبكة واسعة",member_no:"MED-"+(5000+i),start_date:addDays(today(),-200),end_date:addDays(today(),[35,165,165][i%3]),premium:3200+i*100,dependents_count:i%3,start_date2:"",status:"نشط"})),
- attendance:rel("att",(e,i)=>({date:today(),check_in:"08:0"+(i%6),check_out:"17:00",late_minutes:i%4===0?18:0,overtime_minutes:i%3===0?60:0,absence_type:i===7?"بعذر":"لا يوجد",source:"بصمة",status:"مكتمل"})),
+ attendance:rel("att",(e,i)=>({date:today(),check_in:"08:0"+(i%6),check_out:"17:00",late_minutes:i%4===0?18:0,overtime_minutes:i%3===0?60:0,absence_type:i===7?"بعذر":"لا يوجد",source:"موقع",status:"مكتمل"})),
  leaves:rel("lv",(e,i)=>({leave_type:["سنوية","مرضية","سنوية","بدون أجر"][i%4],start_date:addDays(today(),i*3),end_date:addDays(today(),i*3+4),days:5,balance_before:21,paid_ratio:100,manager_status:i%2?"معتمد":"قيد الإجراء",hr_status:i%3?"معتمد":"قيد الإجراء",reason:"طلب تجريبي",status:i%2?"معتمد":"قيد الإجراء"})),
  overtime:rel("ot",(e,i)=>({date:addDays(today(),-i),hours:2+(i%4),rate_multiplier:1.5,amount:Math.round(e.basic_salary/240*1.5*(2+i%4)),approved_by:"مدير القسم",status:"معتمد"})),
  payroll:[],loans:rel("loan",(e,i)=>({principal:i%3?10000:0,installment:i%3?1000:0,start_period:today().slice(0,7),balance:i%3?6000:0,approved_by:"المالية",status:i%3?"نشط":"مكتمل"})),

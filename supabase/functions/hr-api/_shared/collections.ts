@@ -1,4 +1,4 @@
-// Collections read/write with Apps Script contract parity.
+// Collections read/write for the Supabase API.
 // Reads: SQL RPC (scope+search+filter+sort+page in Postgres) except
 // settings/audit/users which need key filtering / shape mapping / secret
 // stripping and are small enough for the in-memory query.

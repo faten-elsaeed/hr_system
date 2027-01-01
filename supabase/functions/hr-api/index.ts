@@ -2,12 +2,11 @@
 // frontend already speaks ({action, token, ...} -> {ok, data, error}), so
 // switching backends changes only the endpoint in js/config.js.
 // Deploy with --no-verify-jwt: auth is the app's own session token, exactly
-// like the Apps Script web app; the service_role key never leaves the server.
+// the service_role key never leaves the server.
 import { changePassword, login, requireUser, revoke } from "./_shared/auth.ts";
 import {
-  attendanceSync, deleteUser, duplicateEmployees, fingerprintToken,
-  generateEmployeeAccounts, mergeDuplicateEmployees, resetEmployeeAccount,
-  resetUserPassword, saveUser, verifyFingerprintToken,
+  deleteUser, duplicateEmployees, generateEmployeeAccounts,
+  mergeDuplicateEmployees, resetEmployeeAccount, resetUserPassword, saveUser,
 } from "./_shared/admin.ts";
 import {
   adminBackup, adminBackupInstallTrigger, adminBackupNow, adminBackupStatus,
@@ -65,11 +64,6 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "login") return jsonOut(await login(body));
-    if (action === "attendanceSync") return jsonOut(await attendanceSync(body));
-    if (action === "fingerprintToken" &&
-        (body.mode === "verify" || body.verify === true)) {
-      return jsonOut(await verifyFingerprintToken(body));
-    }
     if (action === "logClientError") return jsonOut(await logClientError(body));
 
     const user = await requireUser(body.token);
@@ -115,7 +109,6 @@ Deno.serve(async (req: Request) => {
       case "resetEmployeeAccounts":
       case "employeeAccountReset":
         return jsonOut(await resetEmployeeAccount(body, user));
-      case "fingerprintToken": return jsonOut(await fingerprintToken(body, user));
       case "mobilePunch": return jsonOut(await mobilePunch(user, body));
       case "approveRequest": return jsonOut(await actOnRequest(user, body, "معتمد"));
       case "rejectRequest": return jsonOut(await actOnRequest(user, body, "مرفوض"));

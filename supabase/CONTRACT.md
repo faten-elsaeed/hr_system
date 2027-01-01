@@ -1,16 +1,13 @@
-# عقد الـ API الحالي (جرد من Apps Script + الفرونت)
+# عقد الـ API الحالي (Supabase Edge Function)
 
-النقل إلى Supabase ينفذ نفس العقد حرفيًا: طلب POST واحد
-`{action, token, ...}` ورد `{ok, data, error}`، ورسائل خطأ عربية كما هي،
-حتى يتغير في الفرونت نقطة الاتصال فقط (`js/config.js`).
+طلب POST واحد `{action, token, ...}` إلى Edge Function ‏`hr-api` ورد
+`{ok, data, error}`، ورسائل خطأ عربية.
 
 ## بلا جلسة
 | action | مدخلات | مخرجات / قواعد |
 |---|---|---|
 | `login` | username, password | `{token, user, must_change_password}`؛ دخول الموظف بالهوية/الجوال عند عدم الالتباس؛ قفل 15 دقيقة بعد 5 محاولات؛ جلسة 8 ساعات |
 | `logClientError` | message, context, section, severity, app_version, token? | `{done, grouped, capped}`؛ تنقية + تجميع بالبصمة + سقف 200 مجموعة/يوم |
-| `fingerprintToken` (mode=verify) | fingerprintToken, employee_id? | `{valid, scope, employee_id}` |
-| `attendanceSync` | records[] + fingerprintToken أو جلسة (admin/hr/payroll/manager) | `{done, inserted, updated, skipped, errors, results, total}`؛ مطابقة بالمعرف/الرقم/الهوية/الجوال/البصمة، تحديث بنفس external_id أو موظف+تاريخ |
 | GET | — | `{service, status, version, time}` داخل data |
 
 ## بجلسة (must_change يمنع الكل عدا changePassword/logout)
@@ -26,13 +23,12 @@
 | `saveUser/deleteUser/resetUserPassword` | row/id/password | admin فقط؛ لا إيقاف/حذف النفس أو آخر admin نشط؛ تغيير صلاحيات يلغي جلسات المستخدم |
 | `generateEmployeeAccounts` (+مرادفات) | employee_ids?/employee_id?, include_inactive?, password? | admin/hr؛ PIN مؤقت يظهر مرة + must_change؛ تخطي من له حساب |
 | `resetEmployeePin` (+مرادفات) | user_id/id/employee_id/username | admin/hr؛ PIN جديد + إلغاء جلسات |
-| `fingerprintToken` | employee_id?, mode=status/revoke, device_name, fingerprint_id | admin/hr؛ الرمز يظهر مرة، يُحفظ مهشّمًا |
 | `duplicateEmployees/mergeDuplicateEmployees` | ids[] | admin؛ تجميع بهوية/جوال/رقم، إبقاء الأكمل، نقل المرتبط، حذف ناعم للنسخ |
 | `adminBackup` | format | admin؛ payload نسخة كاملة بلا أسرار (تنزيل) |
-| `adminBackupNow/Status/InstallTrigger` | — | admin؛ نسخة فورية + حالة آخر نجاح/محاولة + تفعيل اليومي 2 فجرًا الرياض، احتفاظ 14+أسبوعي 8 |
+| `adminBackupNow/Status` | — | admin؛ نسخة فورية إلى باكت Storage الخاص `hr-backups` + حالة آخر نجاح/محاولة + `schedule_enabled` والموعد القادم `next_run_at` (اليومي مجدول pg_cron 2 فجرًا الرياض، احتفاظ 14+أسبوعي 8). `adminBackupInstallTrigger` توافق رجعي فقط لعملاء كاش قديم: يرجع «مجدول أصلًا» بلا كتابة إعدادات، ولا زر له في الواجهة |
 | `adminErrorLog/Review` | page,page_size,search / id | admin؛ عدّادات 24س/7أيام + غير مراجعة + بريد التنبيه |
-| `adminErrorDigestInstallTrigger/Now` | — | admin؛ ملخص 8 صباحًا عند أخطاء جديدة فقط، صفر = لا بريد |
-| `mobilePunch` | kind=in/out, latitude?, longitude? | بصمة جوال للموظف المرتبط بالحساب لنفسه فقط؛ إن أُرسلت إحداثيات وفرع الموظف (branch_id) له إحداثيات: خارج geofence_radius_m = رفض فيه المسافة والنطاق + تسجيل في attendance_attempts، وداخله قبول مع حفظ الموقع/المسافة وlocation_status=داخل النطاق؛ بلا إحداثيات أو فرع بلا إحداثيات قبول بوسم «بدون تحقق موقع»؛ حضور/انصراف مكرر في اليوم مرفوض؛ التوقيت Asia/Riyadh |
+| `adminErrorDigestNow` | — | admin؛ الملخص اليومي مجدول pg_cron 8 صباحًا الرياض عند أخطاء جديدة فقط، صفر = لا بريد. `adminErrorDigestInstallTrigger` توافق رجعي فقط بلا زر في الواجهة |
+| `mobilePunch` | kind=in/out, latitude?, longitude? | بصمة موقع للموظف المرتبط بالحساب لنفسه فقط؛ إن أُرسلت إحداثيات وفرع الموظف (branch_id) له إحداثيات: خارج geofence_radius_m = رفض فيه المسافة والنطاق + تسجيل في attendance_attempts، وداخله قبول مع حفظ الموقع/المسافة وlocation_status=داخل النطاق؛ بلا إحداثيات أو فرع بلا إحداثيات قبول بوسم «بدون تحقق موقع»؛ حضور/انصراف مكرر في اليوم مرفوض؛ التوقيت Asia/Riyadh |
 
 | `approveRequest/rejectRequest` | request_id, comment? | الخطوة الحالية فقط ممن هي عنده (حسابه مرتبط بموظفها)؛ تعليق اختياري للاعتماد ومطلوب معنويًا للرفض؛ تقدّم الحالة وإشعار بريد داخلي لصاحب الطلب والمعتمد التالي؛ الاعتماد النهائي لإجازة ينشئ leave_requests ولسلفة ينشئ loans مرة واحدة (applied_record_id يمنع التكرار) |
 | `myApprovals` | — | خطوات بانتظار اعتمادي مع بيانات طلباتها وأصحابها |
@@ -60,6 +56,7 @@ admin/hr فقط، و`approval_steps` للعرض (الموظف: خطوات طلب
   يمر كما في الأصل). الموظف: سجلاته فقط + بريد موجه له/للكل/لقسمه +
   إعدادات عامة مفلترة.
 - settings: مفاتيح حساسة (token/secret/password/pepper) لا تخرج ولا تُحفظ؛
+  لا إعدادات جهاز بصمة (الحضور بالموقع أو يدوي فقط، مصادر السجل: موقع/يدوي)؛
   غير admin يرى المفاتيح العامة فقط.
 - audit: آخر 500، شكل `{id,created_at,username,action,entity,entity_id,details}`، لا يُعدل.
 - كل كتابة تُدقق في audit_log (قبل/بعد مختصر 1000 حرف).

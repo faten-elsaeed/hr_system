@@ -1,8 +1,8 @@
-// Secret-free JSON backup, same payload format as the Drive backup
-// (backup_version 2, sheets{headers,rows}, counts, total_rows) so the
-// migration/restore tooling reads both. Stored in the private Supabase
-// Storage bucket "hr-backups" instead of Drive; retention 14 daily +
-// one weekly for 8 weeks. Sessions and secret columns never included.
+// Secret-free JSON backup stored in the private Supabase Storage bucket
+// "hr-backups"; retention 14 daily + one weekly for 8 weeks. The payload
+// keeps the legacy sheets/sheet_count keys for restore/migration tooling
+// and also exposes table_count for current clients. Sessions and secret
+// columns are never included.
 import { insert, select, storageList, storageRemove, storageUpload } from "./db.ts";
 import { audit } from "./auth.ts";
 import { isSensitiveSettingKey, requireAdmin, type HrUser, type Row } from "./permissions.ts";
@@ -17,7 +17,7 @@ export async function buildBackupPayload(createdBy: string, format: string): Pro
   const sheets: Record<string, Row> = {}, counts: Record<string, number> = {};
   let total = 0;
   for (const table of ALL_TABLES) {
-    if (table === "sessions" || table === "fingerprint_tokens") continue;
+    if (table === "sessions") continue;
     const headers = (TABLE_COLUMNS[table] || []).filter((h) => !SECRET_HEADER.test(h));
     const rows: Row[] = [];
     const pageSize = 1000;
@@ -39,7 +39,8 @@ export async function buildBackupPayload(createdBy: string, format: string): Pro
   return { done: true, app: "نظام شؤون العاملين", backup_version: 2,
     exported_at: now(), created_at: now(), exported_by: createdBy,
     format: format || "json", file_name: `HR-backup-${stamp}.json`,
-    sheets, sheet_count: Object.keys(sheets).length, counts, total_rows: total };
+    sheets, sheet_count: Object.keys(sheets).length,
+    table_count: Object.keys(sheets).length, counts, total_rows: total };
 }
 
 export function backupFileDate(name: string): Date | null {
@@ -61,6 +62,24 @@ export function backupRetentionKeep(names: string[]): Set<string> {
     }
   });
   return keep;
+}
+
+const BACKUP_SCHEDULE_TIME = "02:00";
+const BACKUP_SCHEDULE_TIMEZONE = "Asia/Riyadh";
+
+// pg_cron runs at 23:00 UTC, which is 02:00 the next day in Riyadh
+// (UTC+3 year-round). Return the next run formatted in Riyadh time.
+export function nextBackupRunAt(from: Date = new Date()): string {
+  const next = new Date(Date.UTC(
+    from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate(), 23, 0, 0));
+  if (next.getTime() <= from.getTime()) next.setUTCDate(next.getUTCDate() + 1);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: BACKUP_SCHEDULE_TIMEZONE, year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
+  }).formatToParts(next);
+  const p: Record<string, string> = {};
+  parts.forEach((x) => { p[x.type] = x.value; });
+  return `${p.year}-${p.month}-${p.day} ${p.hour === "24" ? "00" : p.hour}:${p.minute}`;
 }
 
 async function logBackup(row: Row): Promise<void> {
@@ -95,7 +114,7 @@ export async function createBackup(type: string, createdBy: string): Promise<Row
       await storageRemove(BUCKET, remove);
       pruned = remove.length;
     } catch { /* retention failure never fails the backup */ }
-    return { done: true, backup: clean(row), pruned, folder_name: BUCKET,
+    return { done: true, backup: clean(row), pruned, storage_bucket: BUCKET,
       retention: `آخر ${DAILY_KEEP} يومية + أسبوعية لآخر ${WEEKLY_KEEP} أسابيع` };
   } catch (err) {
     await logBackup({ id: newId("bak"), backup_type: type, drive_file_id: "",
@@ -106,8 +125,7 @@ export async function createBackup(type: string, createdBy: string): Promise<Row
   }
 }
 
-// Cron state lives in settings (set by the pg_cron setup in README / the
-// install actions below once cron is configured with the function URL).
+// Small key/value settings shared by backup and error-digest state.
 export async function getSetting(key: string): Promise<string> {
   const rows = await select("settings",
     `select=value&key=eq.${encodeURIComponent(key)}&deleted_at=is.null&limit=1`);
@@ -123,7 +141,7 @@ export async function setSetting(key: string, value: string,
     const { update } = await import("./db.ts");
     await update("settings", String(rows[0].id), row);
   } else {
-    await insert("settings", { id: newId("set"), created_at: new Date().toISOString(), ...row });
+    await insert("settings", { id: newId("set"), ...row });
   }
 }
 
@@ -138,14 +156,22 @@ export async function backupStatus(): Promise<Row> {
       created_at: clean(lastSuccess).created_at, file_name: lastSuccess.file_name || "",
       total_rows: Number(lastSuccess.total_rows || 0),
       sheet_count: Number(lastSuccess.sheet_count || 0),
+      table_count: Number(lastSuccess.sheet_count || 0),
       size_bytes: Number(lastSuccess.size_bytes || 0),
       backup_type: lastSuccess.backup_type || "",
       created_by: lastSuccess.created_by || "",
     } : null,
     last_attempt: rows[0] ? { created_at: clean(rows[0]).created_at,
       status: rows[0].status || "", error: rows[0].error || "" } : null,
-    trigger_installed: (await getSetting("backup_cron_installed")) === "yes",
-    folder_name: BUCKET,
+    // pg_cron is configured in Supabase at deploy time (see README);
+    // there is no frontend activation step. trigger_installed remains
+    // only as a compatibility alias for older cached clients.
+    schedule_enabled: true,
+    trigger_installed: true,
+    schedule_time: BACKUP_SCHEDULE_TIME,
+    schedule_timezone: BACKUP_SCHEDULE_TIMEZONE,
+    next_run_at: nextBackupRunAt(),
+    storage_bucket: BUCKET,
     retention: `آخر ${DAILY_KEEP} نسخة يومية + نسخة أسبوعية لآخر ${WEEKLY_KEEP} أسابيع`,
     recent: rows.slice(0, 10).map((r) => ({ created_at: clean(r).created_at,
       backup_type: r.backup_type, file_name: r.file_name || "",
@@ -158,7 +184,7 @@ export async function adminBackupNow(user: HrUser): Promise<Row> {
   requireAdmin(user);
   const out = await createBackup("manual", user.username);
   const b = out.backup as Row;
-  await audit(user, "نسخة احتياطية على Drive", "النظام", "",
+  await audit(user, "نسخة احتياطية في تخزين Supabase الخاص", "النظام", "",
     `${b.file_name} • ${b.total_rows} صف`);
   out.status = await backupStatus();
   return out;
@@ -169,17 +195,11 @@ export async function adminBackupStatus(user: HrUser): Promise<Row> {
 }
 export async function adminBackupInstallTrigger(user: HrUser): Promise<Row> {
   requireAdmin(user);
-  // pg_cron itself is configured once at deploy time (README: cron.schedule
-  // calling this function with the cron secret). This action records the
-  // admin's activation; the status card reflects the configured state.
-  const already = (await getSetting("backup_cron_installed")) === "yes";
-  if (!already) {
-    await setSetting("backup_cron_installed", "yes",
-      "النسخ اليومي التلقائي 2 فجرًا بتوقيت الرياض (pg_cron)");
-  }
-  await audit(user, "تفعيل النسخ الاحتياطي اليومي", "النظام", "",
-    already ? "كان مفعّلًا" : "تم إنشاء المشغّل اليومي 2 فجرًا");
-  return { done: true, installed: true, already, status: await backupStatus() };
+  // Legacy action retained for older cached clients only. Scheduling is
+  // pg_cron in Supabase, configured at deploy time; nothing to activate
+  // from the UI and no settings row is written here.
+  return { done: true, installed: true, already: true,
+    status: await backupStatus() };
 }
 export async function adminBackup(user: HrUser, body: Row): Promise<Row> {
   requireAdmin(user);
