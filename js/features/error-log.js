@@ -1,24 +1,24 @@
 // بطاقة مراقبة الأخطاء في «مديرو النظام والصلاحيات» (للمدير فقط):
 // آخر الأخطاء المجمّعة ببصمتها مع pagination خادمي، وعدّادات 24 ساعة/7 أيام،
-// وحالة مراجعة وإعداد بريد التنبيه اليومي المجدول في Supabase.
-import { state } from "../core/state.js?v=52";
-import { api } from "../core/api-client.js?v=52";
-import { apiMode } from "../core/config.js?v=52";
-import { saveRow } from "../core/repository.js?v=52";
-import { getSettingRaw } from "../domain/settings.js?v=52";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=52";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=52";
-import { icon } from "../ui/icons.js?v=52";
-import { pagerHtml, currentPage, pageSize } from "../ui/pagination.js?v=52";
+// وحالة مراجعة وإعداد بريد التنبيه اليومي المجدول في خادم النظام.
+import { state } from "../core/state.js?v=53";
+import { api } from "../core/api-client.js?v=53";
+import { apiMode } from "../core/config.js?v=53";
+import { saveRow } from "../core/repository.js?v=53";
+import { getSettingRaw } from "../domain/settings.js?v=53";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=53";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=53";
+import { icon } from "../ui/icons.js?v=53";
+import { pagerHtml, currentPage, pageSize } from "../ui/pagination.js?v=53";
 
 export function errorLogSummaryText(summary) {
-  if (!summary) return "سجل الأخطاء غير متاح بعد — حدّث خادم Supabase أولًا.";
+  if (!summary) return "سجل الأخطاء غير متاح بعد — حدّث خادم النظام أولًا.";
   const parts = [
     `آخر 24 ساعة: ${summary.last24_groups} مجموعة خطأ (${summary.last24_count} مرة)`,
     `آخر 7 أيام: ${summary.last7d_groups} مجموعة (${summary.last7d_count} مرة)`,
     `غير مراجعة: ${summary.unreviewed}`
   ];
-  parts.push("ملخص البريد اليومي مجدول في Supabase (8 صباحًا بتوقيت الرياض، ولا يُرسل عند صفر أخطاء).");
+  parts.push("ملخص البريد اليومي مجدول في خادم النظام (8 صباحًا بتوقيت الرياض، ولا يُرسل عند صفر أخطاء).");
   if (!summary.alert_email) parts.push("بريد التنبيه غير مضبوط بعد.");
   if (summary.last_digest_at) parts.push("آخر ملخص أُرسل: " + summary.last_digest_at + ".");
   return parts.join(" • ");
@@ -34,7 +34,7 @@ export function errorLogCardHtml(res) {
   const rows = res && Array.isArray(res.rows) ? res.rows : [];
   const email = (summary && summary.alert_email) || getSettingRaw("error_alert_email") || "";
   const table = !res
-    ? `<div class="empty"><p>تعذر تحميل سجل الأخطاء الآن (قد يحتاج خادم Supabase تحديثًا).</p><button class="btn primary" id="errorLogRetry">إعادة المحاولة</button></div>`
+    ? `<div class="empty"><p>تعذر تحميل سجل الأخطاء الآن (قد يحتاج خادم النظام تحديثًا).</p><button class="btn primary" id="errorLogRetry">إعادة المحاولة</button></div>`
     : rows.length
       ? `<div class="table-wrap"><table><thead><tr><th>آخر ظهور</th><th>المصدر</th><th>الخطأ</th><th>السياق</th><th>المستخدم</th><th>مرات</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
         ${rows.map(r => `<tr><td>${esc(r.last_seen_at || "")}</td><td>${esc(r.source || "")} ${severityBadge(r.severity)}</td><td>${esc(String(r.message || "").slice(0, 160))}</td><td dir="ltr">${esc(r.context || "")}</td><td>${esc(r.username || "—")}${r.role ? " (" + esc(r.role) + ")" : ""}</td><td>${esc(r.count || 1)}</td><td>${r.status === "تمت مراجعته" ? '<span class="badge">تمت مراجعته</span>' : '<span class="badge gold">جديد</span>'}</td><td>${r.status === "تمت مراجعته" ? `<span class="muted">${esc(r.reviewed_by || "")}</span>` : `<button class="btn small" data-error-review="${esc(r.id)}">تمت مراجعته</button>`}</td></tr>`).join("")}

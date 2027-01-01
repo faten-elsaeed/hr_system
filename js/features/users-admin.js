@@ -1,29 +1,29 @@
 // مديرو النظام والصلاحيات: عرض المستخدمين وإدارتهم وإعدادات الشركة.
-import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=52";
-import { getSettingRaw } from "../domain/settings.js?v=52";
-import { state } from "../core/state.js?v=52";
-import { parsePerms, defaultPerms, assertAdmin, ROLES, SPECIAL_PERMS } from "../core/permissions.js?v=52";
-import { api } from "../core/api-client.js?v=52";
-import { apiMode } from "../core/config.js?v=52";
-import { dataStore } from "../core/data-store.js?v=52";
-import { saveRow, audit, saveDemo } from "../core/repository.js?v=52";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=52";
-import { $, $$, esc, uid, today } from "../ui/dom.js?v=52";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=52";
-import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=52";
-import { valueHtml } from "../ui/list-engine.js?v=52";
-import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runStorageBackup } from "./export-backup.js?v=52";
-import { openDuplicateEmployees } from "./employees.js?v=52";
-import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=52";
-import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=52";
-import { render } from "../app/router.js?v=52";
-import { icon } from "../ui/icons.js?v=52";
-import { loaderHtml, withPageLoader } from "../ui/loader.js?v=52";
-import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=52";
+import { MODULES, ROLE_LABELS, PERM_MODULES } from "../domain/modules-registry.js?v=53";
+import { getSettingRaw } from "../domain/settings.js?v=53";
+import { state } from "../core/state.js?v=53";
+import { parsePerms, defaultPerms, assertAdmin, ROLES, SPECIAL_PERMS } from "../core/permissions.js?v=53";
+import { api } from "../core/api-client.js?v=53";
+import { apiMode } from "../core/config.js?v=53";
+import { dataStore } from "../core/data-store.js?v=53";
+import { saveRow, audit, saveDemo } from "../core/repository.js?v=53";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=53";
+import { $, $$, esc, uid, today } from "../ui/dom.js?v=53";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=53";
+import { closeModal, confirmModal, promptModal } from "../ui/modal.js?v=53";
+import { valueHtml } from "../ui/list-engine.js?v=53";
+import { exportCSV, downloadAdminBackup, backupStatusText, fetchBackupStatus, runStorageBackup } from "./export-backup.js?v=53";
+import { openDuplicateEmployees } from "./employees.js?v=53";
+import { errorLogCardHtml, fetchErrorLog, bindErrorLog } from "./error-log.js?v=53";
+import { permSummary, generateEmployeeAccounts, resetEmployeePin, sendEmployeeWhatsApp, printEmployeeCards } from "./employee-accounts.js?v=53";
+import { render } from "../app/router.js?v=53";
+import { icon } from "../ui/icons.js?v=53";
+import { loaderHtml, withPageLoader } from "../ui/loader.js?v=53";
+import { pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "../ui/pagination.js?v=53";
 
 // قوالب حرفية مستخرجة من renderUsers دون تغيير HTML الناتج.
 function dupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("employees",20)} الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">${icon("search",16)} فحص الموظفين المكررين</button></div></div>`}
-function backupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("database",20)} النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: نسخة كاملة من كل جداول قاعدة بيانات Supabase شاملة السجلات المحذوفة ناعمًا، دون كلمات مرور أو جلسات أو أسرار. النسخ المجدول يوميًا 2 فجرًا بتوقيت الرياض يحفظ JSON بتاريخه في تخزين Supabase الخاص «hr-backups» مع احتفاظ تلقائي. الملف حساس (عاملون ورواتب) فلا ترسله لأحد. تُسجَّل كل عملية في سجل التدقيق.</p><div id="backupStatus">${loaderHtml("")}</div><div class="toolbar"><button class="btn primary" id="dbBackupNowBtn">${icon("database",16)} نسخة احتياطية الآن إلى تخزين Supabase الخاص</button><button class="btn" id="dbBackupJsonBtn">${icon("download",16)} تنزيل JSON</button><button class="btn" id="dbBackupExcelBtn">${icon("download",16)} تنزيل Excel</button></div></div>`}
+function backupCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("database",20)} النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: نسخة كاملة من كل جداول قاعدة بيانات النظام شاملة السجلات المحذوفة ناعمًا، دون كلمات مرور أو جلسات أو أسرار. النسخ المجدول يوميًا 2 فجرًا بتوقيت الرياض يحفظ JSON بتاريخه في التخزين السحابي الخاص بالنظام «hr-backups» مع احتفاظ تلقائي. الملف حساس (عاملون ورواتب) فلا ترسله لأحد. تُسجَّل كل عملية في سجل التدقيق.</p><div id="backupStatus">${loaderHtml("")}</div><div class="toolbar"><button class="btn primary" id="dbBackupNowBtn">${icon("database",16)} نسخة احتياطية الآن إلى التخزين السحابي الخاص بالنظام</button><button class="btn" id="dbBackupJsonBtn">${icon("download",16)} تنزيل JSON</button><button class="btn" id="dbBackupExcelBtn">${icon("download",16)} تنزيل Excel</button></div></div>`}
 function paintBackupStatus(status){const el=$("#backupStatus");if(el)el.textContent=backupStatusText(status)}
 function empAccountsCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("account",20)} حسابات الموظفين (اطلاع فقط)</h3><p class="muted">حساب لكل موظف نشط: اسم المستخدم هو الرقم الوظيفي، والدخول أيضًا برقم الهوية أو الجوال مع الرقم السري المولّد (6 أرقام، يظهر مرة واحدة). الموظف يرى بياناته فقط دون تعديل، ومشكلته يتواصل بها مع شؤون العاملين.</p><div class="toolbar"><button class="btn primary" id="genEmpAccountsBtn">${icon("pin",16)} توليد حسابات الموظفين الناقصة</button><button class="btn" id="printEmpCardsBtn">${icon("iqama",16)} طباعة بطاقات الحسابات</button></div><label style="display:block;margin-top:.7rem">أرقام شؤون العاملين للتواصل (سطر لكل رقم، تظهر للموظف في «حسابي»)<textarea id="hrContacts" rows="2" style="width:100%" placeholder="شؤون العاملين: 05xxxxxxxx">${esc(getSettingRaw("hr_contacts"))}</textarea></label><button class="btn" id="saveHrContacts">حفظ أرقام التواصل</button></div>`}
 function companySettingsCardHtml(){return `<div class="card" style="margin-bottom:1rem"><h3>${icon("building",20)} إعدادات الشركة</h3><div class="form-grid"><label>رقم واتساب الإرسال (للإرسال مستقبلًا)<input id="waSenderNumber" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(getSettingRaw("whatsapp_sender_number"))}"></label><div><button class="btn primary" id="saveWaSender" style="margin-top:1.35rem">حفظ الرقم</button></div></div><p class="muted">يُحفظ الرقم فقط الآن بصيغة سعودية صحيحة، ولا يوجد أي إرسال واتساب حاليًا. يُستخدم مستقبلًا عند تفعيل WhatsApp Business API.</p></div>`}

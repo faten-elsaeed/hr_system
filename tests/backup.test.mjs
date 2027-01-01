@@ -18,7 +18,7 @@ test("حالة النسخ: آخر نسخة ناجحة والجدولة والم�
     last_attempt: { status: "ناجحة" }
   });
   assert.match(text, /آخر نسخة ناجحة: 2026-12-31 02:00:00 • 3200 صف • 52 جدول • 500KB \(تلقائية\)/);
-  assert.match(text, /مجدول في Supabase \(2 فجرًا/);
+  assert.match(text, /مجدول في خادم النظام \(2 فجرًا/);
   assert.match(text, /النسخة التلقائية القادمة: 2027-01-02 02:00 بتوقيت الرياض/);
   assert.match(text, /الاحتفاظ: آخر 14/);
 });
@@ -26,10 +26,10 @@ test("حالة النسخ: آخر نسخة ناجحة والجدولة والم�
 test("حالة النسخ: بلا نسخ ناجحة بعد وفشل أخير", () => {
   const text = backupStatusText({ last_success: null, schedule_enabled: true, next_run_at: "2027-01-02 02:00", last_attempt: { status: "فاشلة", error: "تعذر الوصول للتخزين" } });
   assert.match(text, /لا توجد نسخة ناجحة/);
-  assert.match(text, /مجدول في Supabase/);
+  assert.match(text, /مجدول في خادم النظام/);
   assert.match(text, /آخر محاولة فشلت: تعذر الوصول للتخزين/);
-  assert.match(backupStatusText(null), /حدّث خادم Supabase/);
-  assert.match(backupStatusText({ unavailable: true }), /حدّث خادم Supabase/);
+  assert.match(backupStatusText(null), /حدّث خادم النظام/);
+  assert.match(backupStatusText({ unavailable: true }), /حدّث خادم النظام/);
   assert.match(backupStatusText({ load_error: true }), /تعذر تحميل حالة النسخ/);
   assert.doesNotMatch(backupStatusText({ load_error: true }), /حدّث خادم/);
 });

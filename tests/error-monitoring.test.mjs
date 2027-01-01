@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   sanitizeErrorMessage, errorFingerprint, classifyClientError, createErrorReporter
-} from "../js/core/error-reporter.js?v=52";
-import { errorLogSummaryText, errorLogCardHtml } from "../js/features/error-log.js?v=52";
+} from "../js/core/error-reporter.js?v=53";
+import { errorLogSummaryText, errorLogCardHtml } from "../js/features/error-log.js?v=53";
 
 test("تنقية الرسالة تحذف الروابط والبريد والأرقام الطويلة والأسرار", () => {
   const out = sanitizeErrorMessage("فشل https://x.example/a?token=abc عند admin@school.edu رقم 1012345678 token=zzz");
@@ -44,14 +44,14 @@ test("حدود الإغراق: تجميع دقيقة و5 في الدقيقة و2
 });
 
 test("نص ملخص بطاقة الأخطاء وحالة الخادم القديم", () => {
-  assert.match(errorLogSummaryText(null), /حدّث خادم Supabase/);
+  assert.match(errorLogSummaryText(null), /حدّث خادم النظام/);
   const text = errorLogSummaryText({
     last24_groups: 2, last24_count: 5, last7d_groups: 3, last7d_count: 9,
     unreviewed: 2, digest_schedule_enabled: true, alert_email: "a@b.co", last_digest_at: "2026-12-31 08:00:00"
   });
   assert.match(text, /آخر 24 ساعة: 2 مجموعة خطأ \(5 مرة\)/);
   assert.match(text, /غير مراجعة: 2/);
-  assert.match(text, /مجدول في Supabase \(8 صباحًا/);
+  assert.match(text, /مجدول في خادم النظام \(8 صباحًا/);
 });
 
 test("بطاقة الأخطاء تعرض الصفوف وزر المراجعة وبريد التنبيه", () => {

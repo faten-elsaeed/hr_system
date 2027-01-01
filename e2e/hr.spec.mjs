@@ -223,7 +223,7 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   const logged = calls.find(c => c.action === "logClientError");
   expect(logged.message).not.toContain("سر");
   expect(logged.fingerprint).toContain("fp_");
-  expect(logged.app_version).toContain("v52");
+  expect(logged.app_version).toContain("v53");
 
   // بطاقة مراقبة الأخطاء في قسم مديري النظام والصلاحيات.
   await page.locator("#sideNav .nav-group-head", { hasText: "إدارة النظام" }).first().click();
@@ -233,7 +233,7 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   await expect(page.locator("#content")).toContainText("خطأ تجريبي للمراقبة");
   await expect(page.locator("#errorLogSummary")).toContainText("آخر 24 ساعة: 1 مجموعة");
   await expect(page.locator("#errorAlertEmail")).toBeVisible();
-  await expect(page.locator("#content")).toContainText("تخزين Supabase الخاص");
+  await expect(page.locator("#content")).toContainText("التخزين السحابي الخاص بالنظام");
   await expect(page.locator("#content")).not.toContainText("Drive");
   await expect(page.locator("#content")).not.toContainText("جهاز البصمة");
   await expect(page.locator("#content")).not.toContainText("تفعيل النسخ اليومي");

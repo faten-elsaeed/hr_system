@@ -1,15 +1,15 @@
 // التصدير والنسخ الاحتياطي والحذف الجماعي.
-import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=52";
-import { state, empName } from "../core/state.js?v=52";
-import { canEdit, assertAdmin } from "../core/permissions.js?v=52";
-import { api } from "../core/api-client.js?v=52";
-import { apiMode } from "../core/config.js?v=52";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=52";
-import { audit, saveDemo } from "../core/repository.js?v=52";
-import { today } from "../ui/dom.js?v=52";
-import { toast, withBusy } from "../ui/toast.js?v=52";
-import { confirmModal, promptModal } from "../ui/modal.js?v=52";
-import { render } from "../app/router.js?v=52";
+import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=53";
+import { state, empName } from "../core/state.js?v=53";
+import { canEdit, assertAdmin } from "../core/permissions.js?v=53";
+import { api } from "../core/api-client.js?v=53";
+import { apiMode } from "../core/config.js?v=53";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=53";
+import { audit, saveDemo } from "../core/repository.js?v=53";
+import { today } from "../ui/dom.js?v=53";
+import { toast, withBusy } from "../ui/toast.js?v=53";
+import { confirmModal, promptModal } from "../ui/modal.js?v=53";
+import { render } from "../app/router.js?v=53";
 
 export function csvEscape(v){v=String(v??"");if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 export function exportCSV(key,rows){
@@ -82,16 +82,16 @@ export async function bulkDeleteEmployees(demoOnly){
  }catch(err){toast("تعذر إكمال الحذف: "+err.message)}
 }
 
-// النسخ الاحتياطي في تخزين Supabase الخاص: حالة + نسخ فوري.
+// النسخ الاحتياطي في التخزين السحابي الخاص بالنظام: حالة + نسخ فوري.
 // الجدولة نفسها pg_cron في قاعدة البيانات (02:00 بتوقيت الرياض)، وليست
 // زر تفعيل في الواجهة؛ النص يعرض آخر نسخة والموعد القادم من حالة الخادم.
 export function backupStatusText(status){
- if(!status||status.unavailable)return "حالة النسخ الاحتياطي غير متاحة بعد — حدّث خادم Supabase أولًا.";
+ if(!status||status.unavailable)return "حالة النسخ الاحتياطي غير متاحة بعد — حدّث خادم النظام أولًا.";
  if(status.load_error)return "تعذر تحميل حالة النسخ الاحتياطي الآن — أعد فتح القسم للمحاولة مرة أخرى.";
  const last=status.last_success;
  const parts=[];
  parts.push(last?`آخر نسخة ناجحة: ${last.created_at} • ${last.total_rows} صف • ${last.table_count||last.sheet_count||0} جدول${last.size_bytes?` • ${(last.size_bytes/1024).toFixed(0)}KB`:""} (${last.backup_type==="daily"?"تلقائية":"يدوية"})`:"لا توجد نسخة ناجحة مسجلة بعد.");
- parts.push("النسخ اليومي التلقائي مجدول في Supabase (2 فجرًا بتوقيت الرياض) إلى التخزين الخاص.");
+ parts.push("النسخ اليومي التلقائي مجدول في خادم النظام (2 فجرًا بتوقيت الرياض) إلى التخزين الخاص.");
  if(status.next_run_at)parts.push("النسخة التلقائية القادمة: "+status.next_run_at+" بتوقيت الرياض.");
  if(status.retention)parts.push("الاحتفاظ: "+status.retention+".");
  if(status.last_attempt&&status.last_attempt.status==="فاشلة")parts.push("آخر محاولة فشلت: "+(status.last_attempt.error||""));
@@ -103,10 +103,10 @@ export async function fetchBackupStatus(){
 }
 export async function runStorageBackup(){
  try{assertAdmin("النسخة الاحتياطية لمدير النظام فقط")}catch(err){toast(err.message);return null}
- if(!apiMode()){toast("النسخ إلى تخزين Supabase الخاص يحتاج الاتصال بالخادم");return null}
+ if(!apiMode()){toast("النسخ إلى التخزين السحابي الخاص بالنظام يحتاج الاتصال بالخادم");return null}
  try{
   const out=await api("adminBackupNow",{});
-  toast("تمت النسخة الاحتياطية في تخزين Supabase الخاص: "+out.backup.total_rows+" صف");
+  toast("تمت النسخة الاحتياطية في التخزين السحابي الخاص بالنظام: "+out.backup.total_rows+" صف");
   return out.status||await fetchBackupStatus();
  }catch(err){toast(err.message||"تعذر إنشاء النسخة الاحتياطية");return null}
 }
