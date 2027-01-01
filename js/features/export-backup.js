@@ -1,15 +1,15 @@
 // التصدير CSV والنسخ الاحتياطي وقالب الاستيراد والحذف الجماعي.
-import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=44";
-import { state, empName } from "../core/state.js?v=44";
-import { canEdit, assertAdmin } from "../core/permissions.js?v=44";
-import { api } from "../core/api-client.js?v=44";
-import { apiMode } from "../core/config.js?v=44";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=44";
-import { audit, saveDemo } from "../core/repository.js?v=44";
-import { today } from "../ui/dom.js?v=44";
-import { toast, withBusy } from "../ui/toast.js?v=44";
-import { confirmModal, promptModal } from "../ui/modal.js?v=44";
-import { render } from "../app/router.js?v=44";
+import { MODULES, F, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=45";
+import { state, empName } from "../core/state.js?v=45";
+import { canEdit, assertAdmin } from "../core/permissions.js?v=45";
+import { api } from "../core/api-client.js?v=45";
+import { apiMode } from "../core/config.js?v=45";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=45";
+import { audit, saveDemo } from "../core/repository.js?v=45";
+import { today } from "../ui/dom.js?v=45";
+import { toast, withBusy } from "../ui/toast.js?v=45";
+import { confirmModal, promptModal } from "../ui/modal.js?v=45";
+import { render } from "../app/router.js?v=45";
 
 export function csvEscape(v){v=String(v??"");if(/^\s*[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 export function exportCSV(key,rows){

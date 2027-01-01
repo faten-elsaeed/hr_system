@@ -2,7 +2,7 @@
 // Reads: SQL RPC (scope+search+filter+sort+page in Postgres) except
 // settings/audit/users which need key filtering / shape mapping / secret
 // stripping and are small enough for the in-memory query.
-import { insert, rpc, select, selectOne, update } from "./db.ts";
+import { insert, rpc, select, selectOne, update, updateWhere } from "./db.ts";
 import { audit } from "./auth.ts";
 import {
   allowed, effectivePerms, employeeInScope, empKeys, filterSettingsRows,
@@ -13,6 +13,7 @@ import { daysUntil, queryRows, type QueryReq, type QueryResult } from "./query.t
 import { COLLECTIONS, TABLE_COLUMNS } from "./schema.ts";
 import { clean, newId, today } from "./util.ts";
 import { createsManagerCycle, validCoords } from "./geo.ts";
+import { initRequestApprovals, REQUEST_TYPES, STEP_TYPES } from "./approvals.ts";
 
 export const SERVER_VERSION = "hr-supabase-2027-01-01";
 
@@ -257,17 +258,21 @@ export async function bootstrapLite(user: HrUser): Promise<Row> {
 
 // ---------- writes ----------
 const INTERNAL_FIELDS = new Set(["_row","deleted_at","created_at","updated_at",
+  "request_no","current_step","approval_status","submitted_at",
+  "applied_record_id","applied_at",
   "password_hash","password_salt","token_hash","failed_attempts","locked_until",
   "must_change_password","temp_password_issued_at","resolved_at","updated_by","uploaded_by"]);
 const SUBSTANTIVE_FIELDS: Record<string, string[]> = {
   leaves: ["leave_type","start_date","end_date","days","reason"],
-  employee_requests: ["request_type","title","details","attachment_url"],
+  employee_requests: ["request_type","title","details","attachment_url","payload"],
 };
 function substantiveChanged(collection: string, out: Row, before: Row | null): boolean {
   if (!before) return false;
+  const norm = (v: unknown) => v && typeof v === "object"
+    ? JSON.stringify(v) : String(v ?? "");
   return (SUBSTANTIVE_FIELDS[collection] || []).some((k) =>
     Object.prototype.hasOwnProperty.call(out, k) &&
-    String(out[k] ?? "") !== String(before[k] ?? ""));
+    norm(out[k]) !== norm(before[k]));
 }
 
 async function getRow(table: string, id: string): Promise<Row | null> {
@@ -366,6 +371,41 @@ async function validate(collection: string, row: Row, before: Row | null): Promi
         const emp = await getEmployee(row[key]);
         if (!emp || emp.deleted_at) throw new Error("الموظف المختار لقيادة الفرع غير موجود");
       }
+    }
+  }
+  if (collection === "employee_requests" && row.request_type &&
+      !REQUEST_TYPES.includes(String(row.request_type))) {
+    throw new Error("نوع الطلب غير معروف");
+  }
+  if (collection === "approval_chains") {
+    if (!row.request_type) throw new Error("نوع الطلب مطلوب لسلسلة الاعتماد");
+    let steps = row.steps;
+    if (typeof steps === "string") {
+      try { steps = JSON.parse(steps); } catch { throw new Error("خطوات السلسلة غير صالحة"); }
+    }
+    if (!Array.isArray(steps)) throw new Error("خطوات السلسلة يجب أن تكون قائمة مرتبة");
+    for (const st of steps) {
+      if (!st || !STEP_TYPES.includes(st.type)) throw new Error("نوع خطوة اعتماد غير معروف");
+      if (st.type === "specific") {
+        if (!st.employee_id) throw new Error("خطوة المعتمد المحدد تحتاج اختيار موظف");
+        const emp = await getEmployee(st.employee_id);
+        if (!emp || emp.deleted_at) throw new Error("المعتمد المحدد غير موجود");
+      }
+    }
+    row.steps = steps;
+  }
+  if (collection === "delegations") {
+    if (!row.employee_id || !row.delegate_employee_id) {
+      throw new Error("الموظف والبديل مطلوبان للتفويض");
+    }
+    if (String(row.employee_id) === String(row.delegate_employee_id)) {
+      throw new Error("لا يمكن تفويض الموظف لنفسه");
+    }
+    const delegate = await getEmployee(row.delegate_employee_id);
+    if (!delegate || delegate.deleted_at) throw new Error("البديل المختار غير موجود");
+    if (row.from_date && row.to_date &&
+        String(row.from_date).slice(0, 10) > String(row.to_date).slice(0, 10)) {
+      throw new Error("تاريخ بداية التفويض بعد تاريخ نهايته");
     }
   }
   if (collection === "users" && !row.username) throw new Error("اسم المستخدم مطلوب");
@@ -512,6 +552,7 @@ export async function saveCollection(user: HrUser, collection: string,
     if (before && (before.status === "معتمد" || before.status === "مكتمل") &&
         substantiveChanged(collection, out, before)) out.status = "قيد الإجراء";
   }
+  if (collection === "employee_requests") delete out.branch_id;
   await assertScopeForSave(user, collection, out, before);
   const nowIso = new Date().toISOString();
   let saved: Row;
@@ -521,6 +562,10 @@ export async function saveCollection(user: HrUser, collection: string,
         updated_at: nowIso })) as Row;
   } else {
     saved = await insert(table, { ...out, created_at: nowIso, updated_at: nowIso });
+  }
+  if (collection === "employee_requests" &&
+      (!before || substantiveChanged(collection, out, before))) {
+    saved = await initRequestApprovals(saved);
   }
   await audit(user,
     revivePayroll ? "إحياء بعد حذف ناعم (إعادة توليد)" : (before ? "تعديل" : "إضافة"),
@@ -547,6 +592,11 @@ export async function deleteCollection(user: HrUser, collection: string,
       { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() });
   } else {
     throw new Error("هذا القسم لا يدعم الحذف");
+  }
+  if (collection === "employee_requests") {
+    await updateWhere("approval_steps",
+      `request_id=eq.${encodeURIComponent(String(row.id))}&deleted_at=is.null`,
+      { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() });
   }
   await audit(user, "حذف ناعم", collection, String(row.id), "");
   return { done: true };

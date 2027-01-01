@@ -29,7 +29,10 @@ export const COLLECTIONS: Record<string,string> = {
   "employee_requests": "employee_requests",
   "custody": "custody",
   "employee_movements": "employee_movements",
-  "branches": "branches"
+  "branches": "branches",
+  "approval_chains": "approval_chains",
+  "approval_steps": "approval_steps",
+  "delegations": "delegations"
 };
 export const TABLE_COLUMNS: Record<string,string[]> = {
   "companies": [
@@ -787,7 +790,15 @@ export const TABLE_COLUMNS: Record<string,string[]> = {
     "status",
     "created_at",
     "updated_at",
-    "deleted_at"
+    "deleted_at",
+    "request_no",
+    "branch_id",
+    "current_step",
+    "approval_status",
+    "submitted_at",
+    "payload",
+    "applied_record_id",
+    "applied_at"
   ],
   "employee_movements": [
     "id",
@@ -819,6 +830,43 @@ export const TABLE_COLUMNS: Record<string,string[]> = {
     "acknowledgment",
     "acknowledged_at",
     "notes",
+    "status",
+    "created_at",
+    "updated_at",
+    "deleted_at"
+  ],
+  "approval_chains": [
+    "id",
+    "request_type",
+    "steps",
+    "status",
+    "created_at",
+    "updated_at",
+    "deleted_at"
+  ],
+  "approval_steps": [
+    "id",
+    "request_id",
+    "employee_id",
+    "step_order",
+    "step_type",
+    "approver_employee_id",
+    "approver_role_label",
+    "status",
+    "acted_at",
+    "comment",
+    "skip_reason",
+    "created_at",
+    "updated_at",
+    "deleted_at"
+  ],
+  "delegations": [
+    "id",
+    "employee_id",
+    "delegate_employee_id",
+    "from_date",
+    "to_date",
+    "reason",
     "status",
     "created_at",
     "updated_at",

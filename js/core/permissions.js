@@ -1,7 +1,7 @@
 // صلاحيات الأدوار والأقسام — نفس قواعد النظام القائمة حرفيًا،
 // مع حراس تُستدعى داخل الدوال الحساسة لا إخفاء أزرار فقط.
-import { MODULES, ROLE_MODULES, PERM_MODULES, MY_MODULES } from "../domain/modules-registry.js?v=44";
-import { state } from "./state.js?v=44";
+import { MODULES, ROLE_MODULES, PERM_MODULES, MY_MODULES } from "../domain/modules-registry.js?v=45";
+import { state } from "./state.js?v=45";
 
 export function parsePerms(v) {
   if (!v) return null;
@@ -49,6 +49,7 @@ export function canModule(m) {
   if (m === "dashboard" || m === "about") return true;
   if (MY_MODULES.includes(m)) return true; // منصة الموظف: البيانات مقيدة بالموظف المرتبط
   if (m === "users") return state.user.role === "admin";
+  if (m === "approval_settings") return ["admin", "hr"].includes(state.user.role);
   if (state.user.role === "admin") return true;
   return Boolean(userPerms()[m]);
 }

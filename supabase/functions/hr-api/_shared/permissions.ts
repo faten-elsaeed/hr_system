@@ -14,11 +14,11 @@ export interface HrUser {
 
 export const ROLE_COLLECTIONS: Record<string, string[]> = {
   admin: Object.keys(COLLECTIONS),
-  hr: ["employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","audit","settings","mailbox","employee_requests","custody","employee_movements","branches"],
-  payroll: ["employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements"],
-  manager: ["employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements"],
+  hr: ["employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","audit","settings","mailbox","employee_requests","custody","employee_movements","branches","approval_chains","approval_steps","delegations"],
+  payroll: ["employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements","approval_steps"],
+  manager: ["employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements","approval_steps"],
   viewer: ["employees","alerts","nitaqat"],
-  employee: ["employees","contracts","iqamas","medical","attendance","leaves","payroll","loans","discipline","evaluations","documents","alerts","mailbox","employee_requests","custody","employee_movements","settings"],
+  employee: ["employees","contracts","iqamas","medical","attendance","leaves","payroll","loans","discipline","evaluations","documents","alerts","mailbox","employee_requests","custody","employee_movements","settings","approval_steps"],
 };
 
 export const PUBLIC_SETTING_KEYS = new Set([
@@ -46,7 +46,7 @@ export function effectivePerms(user: HrUser): Record<string, string> {
     return { employees:"view", contracts:"view", iqamas:"view", medical:"view",
       attendance:"view", leaves:"edit", payroll:"view", loans:"view", discipline:"view", evaluations:"view", documents:"view", alerts:"view",
       mailbox:"edit", employee_requests:"edit", custody:"view",
-      employee_movements:"view", settings:"view" };
+      employee_movements:"view", settings:"view", approval_steps:"view" };
   }
   const out: Record<string, string> = {};
   if (user.role === "admin") {
@@ -62,6 +62,8 @@ export function effectivePerms(user: HrUser): Record<string, string> {
       custom.reports === "view" || custom.reports === "edit" ||
       custom.my_account === "view" || custom.my_account === "edit";
     if (needsPublicSettings) out.settings = "view";
+    if (user.role === "hr") { out.approval_chains = "edit"; out.delegations = "edit"; }
+    if (user.role !== "viewer") out.approval_steps = out.approval_steps || "view";
     return out;
   }
   (ROLE_COLLECTIONS[user.role] || []).forEach((c) => {
@@ -77,6 +79,13 @@ export function allowed(user: HrUser, collection: string, write: boolean): void 
   if (!COLLECTIONS[collection]) throw new Error("قسم غير معروف");
   if (collection === "users" && user.role !== "admin") {
     throw new Error("قسم مديري النظام والصلاحيات للمدير فقط");
+  }
+  if ((collection === "approval_chains" || collection === "delegations") &&
+      !["admin", "hr"].includes(user.role)) {
+    throw new Error("إعدادات الاعتمادات والتفويضات لمدير النظام أو الموارد البشرية فقط");
+  }
+  if (write && collection === "approval_steps") {
+    throw new Error("خطوات الاعتماد تُدار من إجراءات الاعتماد فقط");
   }
   const perm = effectivePerms(user)[collection];
   if (!perm) throw new Error("ليس لديك صلاحية لهذا القسم");

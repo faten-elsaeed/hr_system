@@ -22,6 +22,7 @@ import {
   adminErrorReview, logClientError, logServerError, sendErrorDigest,
 } from "./_shared/errors.ts";
 import { mobilePunch } from "./_shared/punch.ts";
+import { actOnRequest, myPendingApprovals } from "./_shared/approvals.ts";
 import { mustChangePassword, type HrUser, type Row } from "./_shared/permissions.ts";
 import { now } from "./_shared/util.ts";
 
@@ -113,6 +114,9 @@ Deno.serve(async (req: Request) => {
         return jsonOut(await resetEmployeeAccount(body, user));
       case "fingerprintToken": return jsonOut(await fingerprintToken(body, user));
       case "mobilePunch": return jsonOut(await mobilePunch(user, body));
+      case "approveRequest": return jsonOut(await actOnRequest(user, body, "معتمد"));
+      case "rejectRequest": return jsonOut(await actOnRequest(user, body, "مرفوض"));
+      case "myApprovals": return jsonOut(await myPendingApprovals(user));
       default: throw new Error("إجراء غير معروف");
     }
   } catch (err) {

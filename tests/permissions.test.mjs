@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "../js/core/state.js?v=44";
-import { parsePerms, defaultPerms, userPerms, canEdit, canModule, canWriteMailbox } from "../js/core/permissions.js?v=44";
-import { MODULES, ROLE_MODULES, PERM_MODULES, COLLECTION_KEYS } from "../js/domain/modules-registry.js?v=44";
-import { assertCanWrite } from "../js/core/repository.js?v=44";
+import { state } from "../js/core/state.js?v=45";
+import { parsePerms, defaultPerms, userPerms, canEdit, canModule, canWriteMailbox } from "../js/core/permissions.js?v=45";
+import { MODULES, ROLE_MODULES, PERM_MODULES, COLLECTION_KEYS } from "../js/domain/modules-registry.js?v=45";
+import { assertCanWrite } from "../js/core/repository.js?v=45";
 
 function as(user) { state.user = user; }
 
-test("السجل: 43 قسمًا و29 مجموعة", () => {
-  assert.equal(Object.keys(MODULES).length, 43);
+test("السجل: 45 قسمًا و29 مجموعة", () => {
+  assert.equal(Object.keys(MODULES).length, 45);
   assert.equal(COLLECTION_KEYS.length, 29);
   assert.ok(COLLECTION_KEYS.includes("branches"));
   assert.ok(!COLLECTION_KEYS.includes("dashboard"));

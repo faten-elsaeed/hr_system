@@ -5,6 +5,7 @@ export const statusOpts=["نشط","قيد الإجراء","مكتمل","منته
 export const MODULES={
  dashboard:{title:"لوحة المعلومات",icon:"dashboard",group:"الرئيسية"},
  my_account:{title:"بوابتي",icon:"account",group:"منصة الموظف"},
+ my_approvals:{title:"الاعتمادات",icon:"check",group:"منصة الموظف"},
  my_profile:{title:"ملفي الشخصي",icon:"account",group:"منصة الموظف"},
  my_attendance:{title:"حضوري وانصرافي",icon:"attendance",group:"منصة الموظف"},
  my_leaves:{title:"إجازاتي",icon:"leaves",group:"منصة الموظف"},
@@ -16,7 +17,7 @@ export const MODULES={
  my_evaluations:{title:"تقييماتي",icon:"evaluations",group:"منصة الموظف"},
  my_requests:{title:"طلباتي",icon:"requests",group:"منصة الموظف"},
  mailbox:{title:"البريد الداخلي",icon:"mail",group:"منصة الموظف",fields:[F("sender_employee_id","المرسل (موظف)"),F("sender_name","اسم المرسل"),F("recipient_type","نوع المستلم","select",["employee","department","all","hr"]),F("employee_id","الموظف المستلم","employee"),F("department","القسم"),F("subject","الموضوع"),F("body","نص الرسالة","textarea"),F("attachment_name","اسم المرفق"),F("attachment_url","رابط المرفق"),F("parent_id","رد على"),F("read_by","قُرئ بواسطة"),F("status","الحالة","select",["جديدة","مقروءة","مؤرشفة"]),F("created_at","الوقت")]},
- employee_requests:{title:"طلبات الموظفين",icon:"requests",group:"طلبات الموظفين",fields:[F("employee_id","الموظف","employee"),F("request_type","نوع الطلب","select",["إجازة","مستند","تعديل بيانات","راتب","عهدة","حضور","أخرى"]),F("title","العنوان"),F("details","التفاصيل","textarea"),F("attachment_url","رابط مرفق"),F("response","رد الإدارة","textarea"),F("status","الحالة","select",["جديد","قيد الإجراء","معتمد","مرفوض","مكتمل"]),F("created_at","الوقت")]},
+ employee_requests:{title:"طلبات الموظفين",icon:"requests",group:"طلبات الموظفين",fields:[F("request_no","رقم الطلب"),F("employee_id","الموظف","employee"),F("request_type","نوع الطلب","select",["إجازة","إذن","فقدان بصمة","سلفة","مستند","تعديل بيانات","عهدة","شكوى","استقالة","أخرى","راتب","حضور"]),F("branch_id","الفرع","branch"),F("title","العنوان"),F("details","التفاصيل","textarea"),F("approval_status","حالة الاعتماد","select",["بانتظار الاعتماد","معتمد","مرفوض"]),F("attachment_url","رابط مرفق"),F("response","رد الإدارة","textarea"),F("status","الحالة","select",["جديد","قيد الإجراء","معتمد","مرفوض","مكتمل"]),F("submitted_at","وقت التقديم")]},
  employee_movements:{title:"حركات الموظف",icon:"movements",group:"العاملون",fields:[F("employee_id","الموظف","employee"),F("movement_type","نوع الحركة","select",["إجازة","جزاء","نقل","ترقية","تغيير راتب","تجديد عقد","حضور","عهدة","رسالة","طلب","اعتماد","أخرى"]),F("movement_date","التاريخ","date"),F("title","العنوان"),F("from_value","من"),F("to_value","إلى"),F("details","التفاصيل","textarea"),F("approved_by","اعتمد بواسطة"),F("status","الحالة","select",["معتمد","قيد الإجراء","مرفوض","مكتمل","مسودة"])]},
  custody:{title:"العهد والأصول",icon:"custody",group:"العاملون",fields:[F("employee_id","الموظف المستلم","employee"),F("asset_name","اسم العهدة"),F("category","الفئة","select",["لابتوب","جوال","سيارة","مفاتيح","بطاقة","زي","أدوات","أخرى"]),F("serial_no","الرقم التسلسلي"),F("value","القيمة","money"),F("condition","الحالة عند التسليم","select",["جديدة","جيدة","مستعملة","تحتاج صيانة","تالفة"]),F("issued_at","تاريخ التسليم","date"),F("return_due","موعد الإرجاع","date"),F("returned_at","تاريخ الإرجاع الفعلي","date"),F("photo_url","رابط الصورة"),F("acknowledgment","إقرار الاستلام","select",["بانتظار الإقرار","أقر بالاستلام","أقر بالإرجاع"]),F("acknowledged_at","وقت الإقرار"),F("notes","ملاحظات","textarea"),F("status","الحالة","select",["مع الموظف","تم إرجاعها","صيانة","مفقودة","تالفة"])]},
  employees:{title:"ملفات العاملين",icon:"employees",group:"العاملون",fields:[F("employee_no","الرقم الوظيفي"),F("name_ar","الاسم بالعربية"),F("name_en","الاسم بالإنجليزية"),F("nationality","الجنسية"),F("is_saudi","سعودي؟","select",["نعم","لا"]),F("gender","الجنس","select",["ذكر","أنثى"]),F("birth_date","تاريخ الميلاد","date"),F("national_id","الهوية / الإقامة"),F("passport_no","رقم الجواز"),F("mobile","الجوال"),F("email","البريد","email"),F("branch_id","الفرع","branch"),F("department","الإدارة / القسم"),F("job","المسمى الوظيفي"),F("manager_id","المدير المباشر","employee"),F("hire_date","تاريخ التعيين","date"),F("employment_status","حالة العمل","select",["نشط","إجازة","موقوف","منتهية خدمته"]),F("basic_salary","الراتب الأساسي","money"),F("housing","بدل السكن","money"),F("transport","بدل النقل","money"),F("other_allowances","بدلات أخرى","money"),F("iban_last4","آخر 4 من الآيبان"),F("device_user_id","رقم الموظف على جهاز البصمة"),F("notes","ملاحظات","textarea")]},
@@ -44,19 +45,20 @@ export const MODULES={
  reports:{title:"التقارير والحاسبات",icon:"reports",group:"الرئيسية"},
  users:{title:"مديرو النظام والصلاحيات",icon:"permissions",group:"إدارة النظام",fields:[F("username","اسم المستخدم"),F("display_name","الاسم"),F("role","الدور","select",["admin","hr","payroll","manager","viewer","employee"]),F("employee_id","الموظف المرتبط بالحساب","employee"),F("branch_scope","نطاق الفرع"),F("department_scope","نطاق القسم"),F("permissions","الصلاحيات التفصيلية"),F("last_login_at","آخر دخول"),F("status","الحالة","select",["نشط","موقوف"])]},
  audit:{title:"سجل التدقيق",icon:"audit",group:"إدارة النظام",fields:[F("created_at","الوقت"),F("username","المستخدم"),F("action","الإجراء"),F("entity","القسم"),F("entity_id","المعرف"),F("details","التفاصيل","textarea")]},
+ approval_settings:{title:"إعدادات الاعتمادات",icon:"check",group:"الإعدادات"},
  settings:{title:"الإعدادات والقواعد",icon:"settings",group:"الإعدادات",fields:[F("key","المفتاح"),F("value","القيمة"),F("effective_from","ساري من","date"),F("description","الوصف","textarea")]},
  about:{title:"عن النظام",icon:"about",group:"الإعدادات"}
 };
 export const ROLE_MODULES={
  admin:Object.keys(MODULES),
- hr:["dashboard","employees","branches","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","reports","audit","about","my_account","mailbox","employee_requests","custody","employee_movements"],
+ hr:["dashboard","approval_settings","employees","branches","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","reports","audit","about","my_account","mailbox","employee_requests","custody","employee_movements"],
  payroll:["dashboard","employees","branches","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","reports","about","my_account","mailbox","employee_requests","custody","employee_movements"],
  manager:["dashboard","employees","branches","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","reports","about","my_account","mailbox","employee_requests","custody","employee_movements"],
  viewer:["dashboard","employees","branches","alerts","reports","nitaqat","about"],
- employee:["dashboard","my_account","my_profile","my_attendance","my_leaves","my_loans","my_payslips","my_custody","my_documents","my_warnings","my_evaluations","my_requests","mailbox","about"]
+ employee:["dashboard","my_account","my_approvals","my_profile","my_attendance","my_leaves","my_loans","my_payslips","my_custody","my_documents","my_warnings","my_evaluations","my_requests","mailbox","about"]
 };
 export const ROLE_LABELS={admin:"مدير نظام",hr:"شؤون عاملين",payroll:"رواتب",manager:"مدير قسم",viewer:"مشاهد",employee:"موظف"};
-export const MY_MODULES=["my_account","my_profile","my_attendance","my_leaves","my_loans","my_payslips","my_custody","my_documents","my_warnings","my_evaluations","my_requests"];
+export const MY_MODULES=["my_account","my_approvals","my_profile","my_attendance","my_leaves","my_loans","my_payslips","my_custody","my_documents","my_warnings","my_evaluations","my_requests"];
 export const PERM_MODULES=Object.keys(MODULES).filter(k=>!["dashboard","about"].includes(k)&&!MY_MODULES.includes(k));
 
 // المجموعات التي تُجلب من الخادم: كل قسم له حقول (عدا الشاشات التجميعية).
@@ -68,5 +70,6 @@ export const EMPLOYEE_RELATED_COLLECTIONS = [
   "employees", "dependents", "contracts", "iqamas", "work_permits", "passports",
   "gov_tasks", "gosi", "medical", "attendance", "leaves", "overtime", "payroll",
   "loans", "eosb", "discipline", "evaluations", "documents", "alerts", "custody",
-  "employee_requests", "employee_movements", "mailbox", "whatsapp", "audit", "users"
+  "employee_requests", "employee_movements", "mailbox", "whatsapp", "audit", "users",
+  "approval_steps", "delegations"
 ];

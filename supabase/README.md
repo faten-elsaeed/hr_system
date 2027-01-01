@@ -15,9 +15,14 @@
   الهيكلة: توسيع branches (كود/إحداثيات/نطاق بصمة/مدير فرع/مسؤول موارد بشرية/
   هاتف)، employees.branch_id + manager_id، أعمدة موقع attendance، وجدول
   attendance_attempts لمحاولات البصمة المرفوضة خارج النطاق.
+- `migrations/20270101000400_requests_approvals.sql` — المرحلة الثالثة:
+  توسيع employee_requests (رقم طلب فريد/فرع/حالة اعتماد/حمولة نوعية)،
+  جداول approval_chains (سلاسل قابلة للضبط + بذرة افتراضية) و
+  approval_steps وdelegations، إعداد المدير العام، ونطاق خطوات الاعتماد
+  للموظف وفلترة نطاق التاريخ في استعلام المجموعات.
 - `functions/hr-api/` — Edge Function واحدة (Deno/TypeScript، بلا تبعيات):
   `index.ts` موزع actions، و`_shared/` مقسمة auth/permissions/collections/
-  admin/backup/errors/db/query/util/schema/geo/punch.
+  admin/backup/errors/db/query/util/schema/geo/punch/approvals.
 - `scripts/migrate-from-backup.mjs` — ترحيل من نسخة JSON الاحتياطية + تحقق عدّ.
 - `scripts/create-admin.mjs` — إنشاء/إعادة تعيين المدير الأول.
 - `tests/logic.test.mjs` — اختبارات منطق محلية: `node --test supabase/tests/logic.test.mjs`

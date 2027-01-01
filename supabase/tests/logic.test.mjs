@@ -215,3 +215,82 @@ test("منصة الموظف: عرض سلفي/إنذاراتي/تقييماتي �
   assert.throws(() => allowed(employee, "loans", true));
   assert.throws(() => allowed(employee, "discipline", true));
 });
+
+import { resolveChainSteps, fallbackChain } from "../functions/hr-api/_shared/approvals.ts";
+
+const EMP = (id, manager_id = null, name_ar = id) => ({ id, manager_id, name_ar });
+function ctx(over = {}) {
+  const emps = over.emps || [EMP("emp", "mgr"), EMP("mgr", "gm"), EMP("gm"),
+    EMP("hr1", "gm"), EMP("bm", "gm"), EMP("del", "gm")];
+  return {
+    requester: over.requester || emps[0],
+    branch: over.branch === undefined
+      ? { id: "b1", manager_employee_id: "bm", hr_employee_id: "hr1" } : over.branch,
+    employeesById: new Map(emps.map((e) => [e.id, e])),
+    delegations: over.delegations || [],
+    generalManagerId: over.generalManagerId || "",
+    today: "2027-01-01",
+  };
+}
+
+test("اعتمادات: إجازة = مدير مباشر ثم موارد بشرية، وسلفة تنتهي بالمدير العام", () => {
+  const leave = resolveChainSteps(fallbackChain("إجازة"), ctx());
+  assert.deepEqual(leave.map((s) => [s.approver_employee_id, s.status]),
+    [["mgr", "بانتظار"], ["hr1", "بانتظار"]]);
+  const loan = resolveChainSteps(fallbackChain("سلفة"), ctx());
+  assert.deepEqual(loan.map((s) => s.approver_employee_id), ["mgr", "gm"]);
+  // المدير العام المضبوط في الإعدادات يقدَّم على أعلى الشجرة
+  const loan2 = resolveChainSteps(fallbackChain("سلفة"),
+    ctx({ generalManagerId: "bm" }));
+  assert.equal(loan2[1].approver_employee_id, "bm");
+});
+
+test("اعتمادات: بلا مدير مباشر تروح لموارد الفرع، وبلا فرع تتخطى بسبب", () => {
+  const noMgr = ctx({ requester: EMP("emp", null) });
+  const s = resolveChainSteps([{ type: "manager" }], noMgr);
+  assert.equal(s[0].approver_employee_id, "hr1");
+  assert.match(s[0].approver_role_label, /لا مدير مباشر/);
+  const noBranch = resolveChainSteps([{ type: "manager" }, { type: "hr" }],
+    ctx({ requester: EMP("emp", null), branch: null }));
+  assert.deepEqual(noBranch.map((x) => x.status), ["متخطى", "متخطى"]);
+  assert.ok(noBranch.every((x) => x.skip_reason));
+});
+
+test("اعتمادات: لا اعتماد للنفس — يتصعد للأعلى أو يتخطى", () => {
+  // مدير الفرع يطلب إجازة: خطوة مدير الفرع تتصعد لمديره
+  const bmReq = ctx({ requester: EMP("bm", "gm") });
+  const s = resolveChainSteps([{ type: "branch_manager" }], bmReq);
+  assert.equal(s[0].approver_employee_id, "gm");
+  // المعتمد المحدد هو صاحب الطلب ولا مدير فوقه: تخطي
+  const topReq = ctx({ requester: EMP("gm", null) });
+  const s2 = resolveChainSteps(
+    [{ type: "specific", employee_id: "gm" }, { type: "general_manager" }], topReq);
+  assert.deepEqual(s2.map((x) => x.status), ["متخطى", "متخطى"]);
+});
+
+test("اعتمادات: التفويض الساري يحوّل الخطوة للبديل، والمنتهي لا", () => {
+  const active = [{ employee_id: "mgr", delegate_employee_id: "del",
+    from_date: "2026-12-30", to_date: "2027-01-05", status: "نشط" }];
+  const s = resolveChainSteps([{ type: "manager" }], ctx({ delegations: active }));
+  assert.equal(s[0].approver_employee_id, "del");
+  assert.match(s[0].approver_role_label, /مفوّض عن/);
+  const expired = [{ ...active[0], to_date: "2026-12-31" }];
+  assert.equal(resolveChainSteps([{ type: "manager" }],
+    ctx({ delegations: expired }))[0].approver_employee_id, "mgr");
+  // البديل هو صاحب الطلب: لا تحويل
+  const selfDel = [{ ...active[0], delegate_employee_id: "emp" }];
+  assert.equal(resolveChainSteps([{ type: "manager" }],
+    ctx({ delegations: selfDel }))[0].approver_employee_id, "mgr");
+});
+
+test("اعتمادات: نفس المعتمد مرتين يتخطى الثانية، وصلاحيات الإعدادات", () => {
+  const s = resolveChainSteps(
+    [{ type: "manager" }, { type: "specific", employee_id: "mgr" }], ctx());
+  assert.deepEqual(s.map((x) => x.status), ["بانتظار", "متخطى"]);
+  assert.equal(effectivePerms(hr).approval_chains, "edit");
+  assert.equal(effectivePerms(hr).delegations, "edit");
+  assert.equal(effectivePerms(employee).approval_steps, "view");
+  assert.equal(effectivePerms(employee).approval_chains, undefined);
+  assert.throws(() => allowed(managerScoped, "approval_chains", true), /الموارد البشرية فقط/);
+  assert.throws(() => allowed(admin, "approval_steps", true), /إجراءات الاعتماد فقط/);
+});
