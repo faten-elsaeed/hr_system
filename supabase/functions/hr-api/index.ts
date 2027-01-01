@@ -21,6 +21,7 @@ import {
   adminErrorDigestInstallTrigger, adminErrorDigestNow, adminErrorLog,
   adminErrorReview, logClientError, logServerError, sendErrorDigest,
 } from "./_shared/errors.ts";
+import { mobilePunch } from "./_shared/punch.ts";
 import { mustChangePassword, type HrUser, type Row } from "./_shared/permissions.ts";
 import { now } from "./_shared/util.ts";
 
@@ -111,6 +112,7 @@ Deno.serve(async (req: Request) => {
       case "employeeAccountReset":
         return jsonOut(await resetEmployeeAccount(body, user));
       case "fingerprintToken": return jsonOut(await fingerprintToken(body, user));
+      case "mobilePunch": return jsonOut(await mobilePunch(user, body));
       default: throw new Error("إجراء غير معروف");
     }
   } catch (err) {

@@ -1,16 +1,20 @@
 // حسابي كموظف: بياناتي وسجل حركاتي وعهدي والتواصل مع شؤون العاملين.
-import { MODULES } from "../domain/modules-registry.js?v=42";
-import { getSettingRaw } from "../domain/settings.js?v=42";
-import { state } from "../core/state.js?v=42";
-import { canModule } from "../core/permissions.js?v=42";
-import { saveRow } from "../core/repository.js?v=42";
-import { sameId } from "../core/validation.js?v=42";
-import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=42";
-import { withBusy, guardHandler } from "../ui/toast.js?v=42";
-import { goTo, render } from "../app/router.js?v=42";
-import { icon } from "../ui/icons.js?v=42";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=42";
-import { dataStore } from "../core/data-store.js?v=42";
+import { MODULES } from "../domain/modules-registry.js?v=43";
+import { getSettingRaw } from "../domain/settings.js?v=43";
+import { state } from "../core/state.js?v=43";
+import { canModule } from "../core/permissions.js?v=43";
+import { saveRow } from "../core/repository.js?v=43";
+import { sameId } from "../core/validation.js?v=43";
+import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=43";
+import { withBusy, guardHandler } from "../ui/toast.js?v=43";
+import { goTo, render } from "../app/router.js?v=43";
+import { icon } from "../ui/icons.js?v=43";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=43";
+import { dataStore } from "../core/data-store.js?v=43";
+import { api } from "../core/api-client.js?v=43";
+import { apiMode } from "../core/config.js?v=43";
+import { toast } from "../ui/toast.js?v=43";
+import { errorMessage } from "../core/errors.js?v=43";
 
 // الموظف المرتبط بالحساب فقط — بلا رجوع لأول موظف عند غياب الربط.
 export function myEmployee(){const own=state.user?.employee_id;if(!own)return null;return (state.data.employees||[]).find(e=>sameId(e.id,own))||null}
@@ -48,8 +52,9 @@ export async function renderMyAccount(){
  $("#content").innerHTML=`<div class="card"><div class="profile-head"><div class="avatar">${esc((e.name_ar||"ع").slice(0,1))}</div><div><h3 style="margin:0">${esc(e.name_ar)}</h3><span class="muted">${esc(e.job)} • ${esc(e.department)} • ${esc(e.branch)} • ${esc(e.employee_no)}</span><br><span class="badge">${esc(e.employment_status)}</span> <span class="badge gold">${esc(e.email||"")}</span></div></div>
  <div class="detail-grid" style="margin-top:1rem">${[["الجوال",e.mobile],["البريد",e.email],["تاريخ التعيين",fmtDate(e.hire_date)],["المدير المباشر",e.manager],["الراتب الأساسي",fmtMoney(e.basic_salary)],["بدل السكن",fmtMoney(e.housing)],["بدل النقل",fmtMoney(e.transport)]].map(x=>`<div class="detail"><span>${x[0]}</span><b>${esc(x[1]||"—")}</b></div>`).join("")}</div></div>
  <div class="grid cards" style="margin-top:1rem">${rel.map(([k,t])=>`<button class="card report-btn" data-my="${k}"><span><b>${icon(MODULES[k].icon,18)} ${t}</b><br><span class="muted">${myPages[k]?.total??rowsForEmployee(k,e.id).length} سجل</span></span><span>${icon("back",18)}</span></button>`).join("")}</div>
- ${employeeTimelineHtml(e)}${hrContactsHtml()}<div class="card" style="margin-top:1rem"><h3>${icon("custody",20)} عهدي الحالية</h3>${(myPages.custodyCurrent?.rows||rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف")).map(x=>`<p><b>${esc(x.asset_name)}</b> • ${esc(x.serial_no)} • ${esc(x.condition)} • الإرجاع ${fmtDate(x.return_due)} • ${esc(x.acknowledgment)} ${state.user.role==="employee"&&x.acknowledgment!=="أقر بالاستلام"?`<button class="btn small primary" data-ack="${esc(x.id)}">أقر بالاستلام</button>`:""}</p>`).join("")||'<p class="muted">لا عهد حالية.</p>'}${pagerHtml("my-custody",myPages.custodyCurrent?.total??rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف").length)}</div>`;
+ ${punchHtml(e)}${employeeTimelineHtml(e)}${hrContactsHtml()}<div class="card" style="margin-top:1rem"><h3>${icon("custody",20)} عهدي الحالية</h3>${(myPages.custodyCurrent?.rows||rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف")).map(x=>`<p><b>${esc(x.asset_name)}</b> • ${esc(x.serial_no)} • ${esc(x.condition)} • الإرجاع ${fmtDate(x.return_due)} • ${esc(x.acknowledgment)} ${state.user.role==="employee"&&x.acknowledgment!=="أقر بالاستلام"?`<button class="btn small primary" data-ack="${esc(x.id)}">أقر بالاستلام</button>`:""}</p>`).join("")||'<p class="muted">لا عهد حالية.</p>'}${pagerHtml("my-custody",myPages.custodyCurrent?.total??rowsForEmployee("custody",e.id).filter(x=>x.status==="مع الموظف").length)}</div>`;
  bindPagers(renderMyAccount);
+ $$("[data-punch]").forEach(b=>b.onclick=guardHandler(()=>withBusy(b,()=>punch(b.dataset.punch))));
  $$("[data-my]").forEach(b=>b.onclick=()=>goTo(b.dataset.my));
  $$("[data-ack]").forEach(b=>b.onclick=guardHandler(()=>withBusy(b,async()=>{const x=(myPages.custodyCurrent?.rows||state.data.custody||[]).find(r=>sameId(r.id,b.dataset.ack));if(x){await saveRow("custody",{...x,acknowledgment:"أقر بالاستلام",acknowledged_at:new Date().toISOString()});render()}})));
 }
@@ -60,4 +65,35 @@ function hrContactsHtml(){
  if(!raw)return `<div class="card" style="margin-top:1rem"><h3>${icon("phone",20)} التواصل مع شؤون العاملين</h3><p class="muted">حسابك للاطلاع فقط دون تعديل. إذا وجدت مشكلة في بياناتك تواصل مع شؤون العاملين.</p></div>`;
  const rows=raw.split(/\n+/).map(line=>{const m=line.match(/(05\d{8}|\+?9665\d{8})/);const num=m?m[1].replace(/^\+?966/,"0"):"";const label=line.replace(/[:：]?\s*(05\d{8}|\+?9665\d{8})/,"").trim()||"شؤون العاملين";return num?`<p><b>${esc(label)}</b> <span dir="ltr">${esc(num)}</span> <a class="btn small" href="tel:${esc(num)}">اتصال</a> <a class="btn small" target="_blank" rel="noopener" href="https://wa.me/966${esc(num.slice(1))}">واتساب</a></p>`:`<p>${esc(line)}</p>`}).join("");
  return `<div class="card" style="margin-top:1rem"><h3>${icon("phone",20)} التواصل مع شؤون العاملين</h3><p class="muted">حسابك للاطلاع فقط دون تعديل. إذا وجدت مشكلة في بياناتك تواصل معنا:</p>${rows}</div>`;
+}
+
+// بصمة الجوال: الموقع يُطلب من المتصفح ويُرسل مع البصمة للتحقق من نطاق الفرع.
+// رفض الإذن لا يمنع المحاولة: تُرسل بلا إحداثيات ويحسم الخادم (قبول بلا تحقق
+// موقع ما لم يكن الفرع مضبوط الإحداثيات فيُرفض خارج النطاق فقط).
+function punchHtml(e){
+ if(!apiMode())return "";
+ const todayAtt=(myPages.attendance?.rows||[]).find(x=>String(x.date).slice(0,10)===new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Riyadh"}));
+ return `<div class="card" style="margin-top:1rem"><h3>${icon("fingerprint",20)} بصمة الحضور والانصراف</h3>
+ <p class="muted">فرعك: ${esc(e.branch||"غير مربوط بفرع بعد")}. عند البصمة سنطلب إذن موقعك للتحقق أنك داخل نطاق فرعك.</p>
+ <p>${todayAtt?`حضور اليوم: <b>${esc(todayAtt.check_in||"—")}</b> • الانصراف: <b>${esc(todayAtt.check_out||"—")}</b>${todayAtt.location_status?` • <span class="badge">${esc(todayAtt.location_status)}</span>`:""}`:"لا بصمة مسجلة اليوم بعد."}</p>
+ <div class="toolbar" style="gap:.5rem"><button class="btn primary" data-punch="in">${icon("attendance",16)} تسجيل حضور</button><button class="btn" data-punch="out">تسجيل انصراف</button></div></div>`;
+}
+function currentPosition(){
+ return new Promise(resolve=>{
+  if(!navigator.geolocation){resolve(null);return}
+  navigator.geolocation.getCurrentPosition(
+   pos=>resolve({latitude:pos.coords.latitude,longitude:pos.coords.longitude}),
+   ()=>resolve(null),{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+ });
+}
+async function punch(kind){
+ const pos=await currentPosition();
+ if(!pos)toast("لم نتمكن من قراءة موقعك؛ سنحاول تسجيل البصمة دون تحقق موقع");
+ try{
+  const res=await api("mobilePunch",{kind,...(pos||{})});
+  toast(kind==="in"?`تم تسجيل حضورك الساعة ${res.time}`:`تم تسجيل انصرافك الساعة ${res.time}`);
+  if(res.location_status==="بدون تحقق موقع")toast("سُجلت البصمة دون تحقق موقع");
+  dataStore.invalidate(["attendance"]);
+  render();
+ }catch(err){toast(errorMessage(err))}
 }

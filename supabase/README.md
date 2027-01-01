@@ -10,9 +10,14 @@
 - `migrations/20270101000100_hr_query_rpc.sql` — استعلام المجموعات داخل
   Postgres: نطاق + بحث + فلتر + فرز + ترقيم + facets + employee_name،
   وعدّادات المجموعات. التنفيذ لـ service_role فقط.
+- `migrations/20270101000200_service_role_grants.sql` — منح service_role الصريح.
+- `migrations/20270101000300_branches_geofence.sql` — المرحلة الأولى من إعادة
+  الهيكلة: توسيع branches (كود/إحداثيات/نطاق بصمة/مدير فرع/مسؤول موارد بشرية/
+  هاتف)، employees.branch_id + manager_id، أعمدة موقع attendance، وجدول
+  attendance_attempts لمحاولات البصمة المرفوضة خارج النطاق.
 - `functions/hr-api/` — Edge Function واحدة (Deno/TypeScript، بلا تبعيات):
   `index.ts` موزع actions، و`_shared/` مقسمة auth/permissions/collections/
-  admin/backup/errors/db/query/util/schema.
+  admin/backup/errors/db/query/util/schema/geo/punch.
 - `scripts/migrate-from-backup.mjs` — ترحيل من نسخة JSON الاحتياطية + تحقق عدّ.
 - `scripts/create-admin.mjs` — إنشاء/إعادة تعيين المدير الأول.
 - `tests/logic.test.mjs` — اختبارات منطق محلية: `node --test supabase/tests/logic.test.mjs`

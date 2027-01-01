@@ -223,7 +223,7 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   const logged = calls.find(c => c.action === "logClientError");
   expect(logged.message).not.toContain("سر");
   expect(logged.fingerprint).toContain("fp_");
-  expect(logged.app_version).toContain("v42");
+  expect(logged.app_version).toContain("v43");
 
   // بطاقة مراقبة الأخطاء في قسم مديري النظام والصلاحيات.
   const usersItem = page.locator('#sideNav [data-module="users"]');

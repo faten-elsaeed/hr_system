@@ -12,6 +12,7 @@ import {
 import { daysUntil, queryRows, type QueryReq, type QueryResult } from "./query.ts";
 import { COLLECTIONS, TABLE_COLUMNS } from "./schema.ts";
 import { clean, newId, today } from "./util.ts";
+import { createsManagerCycle, validCoords } from "./geo.ts";
 
 export const SERVER_VERSION = "hr-supabase-2027-01-01";
 
@@ -319,6 +320,51 @@ async function validate(collection: string, row: Row, before: Row | null): Promi
           throw new Error("يوجد عامل مسجل بنفس الهوية أو الجوال أو الرقم الوظيفي: " +
             (dup.name_ar || dup.id));
         }
+      }
+    }
+  }
+  if (collection === "employees") {
+    // الفرع والمدير المباشر معرفات حقيقية؛ النصان القديمتان يُزامَنان منهما
+    // حتى تبقى النطاقات والفلاتر النصية القائمة تعمل.
+    if (row.branch_id) {
+      const branch = await getRow("branches", String(row.branch_id));
+      if (!branch || branch.deleted_at) throw new Error("الفرع المختار غير موجود");
+      row.branch = branch.name || row.branch || "";
+    }
+    if (row.manager_id) {
+      const managerId = String(row.manager_id);
+      if (row.id && managerId === String(row.id)) {
+        throw new Error("لا يمكن أن يكون الموظف مديرًا مباشرًا لنفسه");
+      }
+      const manager = await getEmployee(managerId);
+      if (!manager || manager.deleted_at) throw new Error("المدير المباشر المختار غير موجود");
+      const all = await select("employees", "select=id,manager_id&deleted_at=is.null");
+      const managerOf = new Map(all.map((e) => [String(e.id), e.manager_id ? String(e.manager_id) : null]));
+      if (row.id) managerOf.set(String(row.id), managerId);
+      if (createsManagerCycle(String(row.id || ""), managerId, (id) => managerOf.get(id))) {
+        throw new Error("هذا التعيين يصنع دائرة في الهيكلية: المدير المختار يتبع هذا الموظف أصلًا");
+      }
+      row.manager = manager.name_ar || row.manager || "";
+    }
+  }
+  if (collection === "branches") {
+    if (!row.name && !(before && !before.name)) throw new Error("اسم الفرع مطلوب");
+    const hasLat = row.latitude !== "" && row.latitude !== null && row.latitude !== undefined;
+    const hasLng = row.longitude !== "" && row.longitude !== null && row.longitude !== undefined;
+    if (hasLat !== hasLng) throw new Error("أدخل خط العرض وخط الطول معًا أو اتركهما فارغين");
+    if (hasLat && !validCoords(row.latitude, row.longitude)) {
+      throw new Error("إحداثيات الفرع غير صحيحة");
+    }
+    const radius = Number(row.geofence_radius_m);
+    if (row.geofence_radius_m !== "" && row.geofence_radius_m !== null &&
+        row.geofence_radius_m !== undefined &&
+        (!Number.isFinite(radius) || radius < 10 || radius > 5000)) {
+      throw new Error("نطاق البصمة يجب أن يكون بين 10 و5000 متر");
+    }
+    for (const key of ["manager_employee_id", "hr_employee_id"]) {
+      if (row[key]) {
+        const emp = await getEmployee(row[key]);
+        if (!emp || emp.deleted_at) throw new Error("الموظف المختار لقيادة الفرع غير موجود");
       }
     }
   }

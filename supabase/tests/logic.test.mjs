@@ -152,3 +152,56 @@ test("error sanitization strips secrets, emails, urls, long numbers", () => {
   assert.ok(!out.includes("abc123") && !out.includes("a@b.com") &&
     !out.includes("https://") && !out.includes("123456789012"));
 });
+
+import { createsManagerCycle, evaluateGeofence, haversineM, validCoords } from "../functions/hr-api/_shared/geo.ts";
+
+test("geo: haversine known distance and coord validation", () => {
+  // المدينة المنورة -> مكة المكرمة ≈ 340 كم
+  const d = haversineM({ latitude: 24.4672, longitude: 39.6111 },
+    { latitude: 21.4225, longitude: 39.8262 });
+  assert.ok(d > 330000 && d < 350000, String(d));
+  assert.equal(haversineM({ latitude: 24.4672, longitude: 39.6111 },
+    { latitude: 24.4672, longitude: 39.6111 }), 0);
+  assert.equal(validCoords("", 39.6), null);
+  assert.equal(validCoords(91, 39.6), null);
+  assert.deepEqual(validCoords("24.4672", "39.6111"),
+    { latitude: 24.4672, longitude: 39.6111 });
+});
+
+test("geofence: inside/outside/unverified verdicts", () => {
+  const branch = { latitude: 24.4672, longitude: 39.6111, geofence_radius_m: 200 };
+  assert.equal(evaluateGeofence({ latitude: 24.4673, longitude: 39.6112 }, branch).status, "inside");
+  const out = evaluateGeofence({ latitude: 24.4772, longitude: 39.6111 }, branch);
+  assert.equal(out.status, "outside");
+  assert.ok(out.distance_m > 1000 && out.radius_m === 200);
+  // بلا إحداثيات جهاز أو فرع بلا إحداثيات: قبول بلا تحقق (السلوك القديم)
+  assert.equal(evaluateGeofence(null, branch).status, "unverified");
+  assert.equal(evaluateGeofence({ latitude: 24.4672, longitude: 39.6111 },
+    { latitude: null, longitude: null }).status, "unverified");
+  assert.equal(evaluateGeofence({ latitude: 24.4672, longitude: 39.6111 }, null).status, "unverified");
+  // نطاق افتراضي 200 عند غيابه
+  assert.equal(evaluateGeofence({ latitude: 24.4685, longitude: 39.6111 },
+    { latitude: 24.4672, longitude: 39.6111 }).status, "inside");
+});
+
+test("manager tree: self, direct and indirect cycles refused", () => {
+  const tree = { a: "b", b: "c", c: null, d: "a" };
+  const of = (id) => tree[id] ?? null;
+  assert.equal(createsManagerCycle("a", "a", of), true);
+  assert.equal(createsManagerCycle("c", "a", of), true); // a يتبع c أصلًا
+  assert.equal(createsManagerCycle("c", "d", of), true); // d->a->b->c
+  assert.equal(createsManagerCycle("d", "c", of), false);
+  assert.equal(createsManagerCycle("x", "c", of), false);
+  assert.equal(createsManagerCycle("x", "", of), false);
+  const loop = { a: "b", b: "a" };
+  assert.equal(createsManagerCycle("x", "a", (id) => loop[id] ?? null), true);
+});
+
+test("branches perms: hr edits, manager/payroll/viewer view, employee none", () => {
+  assert.equal(effectivePerms(hr).branches, "edit");
+  assert.equal(effectivePerms(admin).branches, "edit");
+  assert.equal(effectivePerms(managerScoped).branches, "view");
+  assert.equal(effectivePerms(viewer).branches, "view");
+  assert.equal(effectivePerms(employee).branches, undefined);
+  assert.throws(() => allowed(managerScoped, "branches", true), /للعرض فقط/);
+});

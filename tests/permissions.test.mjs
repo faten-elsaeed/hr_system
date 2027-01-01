@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "../js/core/state.js?v=42";
-import { parsePerms, defaultPerms, userPerms, canEdit, canModule, canWriteMailbox } from "../js/core/permissions.js?v=42";
-import { MODULES, ROLE_MODULES, PERM_MODULES, COLLECTION_KEYS } from "../js/domain/modules-registry.js?v=42";
-import { assertCanWrite } from "../js/core/repository.js?v=42";
+import { state } from "../js/core/state.js?v=43";
+import { parsePerms, defaultPerms, userPerms, canEdit, canModule, canWriteMailbox } from "../js/core/permissions.js?v=43";
+import { MODULES, ROLE_MODULES, PERM_MODULES, COLLECTION_KEYS } from "../js/domain/modules-registry.js?v=43";
+import { assertCanWrite } from "../js/core/repository.js?v=43";
 
 function as(user) { state.user = user; }
 
-test("السجل: 32 قسمًا و28 مجموعة", () => {
-  assert.equal(Object.keys(MODULES).length, 32);
-  assert.equal(COLLECTION_KEYS.length, 28);
+test("السجل: 33 قسمًا و29 مجموعة", () => {
+  assert.equal(Object.keys(MODULES).length, 33);
+  assert.equal(COLLECTION_KEYS.length, 29);
+  assert.ok(COLLECTION_KEYS.includes("branches"));
   assert.ok(!COLLECTION_KEYS.includes("dashboard"));
   assert.ok(COLLECTION_KEYS.includes("mailbox"));
 });

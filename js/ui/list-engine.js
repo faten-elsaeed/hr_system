@@ -1,25 +1,26 @@
 // محرك عرض القوائم: القيم والفلترة وشريط الأدوات والجداول.
-import { MODULES } from "../domain/modules-registry.js?v=42";
-import { allAlerts, computedAlerts } from "../domain/alerts.js?v=42";
-import { state, empName } from "../core/state.js?v=42";
-import { canEdit } from "../core/permissions.js?v=42";
-import { saveRow, deleteRow } from "../core/repository.js?v=42";
-import { httpsUrl, sameId } from "../core/validation.js?v=42";
-import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=42";
-import { toast, withBusy, guardHandler } from "./toast.js?v=42";
-import { openForm, confirmModal } from "./modal.js?v=42";
-import { openProfile } from "../features/employees.js?v=42";
-import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=42";
-import { generatePayroll } from "../features/payroll.js?v=42";
-import { render } from "../app/router.js?v=42";
-import { icon } from "./icons.js?v=42";
-import { paginate, pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "./pagination.js?v=42";
-import { dataStore } from "../core/data-store.js?v=42";
-import { t, fieldLabel, moduleTitle, isEn } from "../core/i18n.js?v=42";
-import { withPageLoader } from "./loader.js?v=42";
+import { MODULES } from "../domain/modules-registry.js?v=43";
+import { allAlerts, computedAlerts } from "../domain/alerts.js?v=43";
+import { state, empName } from "../core/state.js?v=43";
+import { canEdit } from "../core/permissions.js?v=43";
+import { saveRow, deleteRow } from "../core/repository.js?v=43";
+import { httpsUrl, sameId } from "../core/validation.js?v=43";
+import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=43";
+import { toast, withBusy, guardHandler } from "./toast.js?v=43";
+import { openForm, confirmModal } from "./modal.js?v=43";
+import { openProfile } from "../features/employees.js?v=43";
+import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=43";
+import { generatePayroll } from "../features/payroll.js?v=43";
+import { render } from "../app/router.js?v=43";
+import { icon } from "./icons.js?v=43";
+import { paginate, pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "./pagination.js?v=43";
+import { dataStore } from "../core/data-store.js?v=43";
+import { t, fieldLabel, moduleTitle, isEn } from "../core/i18n.js?v=43";
+import { withPageLoader } from "./loader.js?v=43";
 
 export function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=row.employee_name||empName(v);
+ if(field.type==="branch")v=(state.data.branches||[]).find(b=>sameId(b.id,v))?.name||row.branch||v;
  if(field.type==="money")return esc(fmtMoney(v));
  if(field.type==="date")return esc(fmtDate(v));
  if(field.key==="status"||field.key.endsWith("_status")){const cls=v==="نشط"||v==="معتمد"||v==="مكتمل"?"":v==="موقوف"||v==="مرفوض"?"red":v==="قيد الإجراء"||v==="مسودة"?"amber":"blue";return `<span class="badge ${cls}">${esc(v||"—")}</span>`}
@@ -46,7 +47,7 @@ export function renderList(key){return renderListInner(key).catch(err=>{if(err&&
 let listSeq=0;
 async function renderListInner(key){
  const seq=++listSeq;
- const m=MODULES[key],cols=key==="employees"?m.fields.filter(f=>["employee_no","name_ar","department","job","branch","employment_status","mobile"].includes(f.key)):(m.fields||[]).slice(0,7);
+ const m=MODULES[key],cols=key==="employees"?m.fields.filter(f=>["employee_no","name_ar","department","job","branch_id","employment_status","mobile"].includes(f.key)):(m.fields||[]).slice(0,7);
  let rows,total;
  if(key==="alerts"){
    // التنبيهات تشمل محسوبة من تواريخ الانتهاء: حزمة التنبيهات تُجلب عند
@@ -62,7 +63,7 @@ async function renderListInner(key){
  const res=await withPageLoader(()=>dataStore.fetchPage(key,query)); // بحث/فلتر/ترتيب/صفحة: overlay فوق القائمة المعروضة؛ عند التنقّل اللودر الداخلي يكفي فيُخفى
  if(seq!==listSeq||res.stale)return; // تنقل/بحث أحدث تجاوز هذا الرد
  rows=res.rows;total=res.total;const statuses=res.facets?.status;
- if(res.page&&res.page!==query.page){const {setPage}=await import("./pagination.js?v=42");setPage(key,res.page)}
+ if(res.page&&res.page!==query.page){const {setPage}=await import("./pagination.js?v=43");setPage(key,res.page)}
  drawList(key,m,cols,rows,total,statuses);
 }
 let lastDisplayed=null;

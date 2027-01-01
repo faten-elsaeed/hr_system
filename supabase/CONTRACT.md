@@ -20,7 +20,7 @@
 | `bootstrap` | — | كل المجموعات المسموحة كاملة (توافق رجعي) |
 | `bootstrapLite` | — | user + settings المفلترة + counts + alert_count + server_version |
 | `collections` | collections[], queries/pagination{page,page_size≤200,search,filters{قيمة/ne/in},sort{field,dir},fields,export_all≤10000}, summary?, with_counts? | data + counts + pagination{page,pages,total,facets.status,server_paged} + unknown/denied + alert_count + summary اختياري. البحث/الفلتر/الفرز/الترقيم بعد الصلاحيات والنطاق |
-| `save` | collection, row | allowlist حقول؛ internal fields محذوفة؛ deleted_at من العميل مرفوض؛ ملكية الموظف (طلباته/إجازاته/بريده/إقرار عهدته فقط)؛ اعتماد الإجازة/الطلب لا يملكه صاحبه وتغيير جوهري يعيد «قيد الإجراء»؛ نطاق فرع/قسم على الحفظ؛ منع تكرار موظف (هوية/جوال/رقم)؛ واتساب يشترط رقم إرسال سعودي؛ إعدادات حساسة مرفوضة؛ إحياء payroll المحذوف بنفس الفترة/الموظف فقط |
+| `save` | collection, row | allowlist حقول؛ internal fields محذوفة؛ deleted_at من العميل مرفوض؛ ملكية الموظف (طلباته/إجازاته/بريده/إقرار عهدته فقط)؛ اعتماد الإجازة/الطلب لا يملكه صاحبه وتغيير جوهري يعيد «قيد الإجراء»؛ نطاق فرع/قسم على الحفظ؛ منع تكرار موظف (هوية/جوال/رقم)؛ موظف: branch_id/manager_id موجودان إن أُرسلا، لا مدير لنفسه ولا دائرة هيكلية، ومزامنة branch/manager النصيين منهما؛ branches: اسم مطلوب، إحداثيات معًا وصحيحة، نطاق 10–5000م، مدير/مسؤول فرع موجودان؛ واتساب يشترط رقم إرسال سعودي؛ إعدادات حساسة مرفوضة؛ إحياء payroll المحذوف بنفس الفترة/الموظف فقط |
 | `delete` | collection, id | حذف ناعم؛ الموظف لا يحذف؛ نطاق على الحذف |
 | `changePassword` | currentPassword, newPassword | ≥6؛ يلغي بقية الجلسات؛ يرفع must_change |
 | `saveUser/deleteUser/resetUserPassword` | row/id/password | admin فقط؛ لا إيقاف/حذف النفس أو آخر admin نشط؛ تغيير صلاحيات يلغي جلسات المستخدم |
@@ -32,6 +32,7 @@
 | `adminBackupNow/Status/InstallTrigger` | — | admin؛ نسخة فورية + حالة آخر نجاح/محاولة + تفعيل اليومي 2 فجرًا الرياض، احتفاظ 14+أسبوعي 8 |
 | `adminErrorLog/Review` | page,page_size,search / id | admin؛ عدّادات 24س/7أيام + غير مراجعة + بريد التنبيه |
 | `adminErrorDigestInstallTrigger/Now` | — | admin؛ ملخص 8 صباحًا عند أخطاء جديدة فقط، صفر = لا بريد |
+| `mobilePunch` | kind=in/out, latitude?, longitude? | بصمة جوال للموظف المرتبط بالحساب لنفسه فقط؛ إن أُرسلت إحداثيات وفرع الموظف (branch_id) له إحداثيات: خارج geofence_radius_m = رفض فيه المسافة والنطاق + تسجيل في attendance_attempts، وداخله قبول مع حفظ الموقع/المسافة وlocation_status=داخل النطاق؛ بلا إحداثيات أو فرع بلا إحداثيات قبول بوسم «بدون تحقق موقع»؛ حضور/انصراف مكرر في اليوم مرفوض؛ التوقيت Asia/Riyadh |
 
 ## الصلاحيات والنطاق
 - أدوار: admin (الكل edit) / hr / payroll / manager / viewer (view) / employee

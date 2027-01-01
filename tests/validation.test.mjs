@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import {
   normalizeSaudiMobile, normalizeEmployeeKey, normalizeLoginId, sameId, httpsUrl,
   mustChangeFlag, validateRow, findDuplicateEmployee
-} from "../js/core/validation.js?v=42";
-import { MODULES } from "../js/domain/modules-registry.js?v=42";
-import { esc, fmtMoney } from "../js/ui/dom.js?v=42";
-import { state } from "../js/core/state.js?v=42";
-import { getSetting, getSettingRaw } from "../js/domain/settings.js?v=42";
+} from "../js/core/validation.js?v=43";
+import { MODULES } from "../js/domain/modules-registry.js?v=43";
+import { esc, fmtMoney } from "../js/ui/dom.js?v=43";
+import { state } from "../js/core/state.js?v=43";
+import { getSetting, getSettingRaw } from "../js/domain/settings.js?v=43";
 
 // توصيف تطبيع الجوال: كل صيغة كانت مقبولة في أي موضع سابق تظل مقبولة.
 test("normalizeSaudiMobile يقبل كل الصيغ السابقة", () => {

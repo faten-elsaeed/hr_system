@@ -1,5 +1,5 @@
-// Generated from the live sheet contract (DESIGN_TABS + live extra columns). Do not hand-edit;
-// regenerate instead. Collection -> table mapping matches the Apps Script COLLECTIONS map.
+// Generated from the live sheet contract, then hand-extended for the restructure
+// phases (branches geofence 2027-01-01). Keep in sync with supabase/migrations. Collection -> table mapping matches the Apps Script COLLECTIONS map.
 export const COLLECTIONS: Record<string,string> = {
   "employees": "employees",
   "dependents": "dependents",
@@ -28,7 +28,8 @@ export const COLLECTIONS: Record<string,string> = {
   "mailbox": "mailbox",
   "employee_requests": "employee_requests",
   "custody": "custody",
-  "employee_movements": "employee_movements"
+  "employee_movements": "employee_movements",
+  "branches": "branches"
 };
 export const TABLE_COLUMNS: Record<string,string[]> = {
   "companies": [
@@ -52,6 +53,27 @@ export const TABLE_COLUMNS: Record<string,string[]> = {
     "city",
     "address",
     "status",
+    "created_at",
+    "updated_at",
+    "code",
+    "latitude",
+    "longitude",
+    "geofence_radius_m",
+    "manager_employee_id",
+    "hr_employee_id",
+    "phone",
+    "deleted_at"
+  ],
+  "attendance_attempts": [
+    "id",
+    "employee_id",
+    "attempted_at",
+    "kind",
+    "latitude",
+    "longitude",
+    "distance_m",
+    "branch_id",
+    "reason",
     "created_at",
     "updated_at"
   ],
@@ -170,7 +192,9 @@ export const TABLE_COLUMNS: Record<string,string[]> = {
     "deleted_at",
     "device_user_id",
     "fingerprint_id",
-    "is_demo"
+    "is_demo",
+    "branch_id",
+    "manager_id"
   ],
   "dependents": [
     "id",
@@ -393,7 +417,12 @@ export const TABLE_COLUMNS: Record<string,string[]> = {
     "external_id",
     "fingerprint_id",
     "synced_at",
-    "notes"
+    "notes",
+    "latitude",
+    "longitude",
+    "distance_m",
+    "branch_id",
+    "location_status"
   ],
   "leave_types": [
     "id",

@@ -1,7 +1,7 @@
 // صلاحيات الأدوار والأقسام — نفس قواعد النظام القائمة حرفيًا،
 // مع حراس تُستدعى داخل الدوال الحساسة لا إخفاء أزرار فقط.
-import { MODULES, ROLE_MODULES, PERM_MODULES } from "../domain/modules-registry.js?v=42";
-import { state } from "./state.js?v=42";
+import { MODULES, ROLE_MODULES, PERM_MODULES } from "../domain/modules-registry.js?v=43";
+import { state } from "./state.js?v=43";
 
 export function parsePerms(v) {
   if (!v) return null;
@@ -17,7 +17,7 @@ export function parsePerms(v) {
 export function defaultPerms(role) {
   const o = {};
   (ROLE_MODULES[role] || []).forEach(m => {
-    if (m !== "dashboard" && m !== "about") o[m] = (role === "viewer" || role === "employee" || m === "audit") ? "view" : "edit";
+    if (m !== "dashboard" && m !== "about") o[m] = (role === "viewer" || role === "employee" || m === "audit" || (m === "branches" && role !== "hr")) ? "view" : "edit";
   });
   return o;
 }

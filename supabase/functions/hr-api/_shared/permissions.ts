@@ -14,7 +14,7 @@ export interface HrUser {
 
 export const ROLE_COLLECTIONS: Record<string, string[]> = {
   admin: Object.keys(COLLECTIONS),
-  hr: ["employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","audit","settings","mailbox","employee_requests","custody","employee_movements"],
+  hr: ["employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","audit","settings","mailbox","employee_requests","custody","employee_movements","branches"],
   payroll: ["employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements"],
   manager: ["employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements"],
   viewer: ["employees","alerts","nitaqat"],
@@ -67,6 +67,8 @@ export function effectivePerms(user: HrUser): Record<string, string> {
   (ROLE_COLLECTIONS[user.role] || []).forEach((c) => {
     if (c !== "users") out[c] = (user.role === "viewer" || c === "audit") ? "view" : "edit";
   });
+  // الفروع: الموارد البشرية تعدّل، وباقي الأدوار الإدارية تطلع فقط (اختيار الفرع في النماذج).
+  if (["manager", "payroll", "viewer"].includes(user.role)) out.branches = "view";
   if (["hr","payroll","manager","viewer"].includes(user.role)) out.settings = "view";
   return out;
 }

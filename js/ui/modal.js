@@ -1,13 +1,13 @@
 // نماذج الإدخال والنوافذ المنبثقة والتأكيد.
-import { MODULES } from "../domain/modules-registry.js?v=42";
-import { state } from "../core/state.js?v=42";
-import { canEdit } from "../core/permissions.js?v=42";
-import { saveRow } from "../core/repository.js?v=42";
-import { isRequiredField, sameId } from "../core/validation.js?v=42";
-import { $, esc, uid, today } from "./dom.js?v=42";
-import { toast, withBusy } from "./toast.js?v=42";
-import { errorMessage } from "../core/errors.js?v=42";
-import { dataStore } from "../core/data-store.js?v=42";
+import { MODULES } from "../domain/modules-registry.js?v=43";
+import { state } from "../core/state.js?v=43";
+import { canEdit } from "../core/permissions.js?v=43";
+import { saveRow } from "../core/repository.js?v=43";
+import { isRequiredField, sameId } from "../core/validation.js?v=43";
+import { $, esc, uid, today } from "./dom.js?v=43";
+import { toast, withBusy } from "./toast.js?v=43";
+import { errorMessage } from "../core/errors.js?v=43";
+import { dataStore } from "../core/data-store.js?v=43";
 
 // حقل إدخال واحد: required للحقول الجوهرية، maxlength لآخر 4 آيبان،
 // وقيمة select غير موجودة في الخيارات تُحفظ كخيار محدد بدل تغييرها صامتًا.
@@ -22,6 +22,13 @@ export function fieldInput(moduleKey, f, row) {
     const emps = state.data.employees || [];
     const unknown = v && !emps.some(e => sameId(e.id, v)) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : "";
     return `<select name="${f.key}"${required}><option value="">اختر العامل</option>${unknown}${emps.map(e => `<option value="${esc(e.id)}" ${sameId(v, e.id) ? "selected" : ""}>${esc(e.name_ar)} - ${esc(e.employee_no)}</option>`).join("")}</select>`;
+  }
+  if (f.type === "branch") {
+    const branches = state.data.branches || [];
+    // فرع نصي قديم بلا معرف: يُعرض كما هو ولا يُحفظ كمعرف.
+    const legacy = !v && row?.branch ? `<option value="" selected>الفرع الحالي (نص قديم): ${esc(row.branch)} — اختر فرعًا لربطه</option>` : "";
+    const unknown = v && !branches.some(b => sameId(b.id, v)) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : "";
+    return `<select name="${f.key}"${required}>${legacy || '<option value="">اختر الفرع</option>'}${unknown}${branches.map(b => `<option value="${esc(b.id)}" ${sameId(v, b.id) ? "selected" : ""}>${esc(b.name)}${b.city ? " - " + esc(b.city) : ""}</option>`).join("")}</select>`;
   }
   if (f.type === "select") {
     const opts = f.options || [];
@@ -42,6 +49,9 @@ export async function openForm(key, row, onDone) {
   // قائمة اختيار الموظف خفيفة الحقول وتُجلب عند فتح النموذج فقط.
   if (MODULES[key]?.fields?.some(f => f.type === "employee")) {
     try { state.data.employees = await dataStore.fetchLookup("employees", ["name_ar", "employee_no"]); } catch (e) { /* يبقى ما هو محمّل */ }
+  }
+  if (MODULES[key]?.fields?.some(f => f.type === "branch")) {
+    try { state.data.branches = await dataStore.fetchLookup("branches", ["name", "city"]); } catch (e) { /* يبقى ما هو محمّل */ }
   }
   const m = MODULES[key];
   $("#modalTitle").textContent = (row ? "تعديل " : "إضافة ") + m.title;
