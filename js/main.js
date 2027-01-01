@@ -1,26 +1,26 @@
 // نقطة الدخول الوحيدة: إقلاع التطبيق والدخول والخروج واستعادة الجلسة.
 // البيانات لا تُجلب كلها عند الدخول؛ كل شاشة تطلب مجموعاتها عند فتحها.
-import { apiMode, demoMode } from "./core/config.js?v=50";
-import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=50";
-import { api, configureApi } from "./core/api-client.js?v=50";
-import { installErrorReporting } from "./core/error-reporter.js?v=50";
-import { dataStore, ensureCollections } from "./core/data-store.js?v=50";
-import { setDemoAdapter } from "./core/repository.js?v=50";
-import { canModule } from "./core/permissions.js?v=50";
-import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=50";
-import { errorMessage } from "./core/errors.js?v=50";
-import { $ } from "./ui/dom.js?v=50";
-import { MODULES } from "./domain/modules-registry.js?v=50";
-import { toast, withBusy, guardHandler } from "./ui/toast.js?v=50";
-import { closeModal } from "./ui/modal.js?v=50";
-import { renderNav } from "./ui/nav.js?v=50";
-import { render, goTo, depsFor } from "./app/router.js?v=50";
-import { hydrateIcons, icon } from "./ui/icons.js?v=50";
-import { applyLang, setLang, lang, t } from "./core/i18n.js?v=50";
-import { storageGet, storageSet } from "./core/state.js?v=50";
-import { getSettingRaw } from "./domain/settings.js?v=50";
-import { printDisplayed } from "./ui/list-engine.js?v=50";
-import { esc } from "./ui/dom.js?v=50";
+import { apiMode, demoMode } from "./core/config.js?v=51";
+import { state, setToken, saveUserLocal, loadUserLocal, clearSessionLocal } from "./core/state.js?v=51";
+import { api, configureApi } from "./core/api-client.js?v=51";
+import { installErrorReporting } from "./core/error-reporter.js?v=51";
+import { dataStore, ensureCollections } from "./core/data-store.js?v=51";
+import { setDemoAdapter } from "./core/repository.js?v=51";
+import { canModule } from "./core/permissions.js?v=51";
+import { mustChangeFlag, normalizeLoginId } from "./core/validation.js?v=51";
+import { errorMessage } from "./core/errors.js?v=51";
+import { $ } from "./ui/dom.js?v=51";
+import { MODULES } from "./domain/modules-registry.js?v=51";
+import { toast, withBusy, guardHandler } from "./ui/toast.js?v=51";
+import { closeModal } from "./ui/modal.js?v=51";
+import { renderNav } from "./ui/nav.js?v=51";
+import { render, goTo, depsFor } from "./app/router.js?v=51";
+import { hydrateIcons, icon } from "./ui/icons.js?v=51";
+import { applyLang, setLang, lang, t } from "./core/i18n.js?v=51";
+import { storageGet, storageSet } from "./core/state.js?v=51";
+import { getSettingRaw } from "./domain/settings.js?v=51";
+import { printDisplayed } from "./ui/list-engine.js?v=51";
+import { esc } from "./ui/dom.js?v=51";
 
 // حارس تنفيذ مزدوج: استرداد حارس الإقلاع قد يعيد استيراد هذه الوحدة
 // بمعامل كسر كاش؛ المعالجات بالتعيين تُستبدل بأمان، لكن استعادة الجلسة
@@ -38,7 +38,7 @@ try { hydrateIcons(); } catch (e) { console.warn("hydrateIcons", e); }
 let demoModule = null;
 async function ensureDemo() {
   if (!demoModule) {
-    demoModule = await import("./domain/demo-data.js?v=50"); // كسول: تجريبي فقط
+    demoModule = await import("./domain/demo-data.js?v=51"); // كسول: تجريبي فقط
     setDemoAdapter(demoModule);
   }
   return demoModule;

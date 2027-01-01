@@ -22,10 +22,10 @@ test("صفر بقايا براندنج سابق أو خط قديم في ملفا
 });
 test("Cairo مضمّن محليًا ومتغير الخط مطبق", () => {
   const fonts = readFileSync(join(root, "css/fonts.css"), "utf8");
-  assert.match(fonts, /@font-face\{font-family:"Cairo";src:url\(data:font\/woff2;base64,/);
+  assert.match(fonts, /@font-face\{font-family:"Cairo";src:url\(data:font\/ttf;base64,/);
   assert.match(fonts, /font-weight:200 1000/);
   assert.match(fonts, /font-display:swap/);
   assert.match(fonts, /--font-family:"Cairo"/);
   assert.match(readFileSync(join(root, "css/base.css"), "utf8"), /font-family:var\(--font-family\)/);
-  assert.match(readFileSync(join(root, "brochure.html"), "utf8"), /css\/fonts\.css\?v=50/);
+  assert.match(readFileSync(join(root, "brochure.html"), "utf8"), /css\/fonts\.css\?v=51/);
 });

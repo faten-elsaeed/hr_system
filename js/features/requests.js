@@ -1,19 +1,19 @@
 // صندوق الطلبات الموحد والاعتمادات (المرحلة الثالثة):
 // صندوق الإدارة بفلترة خادمية، طلباتي بإنشاء نوعي وخطوات اعتماد،
 // الاعتمادات المنتظرة عندي، وإعدادات السلاسل والتفويضات.
-import { state } from "../core/state.js?v=50";
-import { dataStore } from "../core/data-store.js?v=50";
-import { api } from "../core/api-client.js?v=50";
-import { apiMode } from "../core/config.js?v=50";
-import { saveRow, deleteRow } from "../core/repository.js?v=50";
-import { sameId } from "../core/validation.js?v=50";
-import { $, $$, esc, uid, fmtDate, fmtMoney } from "../ui/dom.js?v=50";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=50";
-import { promptModal } from "../ui/modal.js?v=50";
-import { icon } from "../ui/icons.js?v=50";
-import { pagerHtml, bindPagers, pageSize, currentPage, resetPage } from "../ui/pagination.js?v=50";
-import { render } from "../app/router.js?v=50";
-import { errorMessage } from "../core/errors.js?v=50";
+import { state } from "../core/state.js?v=51";
+import { dataStore } from "../core/data-store.js?v=51";
+import { api } from "../core/api-client.js?v=51";
+import { apiMode } from "../core/config.js?v=51";
+import { saveRow, deleteRow } from "../core/repository.js?v=51";
+import { sameId } from "../core/validation.js?v=51";
+import { $, $$, esc, uid, fmtDate, fmtMoney } from "../ui/dom.js?v=51";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=51";
+import { promptModal } from "../ui/modal.js?v=51";
+import { icon } from "../ui/icons.js?v=51";
+import { pagerHtml, bindPagers, pageSize, currentPage, resetPage } from "../ui/pagination.js?v=51";
+import { render } from "../app/router.js?v=51";
+import { errorMessage } from "../core/errors.js?v=51";
 
 export const REQUEST_TYPES = ["إجازة", "إذن", "فقدان بصمة", "سلفة", "مستند",
   "تعديل بيانات", "عهدة", "شكوى", "استقالة", "أخرى"];

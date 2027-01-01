@@ -1,17 +1,17 @@
 // خدمات واتساب: القوالب والروابط وسجل الإرسال اليدوي.
-import { state, empName } from "../core/state.js?v=50";
-import { canEdit, assertCanEdit } from "../core/permissions.js?v=50";
-import { getSettingRaw } from "../domain/settings.js?v=50";
-import { computedAlerts } from "../domain/alerts.js?v=50";
-import { companyName } from "../core/config.js?v=50";
-import { saveRow } from "../core/repository.js?v=50";
-import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=50";
-import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=50";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=50";
-import { goTo, render } from "../app/router.js?v=50";
-import { icon } from "../ui/icons.js?v=50";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=50";
-import { dataStore } from "../core/data-store.js?v=50";
+import { state, empName } from "../core/state.js?v=51";
+import { canEdit, assertCanEdit } from "../core/permissions.js?v=51";
+import { getSettingRaw } from "../domain/settings.js?v=51";
+import { computedAlerts } from "../domain/alerts.js?v=51";
+import { companyName } from "../core/config.js?v=51";
+import { saveRow } from "../core/repository.js?v=51";
+import { normalizeSaudiMobile, sameId } from "../core/validation.js?v=51";
+import { $, $$, esc, uid, fmtDate, copyText } from "../ui/dom.js?v=51";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=51";
+import { goTo, render } from "../app/router.js?v=51";
+import { icon } from "../ui/icons.js?v=51";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=51";
+import { dataStore } from "../core/data-store.js?v=51";
 
 export function waSenderNumber(){return getSettingRaw("whatsapp_sender_number").trim()}
 export function waDigits(v){const m=normalizeSaudiMobile(v);return m?m.digits966:""}
