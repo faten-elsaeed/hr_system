@@ -1,0 +1,6 @@
+project_id = "hr-system"
+
+[functions.hr-api]
+# Auth is the app's own session token (same as the Apps Script web app);
+# the function itself enforces login/permissions/scope server-side.
+verify_jwt = false

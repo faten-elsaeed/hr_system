@@ -1,0 +1,507 @@
+// Collections read/write with Apps Script contract parity.
+// Reads: SQL RPC (scope+search+filter+sort+page in Postgres) except
+// settings/audit/users which need key filtering / shape mapping / secret
+// stripping and are small enough for the in-memory query.
+import { insert, rpc, select, selectOne, update } from "./db.ts";
+import { audit } from "./auth.ts";
+import {
+  allowed, effectivePerms, employeeInScope, empKeys, filterSettingsRows,
+  isScopeLimited, mailboxVisibleToEmployee, scopeFor,
+  type HrUser, type Row,
+} from "./permissions.ts";
+import { daysUntil, queryRows, type QueryReq, type QueryResult } from "./query.ts";
+import { COLLECTIONS, TABLE_COLUMNS } from "./schema.ts";
+import { clean, newId, today } from "./util.ts";
+
+export const SERVER_VERSION = "hr-supabase-2027-01-01";
+
+async function ownDepartment(user: HrUser): Promise<string> {
+  if (user.role !== "employee" || !user.employee_id) return "";
+  const emp = await selectOne("employees",
+    `select=department&id=eq.${encodeURIComponent(String(user.employee_id))}`);
+  return String(emp?.department || "");
+}
+
+function shapeAudit(rows: Row[]): Row[] {
+  return rows.map((r) => ({ id: r.id, created_at: r.created_at, username: r.username,
+    action: r.action, entity: r.entity, entity_id: r.entity_id,
+    details: r.after_json || r.reason || "" }));
+}
+
+export async function fetchCollection(user: HrUser, c: string,
+  req: QueryReq | null): Promise<QueryResult & { all?: Row[] }> {
+  const table = COLLECTIONS[c];
+  const scope = scopeFor(user, await ownDepartment(user));
+  if (c === "settings" || c === "audit" || c === "users") {
+    let rows: Row[];
+    if (c === "audit") {
+      rows = (await select("audit_log", "select=*&order=created_at.desc&limit=500")).map(clean);
+      rows = shapeAudit(rows);
+    } else if (c === "users") {
+      rows = (await select("users", "select=*&deleted_at=is.null&order=created_at.asc")).map(clean);
+    } else {
+      rows = filterSettingsRows(user,
+        (await select("settings", "select=*&deleted_at=is.null&order=key.asc")).map(clean));
+    }
+    if (!req) {
+      return { rows, total: rows.length, page: 1, pages: 1, page_size: rows.length,
+        facets: { status: [] }, all: rows };
+    }
+    const q = queryRows(rows, req);
+    return { ...q, all: rows };
+  }
+  const result = await rpc("hr_collection_query", {
+    p_table: table, p_scope: scope,
+    p_req: req || { export_all: true },
+  }) as QueryResult;
+  result.rows = result.rows.map(clean);
+  if (req?.fields?.length) {
+    const fs = req.fields.filter((f) => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(f));
+    result.rows = result.rows.map((r) => {
+      const o: Row = { id: r.id };
+      fs.forEach((f) => { o[f] = r[f] ?? ""; });
+      return o;
+    });
+  }
+  return result;
+}
+
+async function scopedAll(user: HrUser, c: string, fields: string[]): Promise<Row[]> {
+  const q = await fetchCollection(user, c, { export_all: true, fields });
+  return q.rows;
+}
+
+export async function alertCount(user: HrUser, perms: Record<string, string>): Promise<number> {
+  const rows = async (c: string, fields: string[]) =>
+    perms[c] ? await scopedAll(user, c, fields) : [];
+  let n = 0;
+  const t = today();
+  n += (await rows("alerts", ["status"])).filter((a) => a.status !== "مكتمل").length;
+  const push = (due: unknown) => { if (daysUntil(due, t) <= 90) n++; };
+  (await rows("contracts", ["end_date"])).forEach((x) => push(x.end_date));
+  (await rows("iqamas", ["expiry_date"])).forEach((x) => push(x.expiry_date));
+  (await rows("work_permits", ["expiry_date"])).forEach((x) => push(x.expiry_date));
+  (await rows("passports", ["expiry_date"])).forEach((x) => push(x.expiry_date));
+  (await rows("medical", ["end_date"])).forEach((x) => push(x.end_date));
+  (await rows("documents", ["expiry_date"])).forEach((x) => push(x.expiry_date));
+  (await rows("gov_tasks", ["status", "due_date"]))
+    .filter((x) => x.status !== "مكتمل").forEach((x) => push(x.due_date));
+  (await rows("custody", ["status", "return_due"]))
+    .filter((x) => x.status === "مع الموظف").forEach((x) => push(x.return_due));
+  return n;
+}
+
+export async function dashboardSummary(user: HrUser,
+  perms: Record<string, string>): Promise<Row> {
+  const rows = async (c: string, fields: string[]) =>
+    perms[c] ? await scopedAll(user, c, fields) : [];
+  const t = today();
+  const emps = await rows("employees",
+    ["id", "name_ar", "department", "employment_status", "is_saudi"]);
+  const active = emps.filter((e) => e.employment_status === "نشط");
+  const depts: Record<string, number> = {};
+  active.forEach((e) => {
+    const d = String(e.department || "غير محدد");
+    depts[d] = (depts[d] || 0) + 1;
+  });
+  const payroll = await rows("payroll", ["period", "net"]);
+  const periods = [...new Set(payroll.map((r) => String(r.period || "")).filter(Boolean))].sort();
+  const lastPeriod = periods.length ? periods[periods.length - 1] : "";
+  const name = (id: unknown) => {
+    const e = emps.find((x) => String(x.id) === String(id));
+    return e ? String(e.name_ar || "") : "";
+  };
+  const alerts: Row[] = [];
+  (await rows("alerts", ["title", "alert_type", "due_date", "severity", "status"]))
+    .filter((a) => a.status !== "مكتمل")
+    .forEach((a) => alerts.push({ title: a.title, alert_type: a.alert_type,
+      due_date: a.due_date, severity: a.severity, days: daysUntil(a.due_date, t) }));
+  const push = (type: string, title: string, due: unknown) => {
+    const d = daysUntil(due, t);
+    if (d <= 90) alerts.push({ title, alert_type: type, due_date: due,
+      severity: d < 0 ? "حرج" : d <= 30 ? "عالي" : "متوسط", days: d });
+  };
+  (await rows("contracts", ["employee_id", "end_date"]))
+    .forEach((x) => push("عقد", "انتهاء عقد " + name(x.employee_id), x.end_date));
+  (await rows("iqamas", ["employee_id", "expiry_date"]))
+    .forEach((x) => push("إقامة", "انتهاء إقامة " + name(x.employee_id), x.expiry_date));
+  (await rows("work_permits", ["employee_id", "expiry_date"]))
+    .forEach((x) => push("رخصة عمل", "انتهاء رخصة عمل " + name(x.employee_id), x.expiry_date));
+  (await rows("passports", ["employee_id", "expiry_date"]))
+    .forEach((x) => push("جواز", "انتهاء جواز " + name(x.employee_id), x.expiry_date));
+  (await rows("medical", ["employee_id", "end_date"]))
+    .forEach((x) => push("تأمين طبي", "انتهاء تأمين " + name(x.employee_id), x.end_date));
+  (await rows("documents", ["employee_id", "expiry_date"]))
+    .forEach((x) => push("مستند", "انتهاء مستند " + name(x.employee_id), x.expiry_date));
+  (await rows("gov_tasks", ["employee_id", "task_type", "status", "due_date"]))
+    .filter((x) => x.status !== "مكتمل")
+    .forEach((x) => push("مهمة حكومية", `${x.task_type || ""} - ${name(x.employee_id)}`, x.due_date));
+  (await rows("custody", ["asset_name", "status", "return_due"]))
+    .filter((x) => x.status === "مع الموظف")
+    .forEach((x) => push("عهدة", `موعد إرجاع عهدة ${x.asset_name || ""} - ${name(x.employee_id)}`, x.return_due));
+  alerts.sort((a, b) => Number(a.days) - Number(b.days));
+  const iqamas = await rows("iqamas", ["expiry_date"]);
+  const leaves = await rows("leaves", ["status"]);
+  const users = perms.users ? await scopedAll(user, "users", ["role", "status"]) : null;
+  return {
+    employees_total: emps.length, employees_active: active.length,
+    saudi_active: active.filter((e) => e.is_saudi === "نعم").length,
+    departments: Object.entries(depts).sort((a, b) => b[1] - a[1]),
+    alerts_total: alerts.length, alerts_nearest: alerts.slice(0, 50),
+    iqamas_expiring_90: iqamas.filter((x) => daysUntil(x.expiry_date, t) <= 90).length,
+    leaves_pending: leaves.filter((x) => x.status === "قيد الإجراء").length,
+    payroll_period: lastPeriod,
+    payroll_net: payroll.filter((r) => r.period === lastPeriod)
+      .reduce((s, r) => s + Number(r.net || 0), 0),
+    users_total: users ? users.length : null,
+    admin_active: users ? users.filter((u) => u.role === "admin" && u.status === "نشط").length : null,
+  };
+}
+
+export async function collectionsAction(user: HrUser, body: Row): Promise<Row> {
+  const requested = Array.isArray(body.collections) ? body.collections as string[] : [];
+  const seen = new Set<string>(), keys: string[] = [], unknown: string[] = [];
+  requested.forEach((c) => {
+    if (seen.has(c)) return;
+    seen.add(c);
+    if (!COLLECTIONS[c]) { unknown.push(c); return; }
+    keys.push(c);
+  });
+  const perms = effectivePerms(user);
+  const paging: Record<string, QueryReq> = {
+    ...((body.pagination as Record<string, QueryReq>) || {}),
+    ...((body.queries as Record<string, QueryReq>) || {}),
+  };
+  const data: Record<string, Row[]> = {}, counts: Record<string, number> = {},
+    denied: string[] = [], pagination: Record<string, Row> = {};
+  for (const c of keys) {
+    if (!perms[c]) { denied.push(c); continue; }
+    const req = paging[c];
+    if (req && typeof req === "object") {
+      const q = await fetchCollection(user, c, req);
+      data[c] = q.rows;
+      counts[c] = q.all ? q.all.length : q.total;
+      pagination[c] = { page: q.page, page_size: q.page_size, total: q.total,
+        pages: q.pages, facets: q.facets, server_paged: true };
+    } else {
+      const q = await fetchCollection(user, c, null);
+      data[c] = q.rows;
+      counts[c] = q.total;
+    }
+  }
+  const out: Row = { data, counts, pagination, alert_count: null,
+    unknown_collections: unknown, denied_collections: denied,
+    server_version: SERVER_VERSION };
+  if (body.summary === true) out.summary = await dashboardSummary(user, perms);
+  if (body.with_counts === true) {
+    const scope = scopeFor(user, await ownDepartment(user));
+    const tables = Object.keys(COLLECTIONS)
+      .filter((c) => perms[c] && counts[c] === undefined && !["settings","audit","users"].includes(c))
+      .map((c) => COLLECTIONS[c]);
+    if (tables.length) {
+      const byTable = await rpc("hr_collection_counts",
+        { p_tables: tables, p_scope: scope }) as Record<string, number>;
+      Object.keys(COLLECTIONS).forEach((c) => {
+        if (perms[c] && counts[c] === undefined && byTable[COLLECTIONS[c]] !== undefined) {
+          counts[c] = Number(byTable[COLLECTIONS[c]]);
+        }
+      });
+    }
+    for (const c of ["settings", "audit", "users"]) {
+      if (perms[c] && counts[c] === undefined) {
+        counts[c] = (await fetchCollection(user, c, null)).total;
+      }
+    }
+    out.alert_count = await alertCount(user, perms);
+  }
+  return out;
+}
+
+export async function bootstrap(user: HrUser): Promise<Record<string, Row[]>> {
+  const perms = effectivePerms(user);
+  const data: Record<string, Row[]> = {};
+  for (const c of Object.keys(COLLECTIONS)) {
+    if (perms[c]) data[c] = (await fetchCollection(user, c, null)).rows;
+  }
+  return data;
+}
+
+export async function bootstrapLite(user: HrUser): Promise<Row> {
+  const { publicUser } = await import("./permissions.ts");
+  const perms = effectivePerms(user);
+  const counts: Record<string, number> = {};
+  const scope = scopeFor(user, await ownDepartment(user));
+  const tables = Object.keys(COLLECTIONS)
+    .filter((c) => perms[c] && !["settings","audit","users"].includes(c))
+    .map((c) => COLLECTIONS[c]);
+  if (tables.length) {
+    const byTable = await rpc("hr_collection_counts",
+      { p_tables: tables, p_scope: scope }) as Record<string, number>;
+    Object.keys(COLLECTIONS).forEach((c) => {
+      if (perms[c] && byTable[COLLECTIONS[c]] !== undefined) {
+        counts[c] = Number(byTable[COLLECTIONS[c]]);
+      }
+    });
+  }
+  for (const c of ["settings", "audit", "users"]) {
+    if (perms[c]) counts[c] = (await fetchCollection(user, c, null)).total;
+  }
+  return {
+    user: publicUser(user),
+    settings: perms.settings ? (await fetchCollection(user, "settings", null)).rows : [],
+    counts, alert_count: await alertCount(user, perms),
+    server_version: SERVER_VERSION,
+  };
+}
+
+// ---------- writes ----------
+const INTERNAL_FIELDS = new Set(["_row","deleted_at","created_at","updated_at",
+  "password_hash","password_salt","token_hash","failed_attempts","locked_until",
+  "must_change_password","temp_password_issued_at","resolved_at","updated_by","uploaded_by"]);
+const SUBSTANTIVE_FIELDS: Record<string, string[]> = {
+  leaves: ["leave_type","start_date","end_date","days","reason"],
+  employee_requests: ["request_type","title","details","attachment_url"],
+};
+function substantiveChanged(collection: string, out: Row, before: Row | null): boolean {
+  if (!before) return false;
+  return (SUBSTANTIVE_FIELDS[collection] || []).some((k) =>
+    Object.prototype.hasOwnProperty.call(out, k) &&
+    String(out[k] ?? "") !== String(before[k] ?? ""));
+}
+
+async function getRow(table: string, id: string): Promise<Row | null> {
+  if (!id) return null;
+  return await selectOne(table, `select=*&id=eq.${encodeURIComponent(id)}`);
+}
+async function getEmployee(id: unknown): Promise<Row | null> {
+  if (!id) return null;
+  return await getRow("employees", String(id));
+}
+
+async function assertScopeForSave(user: HrUser, collection: string,
+  row: Row, before: Row | null): Promise<void> {
+  if (!isScopeLimited(user)) return;
+  const check = async (employeeId: unknown) => {
+    if (!employeeId) return;
+    const emp = await getEmployee(employeeId);
+    if (!employeeInScope(user, emp)) {
+      throw new Error("هذا السجل لموظف خارج نطاق الفرع/القسم المسموح لك");
+    }
+  };
+  if (collection === "employees") {
+    if (before && !employeeInScope(user, before)) {
+      throw new Error("هذا الموظف خارج نطاق الفرع/القسم المسموح لك");
+    }
+    const merged = { ...(before || {}), ...row };
+    if (!employeeInScope(user, merged)) {
+      throw new Error("لا يمكنك إنشاء أو نقل موظف خارج نطاق الفرع/القسم المسموح لك");
+    }
+    return;
+  }
+  if (before) { await check(before.employee_id); await check(before.sender_employee_id); }
+  if (row) { await check(row.employee_id); await check(row.sender_employee_id); }
+}
+
+async function validate(collection: string, row: Row, before: Row | null): Promise<void> {
+  if (collection === "employees" && !row.name_ar && !(before && !before.name_ar)) {
+    throw new Error("اسم العامل مطلوب");
+  }
+  if (collection === "employees") {
+    const keysUnchanged = before && empKeys(row).join("|") === empKeys(before).join("|");
+    if (!keysUnchanged) {
+      const keys = empKeys(row);
+      if (keys.length) {
+        const emps = await select("employees",
+          "select=id,name_ar,national_id,mobile,employee_no&deleted_at=is.null");
+        const dup = emps.find((e) => String(e.id) !== String(row.id || "") &&
+          empKeys(e).some((k) => keys.includes(k)));
+        if (dup) {
+          throw new Error("يوجد عامل مسجل بنفس الهوية أو الجوال أو الرقم الوظيفي: " +
+            (dup.name_ar || dup.id));
+        }
+      }
+    }
+  }
+  if (collection === "users" && !row.username) throw new Error("اسم المستخدم مطلوب");
+  if (row.employee_id && collection !== "employees" &&
+      !(before && String(before.employee_id) === String(row.employee_id))) {
+    const emp = await getEmployee(row.employee_id);
+    if (!emp || emp.deleted_at) throw new Error("العامل غير موجود");
+  }
+  Object.keys(row).forEach((k) => { if (/password|token|secret/i.test(k)) delete row[k]; });
+}
+
+function sanitizeClientRow(collection: string, row: Row, before: Row | null): Row {
+  if (row.deleted_at) throw new Error("لا يمكن تعيين deleted_at من العميل، استخدم إجراء الحذف");
+  const fields = TABLE_COLUMNS[COLLECTIONS[collection]] || [];
+  const out: Row = {};
+  fields.forEach((k) => {
+    if (INTERNAL_FIELDS.has(k)) return;
+    if (Object.prototype.hasOwnProperty.call(row, k)) {
+      out[k] = row[k] === "" ? null : row[k];
+    }
+  });
+  out.id = row.id || (before ? before.id : "");
+  return out;
+}
+
+export async function saveCollection(user: HrUser, collection: string,
+  input: Row): Promise<Row> {
+  allowed(user, collection, true);
+  if (collection === "users") {
+    throw new Error("إدارة المستخدمين من قسم مديري النظام والصلاحيات فقط");
+  }
+  let row: Row = { ...(input || {}) };
+  const table = COLLECTIONS[collection];
+  const before = row.id ? await getRow(table, String(row.id)) : null;
+  const revivePayroll = collection === "payroll" && before && before.deleted_at &&
+    String(before.period || "") === String(row.period || "") &&
+    String(before.employee_id || "") === String(row.employee_id || "");
+  if (before && before.deleted_at && !revivePayroll) {
+    throw new Error("هذا السجل محذوف، حدّث الصفحة");
+  }
+  if (user.role === "employee") {
+    const own = String(user.employee_id || "");
+    if (!own) throw new Error("الحساب غير مرتبط بموظف");
+    if (collection === "mailbox") {
+      if (before) {
+        const myEmp = await getEmployee(own);
+        if (!mailboxVisibleToEmployee(before, own, myEmp)) {
+          throw new Error("هذه الرسالة ليست موجهة إليك");
+        }
+        const requested = row.status || before.status;
+        if (requested !== before.status && requested !== "مقروءة") {
+          throw new Error("لا يمكنك أرشفة هذه الرسالة أو تغيير حالتها");
+        }
+        const readers = String(before.read_by || "").split(",")
+          .map((x) => x.trim()).filter(Boolean);
+        if (!readers.includes(own)) readers.push(own);
+        const personal = before.recipient_type === "employee" &&
+          String(before.employee_id || "") === own;
+        row = { ...before, status: personal ? "مقروءة" : before.status,
+          read_by: readers.join(",") };
+      } else {
+        const emp = await getEmployee(own);
+        row.sender_employee_id = own;
+        row.sender_name = emp ? emp.name_ar : user.display_name;
+        row.recipient_type = "hr"; row.employee_id = "";
+        row.department = emp ? emp.department : "";
+      }
+    } else if (["employee_requests", "leaves"].includes(collection)) {
+      if (before && String(before.employee_id) !== own) {
+        throw new Error("لا يمكنك تعديل طلب موظف آخر");
+      }
+      row.employee_id = own;
+    } else if (collection === "custody") {
+      if (!before || String(before.employee_id) !== own) {
+        throw new Error("العهدة ليست مسجلة باسمك");
+      }
+      row = { ...before,
+        acknowledgment: row.acknowledgment || before.acknowledgment,
+        acknowledged_at: row.acknowledged_at || new Date().toISOString() };
+    } else {
+      throw new Error("حساب الموظف لا يعدل هذا القسم");
+    }
+  }
+  await validate(collection, row, before);
+  const out = sanitizeClientRow(collection, row, before);
+  if (!out.id) out.id = newId(collection.slice(0, 3));
+  if (collection === "mailbox") {
+    if (before) {
+      out.sender_employee_id = before.sender_employee_id;
+      out.sender_name = before.sender_name;
+    } else if (user.role !== "employee") {
+      out.sender_employee_id = null;
+      out.sender_name = user.display_name || user.username;
+    }
+  }
+  if (collection === "whatsapp") {
+    out.sent_by = before ? (before.sent_by || user.username) : user.username;
+    const sender = await selectOne("settings",
+      "select=value&key=eq.whatsapp_sender_number&deleted_at=is.null");
+    if (!sender || !/^\+9665\d{8}$/.test(String(sender.value || ""))) {
+      throw new Error("لا يوجد رقم واتساب إرسال للشركة، لابد من إضافته أولًا من إعدادات الشركة قبل الإرسال");
+    }
+    if (!out.message) throw new Error("نص رسالة واتساب مطلوب");
+  }
+  if (collection === "settings") {
+    const { isSensitiveSettingKey } = await import("./permissions.ts");
+    if (isSensitiveSettingKey(out.key)) {
+      throw new Error("لا تُحفظ مفاتيح حساسة (رمز/سر) في الإعدادات");
+    }
+    if (out.key === "whatsapp_sender_number" && out.value &&
+        !/^\+9665\d{8}$/.test(String(out.value))) {
+      throw new Error("رقم واتساب الإرسال يجب أن يكون جوالًا سعوديًا بصيغة +9665xxxxxxxx");
+    }
+    out.updated_by = user.username;
+  }
+  if (collection === "documents") {
+    out.uploaded_by = before ? (before.uploaded_by || user.username) : user.username;
+  }
+  if (collection === "alerts") {
+    out.resolved_at = out.status === "مكتمل"
+      ? (before && before.status === "مكتمل" ? (before.resolved_at || new Date().toISOString())
+        : new Date().toISOString())
+      : (before ? (before.resolved_at || null) : null);
+  }
+  const isSelf = user.role === "employee" ||
+    (!!user.employee_id && String(user.employee_id) === String(out.employee_id) &&
+     user.role !== "admin");
+  if (collection === "leaves" && isSelf) {
+    out.manager_status = before ? before.manager_status : "قيد الإجراء";
+    out.hr_status = before ? before.hr_status : "قيد الإجراء";
+    out.status = before ? before.status : "قيد الإجراء";
+    out.balance_before = before ? before.balance_before : null;
+    out.paid_ratio = before ? before.paid_ratio : null;
+    const leaveApproved = before && (before.status === "معتمد" ||
+      before.manager_status === "معتمد" || before.hr_status === "معتمد");
+    if (leaveApproved && substantiveChanged(collection, out, before)) {
+      out.manager_status = "قيد الإجراء"; out.hr_status = "قيد الإجراء";
+      out.status = "قيد الإجراء"; out.balance_before = null; out.paid_ratio = null;
+    }
+  }
+  if (collection === "employee_requests" && isSelf) {
+    out.response = before ? before.response : null;
+    out.status = before ? before.status : "جديد";
+    if (before && (before.status === "معتمد" || before.status === "مكتمل") &&
+        substantiveChanged(collection, out, before)) out.status = "قيد الإجراء";
+  }
+  await assertScopeForSave(user, collection, out, before);
+  const nowIso = new Date().toISOString();
+  let saved: Row;
+  if (before) {
+    saved = (await update(table, String(out.id),
+      { ...out, deleted_at: revivePayroll ? null : before.deleted_at,
+        updated_at: nowIso })) as Row;
+  } else {
+    saved = await insert(table, { ...out, created_at: nowIso, updated_at: nowIso });
+  }
+  await audit(user,
+    revivePayroll ? "إحياء بعد حذف ناعم (إعادة توليد)" : (before ? "تعديل" : "إضافة"),
+    collection, String(out.id),
+    JSON.stringify(clean(out)).slice(0, 1000),
+    before ? JSON.stringify(clean(before)).slice(0, 1000) : "");
+  return clean(saved);
+}
+
+export async function deleteCollection(user: HrUser, collection: string,
+  id: unknown): Promise<Row> {
+  if (user.role === "employee") throw new Error("حساب الموظف لا يحذف السجلات");
+  allowed(user, collection, true);
+  if (collection === "users") {
+    throw new Error("حذف المستخدمين من قسم مديري النظام والصلاحيات فقط");
+  }
+  const table = COLLECTIONS[collection];
+  const row = await getRow(table, String(id || ""));
+  if (!row || row.deleted_at) throw new Error("السجل غير موجود");
+  await assertScopeForSave(user, collection, row, row);
+  const fields = TABLE_COLUMNS[table] || [];
+  if (fields.includes("deleted_at")) {
+    await update(table, String(row.id),
+      { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+  } else {
+    throw new Error("هذا القسم لا يدعم الحذف");
+  }
+  await audit(user, "حذف ناعم", collection, String(row.id), "");
+  return { done: true };
+}

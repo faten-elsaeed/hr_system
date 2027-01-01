@@ -36,11 +36,11 @@
   وحفظ/حذف أثناء التحميل عملية معلّقة تُطبَّق فوق الرد. كل كتابة تُبطل
   `audit`، وتغيير حزمة التنبيهات يصفّر عدّادها، وحذف موظف/دمجه يُبطل كل
   المجموعات المرتبطة بما فيها `whatsapp` و`audit` و`users`.
-- كاش الوحدات: `?v=26` موحد على كل الاستيرادات والأصول (انظر README).
+- كاش الوحدات: `?v=42` موحد على كل الاستيرادات والأصول (انظر README).
 
 ## عقد API
 
-طلب `POST` نصي JSON بصيغة `{...payload, action, token}` إلى Apps Script،
+طلب `POST` نصي JSON بصيغة `{...payload, action, token}` إلى Supabase Edge Function (`hr-api`)،
 والرد `{ok, data, error}`. الإجراءات: `login, logout, changePassword, collections,
 bootstrapLite, bootstrap, save, delete, saveUser, deleteUser, resetUserPassword,
 adminBackup, duplicateEmployees, mergeDuplicateEmployees, generateEmployeeAccounts,

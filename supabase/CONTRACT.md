@@ -1,0 +1,48 @@
+# عقد الـ API الحالي (جرد من Apps Script + الفرونت)
+
+النقل إلى Supabase ينفذ نفس العقد حرفيًا: طلب POST واحد
+`{action, token, ...}` ورد `{ok, data, error}`، ورسائل خطأ عربية كما هي،
+حتى يتغير في الفرونت نقطة الاتصال فقط (`js/config.js`).
+
+## بلا جلسة
+| action | مدخلات | مخرجات / قواعد |
+|---|---|---|
+| `login` | username, password | `{token, user, must_change_password}`؛ دخول الموظف بالهوية/الجوال عند عدم الالتباس؛ قفل 15 دقيقة بعد 5 محاولات؛ جلسة 8 ساعات |
+| `logClientError` | message, context, section, severity, app_version, token? | `{done, grouped, capped}`؛ تنقية + تجميع بالبصمة + سقف 200 مجموعة/يوم |
+| `fingerprintToken` (mode=verify) | fingerprintToken, employee_id? | `{valid, scope, employee_id}` |
+| `attendanceSync` | records[] + fingerprintToken أو جلسة (admin/hr/payroll/manager) | `{done, inserted, updated, skipped, errors, results, total}`؛ مطابقة بالمعرف/الرقم/الهوية/الجوال/البصمة، تحديث بنفس external_id أو موظف+تاريخ |
+| GET | — | `{service, status, version, time}` داخل data |
+
+## بجلسة (must_change يمنع الكل عدا changePassword/logout)
+| action | مدخلات | قواعد |
+|---|---|---|
+| `logout` | token | إلغاء الجلسة |
+| `bootstrap` | — | كل المجموعات المسموحة كاملة (توافق رجعي) |
+| `bootstrapLite` | — | user + settings المفلترة + counts + alert_count + server_version |
+| `collections` | collections[], queries/pagination{page,page_size≤200,search,filters{قيمة/ne/in},sort{field,dir},fields,export_all≤10000}, summary?, with_counts? | data + counts + pagination{page,pages,total,facets.status,server_paged} + unknown/denied + alert_count + summary اختياري. البحث/الفلتر/الفرز/الترقيم بعد الصلاحيات والنطاق |
+| `save` | collection, row | allowlist حقول؛ internal fields محذوفة؛ deleted_at من العميل مرفوض؛ ملكية الموظف (طلباته/إجازاته/بريده/إقرار عهدته فقط)؛ اعتماد الإجازة/الطلب لا يملكه صاحبه وتغيير جوهري يعيد «قيد الإجراء»؛ نطاق فرع/قسم على الحفظ؛ منع تكرار موظف (هوية/جوال/رقم)؛ واتساب يشترط رقم إرسال سعودي؛ إعدادات حساسة مرفوضة؛ إحياء payroll المحذوف بنفس الفترة/الموظف فقط |
+| `delete` | collection, id | حذف ناعم؛ الموظف لا يحذف؛ نطاق على الحذف |
+| `changePassword` | currentPassword, newPassword | ≥6؛ يلغي بقية الجلسات؛ يرفع must_change |
+| `saveUser/deleteUser/resetUserPassword` | row/id/password | admin فقط؛ لا إيقاف/حذف النفس أو آخر admin نشط؛ تغيير صلاحيات يلغي جلسات المستخدم |
+| `generateEmployeeAccounts` (+مرادفات) | employee_ids?/employee_id?, include_inactive?, password? | admin/hr؛ PIN مؤقت يظهر مرة + must_change؛ تخطي من له حساب |
+| `resetEmployeePin` (+مرادفات) | user_id/id/employee_id/username | admin/hr؛ PIN جديد + إلغاء جلسات |
+| `fingerprintToken` | employee_id?, mode=status/revoke, device_name, fingerprint_id | admin/hr؛ الرمز يظهر مرة، يُحفظ مهشّمًا |
+| `duplicateEmployees/mergeDuplicateEmployees` | ids[] | admin؛ تجميع بهوية/جوال/رقم، إبقاء الأكمل، نقل المرتبط، حذف ناعم للنسخ |
+| `adminBackup` | format | admin؛ payload نسخة كاملة بلا أسرار (تنزيل) |
+| `adminBackupNow/Status/InstallTrigger` | — | admin؛ نسخة فورية + حالة آخر نجاح/محاولة + تفعيل اليومي 2 فجرًا الرياض، احتفاظ 14+أسبوعي 8 |
+| `adminErrorLog/Review` | page,page_size,search / id | admin؛ عدّادات 24س/7أيام + غير مراجعة + بريد التنبيه |
+| `adminErrorDigestInstallTrigger/Now` | — | admin؛ ملخص 8 صباحًا عند أخطاء جديدة فقط، صفر = لا بريد |
+
+## الصلاحيات والنطاق
+- أدوار: admin (الكل edit) / hr / payroll / manager / viewer (view) / employee
+  (ثابتة خادميًا). صلاحيات مخصصة JSON تستبدل الافتراضي، و`users` لا تُمنح
+  لغير admin أبدًا، و`reports/my_account` قسما واجهة يُحفظان.
+- نطاق فرع/قسم: يرى/يعدل/يحذف سجلات موظفي نطاقه فقط (سجل بلا employee_id
+  يمر كما في الأصل). الموظف: سجلاته فقط + بريد موجه له/للكل/لقسمه +
+  إعدادات عامة مفلترة.
+- settings: مفاتيح حساسة (token/secret/password/pepper) لا تخرج ولا تُحفظ؛
+  غير admin يرى المفاتيح العامة فقط.
+- audit: آخر 500، شكل `{id,created_at,username,action,entity,entity_id,details}`، لا يُعدل.
+- كل كتابة تُدقق في audit_log (قبل/بعد مختصر 1000 حرف).
+- أخطاء متوقعة (جلسة/دخول/صلاحية/تحقق) لا تدخل سجل الأخطاء؛ غير المتوقعة
+  تُسجل مجمعة بالبصمة منقاة.

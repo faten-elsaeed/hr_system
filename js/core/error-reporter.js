@@ -2,8 +2,8 @@
 // يلتقط أخطاء النافذة والوعود المرفوضة وفشل طلبات API المهم، ويرسل
 // ملخصًا آمنًا فقط (رسالة منقّاة + سياق + إصدار) إلى أكشن logClientError.
 // حدود ضد الإغراق: نفس البصمة مرة كل دقيقة، 5 في الدقيقة، 20 في الجلسة.
-import { HR_CONFIG, APP_VERSION } from "./config.js?v=41";
-import { state } from "./state.js?v=41";
+import { HR_CONFIG, APP_VERSION } from "./config.js?v=42";
+import { state } from "./state.js?v=42";
 
 export const ERROR_REPORT_LIMITS = { perMinute: 5, perSession: 20, dedupeMs: 60000 };
 
@@ -86,7 +86,7 @@ function defaultSend(payload) {
   if (typeof window === "undefined" || !HR_CONFIG.API_URL) return null;
   return fetch(HR_CONFIG.API_URL, {
     method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    headers: { "Content-Type": "text/plain;charset=utf-8", "x-region": "ap-south-1" },
     body: JSON.stringify({ ...payload, action: "logClientError", token: state.token || "" }),
     keepalive: true
   });

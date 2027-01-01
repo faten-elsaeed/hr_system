@@ -1,23 +1,23 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=41";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=41";
-import { state } from "../core/state.js?v=41";
-import { canModule } from "../core/permissions.js?v=41";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=41";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=41";
-import { renderNav } from "../ui/nav.js?v=41";
-import { renderList } from "../ui/list-engine.js?v=41";
-import { renderDashboard } from "../features/dashboard.js?v=41";
-import { renderReports } from "../features/reports.js?v=41";
-import { renderUsers } from "../features/users-admin.js?v=41";
-import { renderWhatsApp } from "../features/whatsapp.js?v=41";
-import { renderMyAccount } from "../features/my-account.js?v=41";
-import { renderMailbox } from "../features/mailbox.js?v=41";
-import { renderAbout } from "../features/about.js?v=41";
-import { icon } from "../ui/icons.js?v=41";
-import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=41";
-import { t, moduleTitle, isEn } from "../core/i18n.js?v=41";
+import { MODULES } from "../domain/modules-registry.js?v=42";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=42";
+import { state } from "../core/state.js?v=42";
+import { canModule } from "../core/permissions.js?v=42";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=42";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=42";
+import { renderNav } from "../ui/nav.js?v=42";
+import { renderList } from "../ui/list-engine.js?v=42";
+import { renderDashboard } from "../features/dashboard.js?v=42";
+import { renderReports } from "../features/reports.js?v=42";
+import { renderUsers } from "../features/users-admin.js?v=42";
+import { renderWhatsApp } from "../features/whatsapp.js?v=42";
+import { renderMyAccount } from "../features/my-account.js?v=42";
+import { renderMailbox } from "../features/mailbox.js?v=42";
+import { renderAbout } from "../features/about.js?v=42";
+import { icon } from "../ui/icons.js?v=42";
+import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=42";
+import { t, moduleTitle, isEn } from "../core/i18n.js?v=42";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.

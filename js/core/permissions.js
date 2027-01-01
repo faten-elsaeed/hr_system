@@ -1,7 +1,7 @@
 // صلاحيات الأدوار والأقسام — نفس قواعد النظام القائمة حرفيًا،
 // مع حراس تُستدعى داخل الدوال الحساسة لا إخفاء أزرار فقط.
-import { MODULES, ROLE_MODULES, PERM_MODULES } from "../domain/modules-registry.js?v=41";
-import { state } from "./state.js?v=41";
+import { MODULES, ROLE_MODULES, PERM_MODULES } from "../domain/modules-registry.js?v=42";
+import { state } from "./state.js?v=42";
 
 export function parsePerms(v) {
   if (!v) return null;

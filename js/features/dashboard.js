@@ -1,13 +1,13 @@
 // لوحة المعلومات.
-import { state } from "../core/state.js?v=41";
-import { canModule } from "../core/permissions.js?v=41";
-import { allAlerts } from "../domain/alerts.js?v=41";
-import { $, $$, esc, daysUntil, fmtMoney, fmtDate } from "../ui/dom.js?v=41";
-import { goTo } from "../app/router.js?v=41";
-import { icon } from "../ui/icons.js?v=41";
-import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=41";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=41";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=41";
+import { state } from "../core/state.js?v=42";
+import { canModule } from "../core/permissions.js?v=42";
+import { allAlerts } from "../domain/alerts.js?v=42";
+import { $, $$, esc, daysUntil, fmtMoney, fmtDate } from "../ui/dom.js?v=42";
+import { goTo } from "../app/router.js?v=42";
+import { icon } from "../ui/icons.js?v=42";
+import { paginate, pagerHtml, bindPagers } from "../ui/pagination.js?v=42";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=42";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=42";
 
 export async function renderDashboard(){
  const summary=await dataStore.fetchSummary().catch(()=>null);

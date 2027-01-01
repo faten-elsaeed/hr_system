@@ -1,22 +1,22 @@
 // محرك عرض القوائم: القيم والفلترة وشريط الأدوات والجداول.
-import { MODULES } from "../domain/modules-registry.js?v=41";
-import { allAlerts, computedAlerts } from "../domain/alerts.js?v=41";
-import { state, empName } from "../core/state.js?v=41";
-import { canEdit } from "../core/permissions.js?v=41";
-import { saveRow, deleteRow } from "../core/repository.js?v=41";
-import { httpsUrl, sameId } from "../core/validation.js?v=41";
-import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=41";
-import { toast, withBusy, guardHandler } from "./toast.js?v=41";
-import { openForm, confirmModal } from "./modal.js?v=41";
-import { openProfile } from "../features/employees.js?v=41";
-import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=41";
-import { generatePayroll } from "../features/payroll.js?v=41";
-import { render } from "../app/router.js?v=41";
-import { icon } from "./icons.js?v=41";
-import { paginate, pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "./pagination.js?v=41";
-import { dataStore } from "../core/data-store.js?v=41";
-import { t, fieldLabel, moduleTitle, isEn } from "../core/i18n.js?v=41";
-import { withPageLoader } from "./loader.js?v=41";
+import { MODULES } from "../domain/modules-registry.js?v=42";
+import { allAlerts, computedAlerts } from "../domain/alerts.js?v=42";
+import { state, empName } from "../core/state.js?v=42";
+import { canEdit } from "../core/permissions.js?v=42";
+import { saveRow, deleteRow } from "../core/repository.js?v=42";
+import { httpsUrl, sameId } from "../core/validation.js?v=42";
+import { $, $$, esc, uid, fmtMoney, fmtDate, renderErrorCard } from "./dom.js?v=42";
+import { toast, withBusy, guardHandler } from "./toast.js?v=42";
+import { openForm, confirmModal } from "./modal.js?v=42";
+import { openProfile } from "../features/employees.js?v=42";
+import { exportCSV, downloadBackup, downloadEmployeeTemplate, bulkDeleteEmployees } from "../features/export-backup.js?v=42";
+import { generatePayroll } from "../features/payroll.js?v=42";
+import { render } from "../app/router.js?v=42";
+import { icon } from "./icons.js?v=42";
+import { paginate, pagerHtml, bindPagers, resetPage, pageSize, currentPage } from "./pagination.js?v=42";
+import { dataStore } from "../core/data-store.js?v=42";
+import { t, fieldLabel, moduleTitle, isEn } from "../core/i18n.js?v=42";
+import { withPageLoader } from "./loader.js?v=42";
 
 export function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=row.employee_name||empName(v);
@@ -62,7 +62,7 @@ async function renderListInner(key){
  const res=await withPageLoader(()=>dataStore.fetchPage(key,query)); // بحث/فلتر/ترتيب/صفحة: overlay فوق القائمة المعروضة؛ عند التنقّل اللودر الداخلي يكفي فيُخفى
  if(seq!==listSeq||res.stale)return; // تنقل/بحث أحدث تجاوز هذا الرد
  rows=res.rows;total=res.total;const statuses=res.facets?.status;
- if(res.page&&res.page!==query.page){const {setPage}=await import("./pagination.js?v=41");setPage(key,res.page)}
+ if(res.page&&res.page!==query.page){const {setPage}=await import("./pagination.js?v=42");setPage(key,res.page)}
  drawList(key,m,cols,rows,total,statuses);
 }
 let lastDisplayed=null;

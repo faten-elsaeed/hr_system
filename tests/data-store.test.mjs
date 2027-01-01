@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDataStore } from "../js/core/data-store.js?v=41";
-import { state } from "../js/core/state.js?v=41";
-import { ApiError } from "../js/core/errors.js?v=41";
+import { createDataStore } from "../js/core/data-store.js?v=42";
+import { state } from "../js/core/state.js?v=42";
+import { ApiError } from "../js/core/errors.js?v=42";
 
 function mockServer(handlers) {
   const calls = [];

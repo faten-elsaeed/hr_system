@@ -4,7 +4,7 @@ export class ApiError extends Error {
   constructor(message, { kind = "server", action = "", status = 0, cause } = {}) {
     super(message);
     this.name = "ApiError";
-    this.kind = kind; // server|network|timeout|http|json|shape|session|must_change|unknown_action|demo
+    this.kind = kind; // server|network|timeout|http|json|shape|session|must_change|unknown_action|demo|aborted
     this.action = action;
     this.status = status;
     if (cause) this.cause = cause;

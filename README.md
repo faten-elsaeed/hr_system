@@ -36,12 +36,12 @@ js/
     employee-import.js  export-backup.js  payroll.js
   app/
     router.js               سجل الشاشات وتبعيات كل شاشة وحالات التحميل/الخطأ
-tests/                      اختبارات Node محلية (منطق نقي + دخان DOM/API + عقود خادم بمحاكاة Apps Script)
+tests/                      اختبارات Node محلية (منطق نقي + دخان DOM/API + عقود خادم بمحاكاة Supabase)
 docs/architecture.md        شرح معماري قصير
 ```
 
-الخادم Google Apps Script (`Code.gs`) محلي فقط ولا يُرفع إلى GitHub أبدًا؛
-خطوات نشره في مجلد backend المحلي (`LAZY_LOADING_DEPLOY.md`).
+الخادم Supabase (Postgres + Edge Function `hr-api`) وكوده في مجلد `supabase/`
+داخل الريبو؛ خطوات النشر في `supabase/README.md`.
 
 ## التشغيل والاختبار محليًا
 

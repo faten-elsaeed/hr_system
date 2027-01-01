@@ -1,5 +1,5 @@
 // اختبارات متصفح حقيقي (E2E) لبوابة الجودة قبل أي نشر.
-// الـ API وهمي معترض بالكامل: كل طلب لخادم Apps Script يُجاب محليًا
+// الـ API وهمي معترض بالكامل: كل طلب لخادم Supabase يُجاب محليًا
 // ببيانات تجريبية، وأي طلب خارجي آخر يُحجب، فلا يُلمس خادم العميل أبدًا.
 import { test, expect } from "@playwright/test";
 
@@ -26,7 +26,7 @@ const SEED_EMPLOYEE = {
 // خادم وهمي في ذاكرة الاختبار: يحتفظ بالصفوف المحفوظة ليثبت الحفظ/الحذف.
 function installMockApi(page, calls, opts = {}) {
   const store = { employees: [{ ...SEED_EMPLOYEE }, ...Array.from({ length: 29 }, (_, i) => ({ ...SEED_EMPLOYEE, id: "emp-e2e-" + (i + 2), employee_no: "E2E-" + (i + 2), name_ar: "موظف تجريبي " + (i + 2) }))] };
-  return page.route("**://script.google.com/**", async route => {
+  return page.route("**://*.supabase.co/**", async route => {
     const body = JSON.parse(route.request().postData() || "{}");
     calls.push(body);
     const ok = data => route.fulfill({
@@ -102,7 +102,7 @@ test.beforeEach(async ({ page }) => {
   // حجب أي طلب خارجي غير الـ API الوهمي: عزل كامل عن الشبكة الحقيقية.
   await page.route("**://**", route => {
     const url = new URL(route.request().url());
-    if (url.hostname === "127.0.0.1" || url.hostname === "script.google.com") return route.continue();
+    if (url.hostname === "127.0.0.1" || url.hostname.endsWith(".supabase.co")) return route.continue();
     return route.abort();
   });
 });
@@ -223,7 +223,7 @@ test("مراقبة الأخطاء: خطأ نافذة يُسجَّل وبطاقة
   const logged = calls.find(c => c.action === "logClientError");
   expect(logged.message).not.toContain("سر");
   expect(logged.fingerprint).toContain("fp_");
-  expect(logged.app_version).toContain("v32");
+  expect(logged.app_version).toContain("v42");
 
   // بطاقة مراقبة الأخطاء في قسم مديري النظام والصلاحيات.
   const usersItem = page.locator('#sideNav [data-module="users"]');
