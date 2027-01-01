@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planBonusForPayroll } from "../js/features/payroll.js?v=46";
-import { computeLeaveBalanceLocal, taskDisplayStatus } from "../js/features/school.js?v=46";
-import { MODULES, MY_MODULES, ROLE_MODULES } from "../js/domain/modules-registry.js?v=46";
+import { planBonusForPayroll } from "../js/features/payroll.js?v=47";
+import { computeLeaveBalanceLocal, taskDisplayStatus } from "../js/features/school.js?v=47";
+import { MODULES, MY_MODULES, ROLE_MODULES } from "../js/domain/modules-registry.js?v=47";
 
 test("مسير: مكافآت/خصومات معتمدة لشهر الاستحقاق تدخل مرة واحدة", () => {
   const rows = [

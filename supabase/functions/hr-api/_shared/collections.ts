@@ -14,6 +14,7 @@ import { COLLECTIONS, TABLE_COLUMNS } from "./schema.ts";
 import { clean, newId, today } from "./util.ts";
 import { createsManagerCycle, validCoords } from "./geo.ts";
 import { initRequestApprovals, REQUEST_TYPES, STEP_TYPES } from "./approvals.ts";
+import { validateRequestPayload, validateRowValues } from "./validation.ts";
 
 export const SERVER_VERSION = "hr-supabase-2027-01-01";
 
@@ -316,6 +317,39 @@ async function assertScopeForSave(user: HrUser, collection: string,
 }
 
 async function validate(collection: string, row: Row, before: Row | null): Promise<void> {
+  validateRowValues(collection, row);
+  if (collection === "employee_requests") {
+    validateRequestPayload(String(row.request_type || ""), row.payload);
+  }
+  // سجل واحد لكل موظف في الشهر/اليوم: التكرار يفسد المسير والحضور.
+  if (collection === "payroll" && row.employee_id && row.period) {
+    const dup = await select("payroll",
+      `select=id&employee_id=eq.${encodeURIComponent(String(row.employee_id))}` +
+      `&period=eq.${encodeURIComponent(String(row.period))}&deleted_at=is.null`);
+    if (dup.some((r) => String(r.id) !== String(row.id || ""))) {
+      throw new Error("يوجد سجل مسير لهذا الموظف في هذا الشهر بالفعل");
+    }
+  }
+  if (collection === "attendance" && row.employee_id && row.date) {
+    const dup = await select("attendance",
+      `select=id&employee_id=eq.${encodeURIComponent(String(row.employee_id))}` +
+      `&date=eq.${encodeURIComponent(String(row.date).slice(0, 10))}&deleted_at=is.null`);
+    if (dup.some((r) => String(r.id) !== String(row.id || ""))) {
+      throw new Error("يوجد سجل حضور لهذا الموظف في هذا اليوم بالفعل");
+    }
+  }
+  if (collection === "teacher_schedule" && row.employee_id && row.weekday) {
+    const same = await select("teacher_schedule",
+      `select=id,period_no,start_time,end_time&employee_id=eq.${
+        encodeURIComponent(String(row.employee_id))}&weekday=eq.${
+        encodeURIComponent(String(row.weekday))}&deleted_at=is.null`);
+    const clash = same.find((r) => String(r.id) !== String(row.id || "") &&
+      ((row.period_no && String(r.period_no) === String(row.period_no)) ||
+       (row.start_time && row.end_time && r.start_time && r.end_time &&
+        String(row.start_time).slice(0, 5) < String(r.end_time).slice(0, 5) &&
+        String(r.start_time).slice(0, 5) < String(row.end_time).slice(0, 5))));
+    if (clash) throw new Error("تعارض في الجدول: للمعلم حصة أخرى في نفس الوقت");
+  }
   if (collection === "employees" && !row.name_ar && !(before && !before.name_ar)) {
     throw new Error("اسم العامل مطلوب");
   }
@@ -467,6 +501,73 @@ async function validate(collection: string, row: Row, before: Row | null): Promi
     if (!Number(row.year)) throw new Error("سنة تعديل الرصيد مطلوبة");
     if (!Number(row.days)) throw new Error("أيام تعديل الرصيد لا تكون صفرًا");
     if (!row.reason) throw new Error("سبب تعديل الرصيد مطلوب للتوثيق");
+  }
+  // إجازة متداخلة مع معتمدة، أو سنوية تتجاوز الرصيد المتبقي.
+  const leaveSpan = collection === "leaves"
+    ? { emp: row.employee_id, start: row.start_date, end: row.end_date,
+        days: Number(row.days || 0), type: String(row.leave_type || "") }
+    : collection === "employee_requests" && row.request_type === "إجازة"
+    ? { emp: row.employee_id,
+        start: (row.payload as Row)?.start_date,
+        end: (row.payload as Row)?.end_date,
+        days: Number((row.payload as Row)?.days || 0),
+        type: String((row.payload as Row)?.leave_type || "") }
+    : null;
+  if (leaveSpan?.emp && leaveSpan.start && leaveSpan.end) {
+    const approved = await select("leaves",
+      `select=id,start_date,end_date,days,leave_type&employee_id=eq.${
+        encodeURIComponent(String(leaveSpan.emp))}&status=eq.${
+        encodeURIComponent("معتمد")}&deleted_at=is.null`);
+    const s = String(leaveSpan.start).slice(0, 10),
+      e = String(leaveSpan.end).slice(0, 10);
+    if (approved.some((l) => String(l.id) !== String(row.id || "") &&
+        String(l.start_date).slice(0, 10) <= e &&
+        String(l.end_date).slice(0, 10) >= s)) {
+      throw new Error("الإجازة متداخلة مع إجازة معتمدة أخرى لنفس الموظف");
+    }
+    if (leaveSpan.type === "سنوية" && leaveSpan.days > 0) {
+      const year = Number(s.slice(0, 4));
+      const [setting, adjustments] = await Promise.all([
+        selectOne("settings",
+          "select=value&key=eq.annual_leave_days&deleted_at=is.null"),
+        select("leave_balance_adjustments",
+          `select=days&employee_id=eq.${encodeURIComponent(String(leaveSpan.emp))}` +
+          `&year=eq.${year}&deleted_at=is.null`),
+      ]);
+      const entitlement = Number(setting?.value || 21);
+      const adj = adjustments.reduce((sum, a) => sum + Number(a.days || 0), 0);
+      const used = approved
+        .filter((l) => l.leave_type === "سنوية" &&
+          String(l.start_date).slice(0, 4) === String(year) &&
+          String(l.id) !== String(row.id || ""))
+        .reduce((sum, l) => sum + Number(l.days || 0), 0);
+      if (leaveSpan.days > entitlement + adj - used) {
+        throw new Error(
+          `أيام الإجازة السنوية تتجاوز الرصيد المتبقي (${entitlement + adj - used} يوم)`);
+      }
+    }
+  }
+  if (collection === "leave_balance_adjustments" && row.employee_id) {
+    const year = Number(row.year);
+    const [setting, adjustments, approved] = await Promise.all([
+      selectOne("settings",
+        "select=value&key=eq.annual_leave_days&deleted_at=is.null"),
+      select("leave_balance_adjustments",
+        `select=id,days&employee_id=eq.${encodeURIComponent(String(row.employee_id))}` +
+        `&year=eq.${year}&deleted_at=is.null`),
+      select("leaves",
+        `select=days&employee_id=eq.${encodeURIComponent(String(row.employee_id))}` +
+        `&leave_type=eq.${encodeURIComponent("سنوية")}&status=eq.${
+        encodeURIComponent("معتمد")}&deleted_at=is.null`),
+    ]);
+    const entitlement = Number(setting?.value || 21);
+    const adj = adjustments
+      .filter((a) => String(a.id) !== String(row.id || ""))
+      .reduce((sum, a) => sum + Number(a.days || 0), 0) + Number(row.days || 0);
+    const used = approved.reduce((sum, l) => sum + Number(l.days || 0), 0);
+    if (entitlement + adj - used < 0) {
+      throw new Error("تعديل الرصيد يجعل رصيد الإجازة سالبًا");
+    }
   }
   if (collection === "users" && !row.username) throw new Error("اسم المستخدم مطلوب");
   if (row.employee_id && collection !== "employees" &&

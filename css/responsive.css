@@ -2,7 +2,9 @@
 @media(max-width:900px){.login-wrap{grid-template-columns:1fr}.login-side{display:none}.app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:40;width:min(300px,88vw);inset-inline-start:0;transform:translateX(105%);transition:.25s}.sidebar.open{transform:none;box-shadow:var(--shadow)}#menuBtn{display:block}.topbar{align-items:flex-start}.top-actions{width:100%}.toolbar input,.toolbar select{width:100%}.bar-row{grid-template-columns:96px 1fr 44px}}
 @media print{.sidebar,.topbar .top-actions,#menuBtn,.toolbar,.actions{display:none!important}.app{display:block}.main{padding:0}.card,.table-wrap{box-shadow:none}body{background:#fff}table{min-width:0;font-size:11px}}
 
-.kpi-card b{unicode-bidi:plaintext}.topbar>div{min-width:0}@media(max-width:520px){.topbar{flex-wrap:wrap}.topbar h2{font-size:1.45rem}.top-actions{margin-inline-start:0}}
+.kpi-card b{unicode-bidi:plaintext}.topbar>div{min-width:0}@media(max-width:520px){.topbar{flex-wrap:wrap}.topbar h2{font-size:1.45rem}.top-actions{margin-inline-start:0}.topbar .top-actions{gap:.35rem}.top-actions .top-icon-btn{width:36px;height:36px}.top-actions .badge{font-size:.72rem;padding:.15rem .5rem;white-space:nowrap}}
+/* جوال: تفاصيل بعمودين بدل عمود عريض فارغ، وأهداف لمس أوسع للترقيم وفرز الجدول */
+@media(max-width:900px){.detail-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.pager .btn{min-width:38px;min-height:38px}.th-sort{padding:.45rem .3rem}}
 
 .company-title{font-weight:800;color:#123524;margin:.25rem 0 .75rem}
 .mapping-wrap{max-height:55vh;overflow:auto;border:1px solid #e5ddc8;border-radius:12px}

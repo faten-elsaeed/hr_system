@@ -1,6 +1,12 @@
 // قاموس عبارات الواجهة العميقة: مصدر عربي ← إنجليزي. يُولَّد من جرد آلي
 // لنصوص الواجهة ويحرسه tests/i18n-coverage.test.mjs؛ البيانات لا تُترجم.
 export const PHRASES = {
+  "العاملون النشطون": "Active employees",
+  "السعوديون": "Saudi employees",
+  "تنبيهات تحتاج متابعة": "Alerts needing follow-up",
+  "إقامات تنتهي خلال 90 يوم": "Iqamas expiring within 90 days",
+  "إجازات قيد الإجراء": "Leaves in progress",
+  "صافي آخر مسير": "Latest payroll net",
   "حصصك الدراسية مرتبة بالأيام": "Your classes ordered by weekday",
   "المهام المسندة إليك وحالتها": "Tasks assigned to you and their status",
   "استحقاقك السنوي والمستخدم والمتبقي": "Your annual entitlement, used and remaining",

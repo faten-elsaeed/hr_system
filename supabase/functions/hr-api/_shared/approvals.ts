@@ -177,7 +177,8 @@ export async function initRequestApprovals(request: Row): Promise<Row> {
     try {
       const parsed = typeof chainRow.steps === "string"
         ? JSON.parse(chainRow.steps) : chainRow.steps;
-      if (Array.isArray(parsed) && parsed.length) defs = parsed;
+      // سلسلة فارغة مضبوطة عمدًا تعني اعتمادًا تلقائيًا، لا رجوعًا صامتًا للافتراضية.
+      if (Array.isArray(parsed)) defs = parsed;
     } catch { /* سلسلة تالفة: الافتراضية */ }
   }
   const [emps, delegations, gmSetting] = await Promise.all([

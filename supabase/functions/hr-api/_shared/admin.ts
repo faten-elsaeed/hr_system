@@ -27,11 +27,13 @@ export async function saveUser(actor: HrUser, row: Row): Promise<Row> {
   if (users.some((u) => !u.deleted_at && u.username === username &&
       (!old || u.id !== old.id))) throw new Error("اسم المستخدم موجود من قبل");
   const status = row.status === "موقوف" ? "موقوف" : "نشط";
-  if (row.role === "employee") {
-    if (!row.employee_id) throw new Error("اختر الموظف المرتبط بالحساب");
+  if (row.employee_id) {
     const emp = await selectOne("employees",
       `select=id&id=eq.${encodeURIComponent(String(row.employee_id))}&deleted_at=is.null`);
     if (!emp) throw new Error("الموظف المرتبط غير موجود");
+  }
+  if (row.role === "employee") {
+    if (!row.employee_id) throw new Error("اختر الموظف المرتبط بالحساب");
     if (users.some((u) => !u.deleted_at && u.role === "employee" &&
         String(u.employee_id) === String(row.employee_id) &&
         (!old || u.id !== old.id))) {

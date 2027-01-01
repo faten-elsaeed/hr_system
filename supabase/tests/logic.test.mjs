@@ -367,3 +367,32 @@ test("صلاحيات المرحلة الرابعة: تقويم/تعاميم عر
   assert.throws(() => allowed(admin, "circular_reads", true), /تأكيد القراءة/);
   assert.throws(() => allowed(manager, "circulars", true), /للعرض فقط/);
 });
+
+import { validateRequestPayload, validateRowValues } from "../functions/hr-api/_shared/validation.ts";
+
+test("تحقق القيم: سالب وفوق الحد وتواريخ معكوسة تُرفض (اختبار شامل 2027-01-01)", () => {
+  assert.throws(() => validateRowValues("employees", { basic_salary: -1 }), /غير سالب/);
+  assert.throws(() => validateRowValues("overtime", { amount: -500 }), /غير سالب/);
+  assert.throws(() => validateRowValues("evaluations", { score: 150 }), /بين 0 و100/);
+  assert.throws(() => validateRowValues("nitaqat",
+    { total_employees: 100, saudi_employees: 150 }), /أكبر من إجمالي/);
+  assert.throws(() => validateRowValues("contracts",
+    { start_date: "2027-01-01", end_date: "2026-01-01" }), /قبل بدايته/);
+  assert.throws(() => validateRowValues("attendance",
+    { check_in: "08:00", check_out: "07:00", late_minutes: -30 }), /غير سالب|بعد وقت الحضور/);
+  assert.throws(() => validateRowValues("loans",
+    { principal: 1000, installment: 5000 }), /أكبر من مبلغ السلفة/);
+  assert.throws(() => validateRowValues("payroll", { period: "2027-13" }), /YYYY-MM/);
+  validateRowValues("employees", { basic_salary: 8000, housing: "" });
+  validateRowValues("evaluations", { score: 95 });
+});
+
+test("تحقق حمولة الطلب: إجازة معكوسة وسلفة سالبة تُرفض", () => {
+  assert.throws(() => validateRequestPayload("إجازة",
+    { start_date: "2027-03-10", end_date: "2027-03-01", days: -9 }), /قبل بدايتها/);
+  assert.throws(() => validateRequestPayload("سلفة",
+    { amount: -5000, installment: -100 }), /موجبًا/);
+  validateRequestPayload("إجازة",
+    { start_date: "2027-02-01", end_date: "2027-02-05", days: 5 });
+  validateRequestPayload("سلفة", { amount: 5000, installment: 500 });
+});
