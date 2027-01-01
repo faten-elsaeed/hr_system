@@ -1,24 +1,25 @@
 // الموجّه: سجل الشاشات وتبعيات كل شاشة من المجموعات، تحميل عند الطلب
 // مع حالات loading/error/retry داخل المحتوى فقط، وحارس سباق تنقّل برقم تسلسلي.
-import { MODULES } from "../domain/modules-registry.js?v=45";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=45";
-import { state } from "../core/state.js?v=45";
-import { canModule } from "../core/permissions.js?v=45";
-import { dataStore, ensureCollections } from "../core/data-store.js?v=45";
-import { $, esc, renderErrorCard } from "../ui/dom.js?v=45";
-import { renderNav } from "../ui/nav.js?v=45";
-import { renderList } from "../ui/list-engine.js?v=45";
-import { renderDashboard } from "../features/dashboard.js?v=45";
-import { renderReports } from "../features/reports.js?v=45";
-import { renderUsers } from "../features/users-admin.js?v=45";
-import { renderWhatsApp } from "../features/whatsapp.js?v=45";
-import { renderMyAccount, renderMySection } from "../features/my-account.js?v=45";
-import { renderMailbox } from "../features/mailbox.js?v=45";
-import { renderRequestsInbox, renderMyRequests, renderMyApprovals, renderApprovalSettings, resetChainDraft } from "../features/requests.js?v=45";
-import { renderAbout } from "../features/about.js?v=45";
-import { icon } from "../ui/icons.js?v=45";
-import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=45";
-import { t, moduleTitle, isEn } from "../core/i18n.js?v=45";
+import { MODULES } from "../domain/modules-registry.js?v=46";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=46";
+import { state } from "../core/state.js?v=46";
+import { canModule } from "../core/permissions.js?v=46";
+import { dataStore, ensureCollections } from "../core/data-store.js?v=46";
+import { $, esc, renderErrorCard } from "../ui/dom.js?v=46";
+import { renderNav } from "../ui/nav.js?v=46";
+import { renderList } from "../ui/list-engine.js?v=46";
+import { renderDashboard } from "../features/dashboard.js?v=46";
+import { renderReports } from "../features/reports.js?v=46";
+import { renderUsers } from "../features/users-admin.js?v=46";
+import { renderWhatsApp } from "../features/whatsapp.js?v=46";
+import { renderMyAccount, renderMySection } from "../features/my-account.js?v=46";
+import { renderMailbox } from "../features/mailbox.js?v=46";
+import { renderRequestsInbox, renderMyRequests, renderMyApprovals, renderApprovalSettings, resetChainDraft } from "../features/requests.js?v=46";
+import { renderAbout } from "../features/about.js?v=46";
+import { renderMySchedule, renderMyTasks, renderMyLeaveBalance, renderMyCirculars, renderSettingsCenter } from "../features/school.js?v=46";
+import { icon } from "../ui/icons.js?v=46";
+import { pageLoaderHtml, showPageLoader, hidePageLoader } from "../ui/loader.js?v=46";
+import { t, moduleTitle, isEn } from "../core/i18n.js?v=46";
 
 // تبعيات كل شاشة صراحة: لا تُجلب مجموعة إلا إذا احتاجتها الشاشة الحالية.
 // الشاشات تطلب صفحاتها/ملخصها من الخادم بنفسها؛ لا مجموعة كاملة عند الفتح.
@@ -32,6 +33,8 @@ const SCREEN_DEPS = {
   my_account: ["settings"], my_profile: ["settings"], my_attendance: [], my_leaves: [],
   my_loans: [], my_payslips: [], my_custody: [], my_documents: [], my_warnings: [],
   my_evaluations: [], my_requests: [], my_approvals: [],
+  my_schedule: [], my_tasks: [], my_leave_balance: ["settings"], my_circulars: [],
+  settings_center: [],
   employee_requests: [], approval_settings: [],
   mailbox: [],
   about: []
@@ -67,6 +70,11 @@ const SCREENS = {
   my_evaluations: () => renderMySection("my_evaluations"),
   my_requests: renderMyRequests,
   my_approvals: renderMyApprovals,
+  my_schedule: renderMySchedule,
+  my_tasks: renderMyTasks,
+  my_leave_balance: renderMyLeaveBalance,
+  my_circulars: renderMyCirculars,
+  settings_center: renderSettingsCenter,
   employee_requests: renderRequestsInbox,
   approval_settings: () => { resetChainDraft(); return renderApprovalSettings(); },
   mailbox: renderMailbox
@@ -84,7 +92,18 @@ const PAGE_SUBS = {
   employee_requests: "صندوق واحد لكل أنواع الطلبات وخطوات اعتمادها",
   my_approvals: "الطلبات التي خطوتها الحالية بانتظار اعتمادك",
   my_requests: "طلباتك وخطوات اعتماد كل طلب",
-  approval_settings: "سلاسل اعتماد كل نوع طلب والتفويضات المؤقتة"
+  approval_settings: "سلاسل اعتماد كل نوع طلب والتفويضات المؤقتة",
+  my_schedule: "حصصك الدراسية مرتبة بالأيام",
+  my_tasks: "المهام المسندة إليك وحالتها",
+  my_leave_balance: "استحقاقك السنوي والمستخدم والمتبقي",
+  my_circulars: "تعاميم الإدارة الموجهة إليك وتأكيد قراءتها",
+  settings_center: "كل إعدادات النظام مصنفة في مكان واحد",
+  school_calendar: "الفصول الدراسية والإجازات والاختبارات",
+  teacher_schedule: "حصص المعلمين بالأيام والمواد والفصول",
+  bonus_deductions: "حركات تدخل مسير شهر الاستحقاق مرة واحدة",
+  tasks: "مهام مسندة للموظفين بمواعيد استحقاق",
+  admin_decisions: "قرارات إدارية سارية بنصها وتاريخ سريانها",
+  circulars: "تعاميم للكل أو فرع أو قسم مع تأكيد القراءة"
 };
 
 let navSeq = 0;

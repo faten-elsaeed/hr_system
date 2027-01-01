@@ -2,10 +2,10 @@
 // مع حماية الكتابة والجلسة والخلفية المقصودة، وصمت الملغي (لا خطأ/إعادة).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDataStore } from "../js/core/data-store.js?v=45";
-import { createApiClient, NEVER_CANCEL_ACTIONS, isCancellableRead } from "../js/core/api-client.js?v=45";
-import { classifyClientError } from "../js/core/error-reporter.js?v=45";
-import { ApiError } from "../js/core/errors.js?v=45";
+import { createDataStore } from "../js/core/data-store.js?v=46";
+import { createApiClient, NEVER_CANCEL_ACTIONS, isCancellableRead } from "../js/core/api-client.js?v=46";
+import { classifyClientError } from "../js/core/error-reporter.js?v=46";
+import { ApiError } from "../js/core/errors.js?v=46";
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 

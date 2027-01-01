@@ -1,15 +1,15 @@
 // طبقة البيانات: حفظ/حذف السجلات مع حراس صلاحية داخل الدالة نفسها،
 // تحقق مدخلات، تحديث الكاش محليًا دون إعادة جلب، وتدقيق/حفظ الوضع التجريبي.
 // محوّل التجريبي يُحقن من main بعد تحميل demo-data كسولًا حتى لا يُحمَّل في الإنتاج.
-import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=45";
-import { ALERT_BUNDLE } from "../domain/alerts.js?v=45";
-import { state } from "./state.js?v=45";
-import { api } from "./api-client.js?v=45";
-import { apiMode } from "./config.js?v=45";
-import { dataStore } from "./data-store.js?v=45";
-import { assertAdmin, assertCanEdit } from "./permissions.js?v=45";
-import { validateRow, assertNoDuplicateEmployee, sameId } from "./validation.js?v=45";
-import { toast } from "../ui/toast.js?v=45";
+import { MODULES, EMPLOYEE_RELATED_COLLECTIONS } from "../domain/modules-registry.js?v=46";
+import { ALERT_BUNDLE } from "../domain/alerts.js?v=46";
+import { state } from "./state.js?v=46";
+import { api } from "./api-client.js?v=46";
+import { apiMode } from "./config.js?v=46";
+import { dataStore } from "./data-store.js?v=46";
+import { assertAdmin, assertCanEdit } from "./permissions.js?v=46";
+import { validateRow, assertNoDuplicateEmployee, sameId } from "./validation.js?v=46";
+import { toast } from "../ui/toast.js?v=46";
 
 let demoAdapter = null;
 export function setDemoAdapter(adapter) { demoAdapter = adapter; }
@@ -37,6 +37,7 @@ export function assertCanWrite(key, obj = {}) {
     if (key === "mailbox") return; // إرسال للشؤون وتعليم كمقروءة؛ الخادم يقيّد الحقول
     if (key === "custody" && sameId(obj.employee_id, own)) return; // إقرار الاستلام المقصود
     if ((key === "employee_requests" || key === "leaves") && sameId(obj.employee_id, own)) return;
+    if (key === "tasks" && sameId(obj.employee_id, own)) return; // تحديث حالة مهمتي؛ الخادم يقيّد الحقول
     throw new Error("حساب الموظف للاطلاع فقط في هذا القسم");
   }
   assertCanEdit(key);

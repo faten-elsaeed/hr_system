@@ -49,8 +49,8 @@ test("scope: branch/department and employee descriptors", () => {
   assert.deepEqual(scopeFor(admin), { mode: "all" });
   assert.deepEqual(scopeFor(managerScoped),
     { mode: "branch_department", branch: "المدينة", department: "الكل" });
-  assert.deepEqual(scopeFor(employee, "الإدارة"),
-    { mode: "employee", employee_id: "emp_1", department: "الإدارة" });
+  assert.deepEqual(scopeFor(employee, "الإدارة", "br1"),
+    { mode: "employee", employee_id: "emp_1", department: "الإدارة", branch_id: "br1" });
   assert.equal(employeeInScope(managerScoped, { branch: "المدينة", department: "أي" }), true);
   assert.equal(employeeInScope(managerScoped, { branch: "جدة", department: "أي" }), false);
   assert.equal(employeeInScope(managerScoped, null), false);
@@ -211,7 +211,7 @@ test("منصة الموظف: عرض سلفي/إنذاراتي/تقييماتي �
   assert.equal(p.loans, "view");
   assert.equal(p.discipline, "view");
   assert.equal(p.evaluations, "view");
-  assert.deepEqual(scopeFor(employee), { mode: "employee", employee_id: employee.employee_id, department: "" });
+  assert.deepEqual(scopeFor(employee), { mode: "employee", employee_id: employee.employee_id, department: "", branch_id: "" });
   assert.throws(() => allowed(employee, "loans", true));
   assert.throws(() => allowed(employee, "discipline", true));
 });
@@ -293,4 +293,77 @@ test("اعتمادات: نفس المعتمد مرتين يتخطى الثاني
   assert.equal(effectivePerms(employee).approval_chains, undefined);
   assert.throws(() => allowed(managerScoped, "approval_chains", true), /الموارد البشرية فقط/);
   assert.throws(() => allowed(admin, "approval_steps", true), /إجراءات الاعتماد فقط/);
+});
+
+import { bonusForPayroll, circularVisibleTo, computeLeaveBalance,
+  taskDisplayStatus } from "../functions/hr-api/_shared/school.ts";
+
+test("رصيد إجازة: سياسة + تعديلات - سنوية معتمدة في السنة، والمعلق منفصل", () => {
+  const bal = computeLeaveBalance({
+    entitlement: 21, year: 2027,
+    leaves: [
+      { leave_type: "سنوية", start_date: "2027-03-01", days: 5, status: "معتمد" },
+      { leave_type: "سنوية", start_date: "2027-06-01", days: 3, status: "قيد الإجراء" },
+      { leave_type: "مرضية", start_date: "2027-02-01", days: 4, status: "معتمد" },
+      { leave_type: "سنوية", start_date: "2026-12-01", days: 7, status: "معتمد" },
+    ],
+    adjustments: [
+      { year: 2027, days: 2, status: "نشط" },
+      { year: 2027, days: -1, status: "موقوف" },
+      { year: 2026, days: 5, status: "نشط" },
+    ],
+  });
+  assert.deepEqual(bal, { year: 2027, entitlement: 21, adjustments: 2,
+    used: 5, pending: 3, balance: 18 });
+});
+
+test("مهام: متأخرة تُحسب من الاستحقاق ولا تطغى على المكتملة", () => {
+  assert.equal(taskDisplayStatus({ status: "قيد التنفيذ", due_date: "2027-01-01" }, "2027-01-02"), "متأخرة");
+  assert.equal(taskDisplayStatus({ status: "جديدة", due_date: "2027-01-03" }, "2027-01-02"), "جديدة");
+  assert.equal(taskDisplayStatus({ status: "مكتملة", due_date: "2026-01-01" }, "2027-01-02"), "مكتملة");
+});
+
+test("تعاميم: الظهور حسب الجمهور فرع/قسم/الكل", () => {
+  const emp = { branch_id: "b1", department: "الموارد البشرية" };
+  assert.equal(circularVisibleTo({ audience: "الكل" }, emp), true);
+  assert.equal(circularVisibleTo({ audience: "فرع", branch_id: "b1" }, emp), true);
+  assert.equal(circularVisibleTo({ audience: "فرع", branch_id: "b2" }, emp), false);
+  assert.equal(circularVisibleTo({ audience: "قسم", department: "الموارد البشرية" }, emp), true);
+  assert.equal(circularVisibleTo({ audience: "قسم", department: "المالية" }, emp), false);
+  assert.equal(circularVisibleTo({ audience: "فرع", branch_id: "b1" }, null), false);
+});
+
+test("مكافآت المسير: معتمد شهر الاستحقاق فقط ومرة واحدة", () => {
+  const rows = [
+    { id: "1", employee_id: "e1", kind: "مكافأة", amount: 500, period: "2027-01", status: "معتمد" },
+    { id: "2", employee_id: "e1", kind: "خصم", amount: 200, period: "2027-01", status: "معتمد" },
+    { id: "3", employee_id: "e1", kind: "مكافأة", amount: 900, period: "2027-01", status: "دخل المسير", payroll_id: "pay_x" },
+    { id: "4", employee_id: "e1", kind: "مكافأة", amount: 300, period: "2027-02", status: "معتمد" },
+    { id: "5", employee_id: "e2", kind: "مكافأة", amount: 700, period: "2027-01", status: "معتمد" },
+    { id: "6", employee_id: "e1", kind: "خصم", amount: 100, period: "2027-01", status: "مسودة" },
+  ];
+  assert.deepEqual(bonusForPayroll(rows, "e1", "2027-01"),
+    { bonus: 500, deduction: 200, ids: ["1", "2"] });
+});
+
+test("صلاحيات المرحلة الرابعة: تقويم/تعاميم عرض للكل وتعديل hr، وموظف يعرض ما يخصه", () => {
+  const payroll = { id: "u6", username: "p", role: "payroll" };
+  const manager = { id: "u7", username: "m", role: "manager" };
+  assert.equal(effectivePerms(hr).school_calendar, "edit");
+  assert.equal(effectivePerms(hr).circulars, "edit");
+  assert.equal(effectivePerms(manager).school_calendar, "view");
+  assert.equal(effectivePerms(manager).teacher_schedule, "edit");
+  assert.equal(effectivePerms(manager).tasks, "edit");
+  assert.equal(effectivePerms(payroll).bonus_deductions, "edit");
+  assert.equal(effectivePerms(payroll).teacher_schedule, "view");
+  assert.equal(effectivePerms(viewer).circulars, "view");
+  const p = effectivePerms(employee);
+  assert.equal(p.teacher_schedule, "view");
+  assert.equal(p.bonus_deductions, "view");
+  assert.equal(p.tasks, "view");
+  assert.equal(p.circulars, "view");
+  allowed(employee, "tasks", true); // تحديث حالة مهمته، الخادم يقيّد الحقول
+  assert.throws(() => allowed(employee, "bonus_deductions", true));
+  assert.throws(() => allowed(admin, "circular_reads", true), /تأكيد القراءة/);
+  assert.throws(() => allowed(manager, "circulars", true), /للعرض فقط/);
 });

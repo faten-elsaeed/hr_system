@@ -36,6 +36,9 @@
 
 | `approveRequest/rejectRequest` | request_id, comment? | الخطوة الحالية فقط ممن هي عنده (حسابه مرتبط بموظفها)؛ تعليق اختياري للاعتماد ومطلوب معنويًا للرفض؛ تقدّم الحالة وإشعار بريد داخلي لصاحب الطلب والمعتمد التالي؛ الاعتماد النهائي لإجازة ينشئ leave_requests ولسلفة ينشئ loans مرة واحدة (applied_record_id يمنع التكرار) |
 | `myApprovals` | — | خطوات بانتظار اعتمادي مع بيانات طلباتها وأصحابها |
+| `leaveBalance` | employee_id?, year? | رصيد محسوب: سياسة annual_leave_days (افتراضي 21) + تعديلات موثقة - إجازة سنوية معتمدة تبدأ في السنة؛ المعلّق منفصل. الموظف لنفسه، وadmin/hr/payroll لأي موظف |
+| `markCircularRead` | circular_id | تأكيد قراءة مرة واحدة للموظف المرتبط، بشرط أن التعميم موجه له (الكل/فرعه/قسمه) |
+| `markBonusInPayroll` | payroll_id, ids[] | admin/hr/payroll: ربط مكافآت/خصومات معتمدة دخلت مسيرًا فعليًا (نفس الموظف والشهر) وتحويلها «دخل المسير» حتى لا تدخل ثانية |
 
 إنشاء `employee_requests` (save) يولّد خطوات اعتماده من سلسلة نوعه في
 `approval_chains` (افتراضيًا: إجازة=مدير مباشر←موارد بشرية، إذن/فقدان
@@ -62,3 +65,12 @@ admin/hr فقط، و`approval_steps` للعرض (الموظف: خطوات طلب
 - كل كتابة تُدقق في audit_log (قبل/بعد مختصر 1000 حرف).
 - أخطاء متوقعة (جلسة/دخول/صلاحية/تحقق) لا تدخل سجل الأخطاء؛ غير المتوقعة
   تُسجل مجمعة بالبصمة منقاة.
+
+collections المرحلة الرابعة: `school_calendar/admin_decisions/circulars`
+عرض لكل الأدوار وتعديل admin/hr فقط (الموظف: التعاميم الموجهة لجمهوره
+فقط بنطاق SQL)؛ `teacher_schedule` تعديل admin/hr/manager وعرض
+payroll/الموظف (جدوله)؛ `bonus_deductions` admin/hr/payroll والموظف
+يعرض ما يخصه ولا تُعدل/تُحذف بعد دخول المسير؛ `tasks` تعديل
+admin/hr/manager، والموظف يحدث حالة مهمته فقط وحالة «متأخرة» محسوبة من
+الاستحقاق؛ `leave_balance_adjustments` admin/hr والموظف يعرض تعديلاته؛
+`circular_reads` عرض فقط ولا تُكتب إلا بـ markCircularRead.

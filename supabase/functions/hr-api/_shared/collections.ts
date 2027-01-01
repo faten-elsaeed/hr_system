@@ -17,11 +17,18 @@ import { initRequestApprovals, REQUEST_TYPES, STEP_TYPES } from "./approvals.ts"
 
 export const SERVER_VERSION = "hr-supabase-2027-01-01";
 
-async function ownDepartment(user: HrUser): Promise<string> {
-  if (user.role !== "employee" || !user.employee_id) return "";
+async function ownScope(user: HrUser): Promise<{ department: string; branchId: string }> {
+  if (user.role !== "employee" || !user.employee_id) {
+    return { department: "", branchId: "" };
+  }
   const emp = await selectOne("employees",
-    `select=department&id=eq.${encodeURIComponent(String(user.employee_id))}`);
-  return String(emp?.department || "");
+    `select=department,branch_id&id=eq.${encodeURIComponent(String(user.employee_id))}`);
+  return { department: String(emp?.department || ""),
+    branchId: String(emp?.branch_id || "") };
+}
+async function scopedFor(user: HrUser): Promise<Record<string, unknown>> {
+  const own = await ownScope(user);
+  return scopeFor(user, own.department, own.branchId);
 }
 
 function shapeAudit(rows: Row[]): Row[] {
@@ -33,7 +40,7 @@ function shapeAudit(rows: Row[]): Row[] {
 export async function fetchCollection(user: HrUser, c: string,
   req: QueryReq | null): Promise<QueryResult & { all?: Row[] }> {
   const table = COLLECTIONS[c];
-  const scope = scopeFor(user, await ownDepartment(user));
+  const scope = await scopedFor(user);
   if (c === "settings" || c === "audit" || c === "users") {
     let rows: Row[];
     if (c === "audit") {
@@ -196,7 +203,7 @@ export async function collectionsAction(user: HrUser, body: Row): Promise<Row> {
     server_version: SERVER_VERSION };
   if (body.summary === true) out.summary = await dashboardSummary(user, perms);
   if (body.with_counts === true) {
-    const scope = scopeFor(user, await ownDepartment(user));
+    const scope = await scopedFor(user);
     const tables = Object.keys(COLLECTIONS)
       .filter((c) => perms[c] && counts[c] === undefined && !["settings","audit","users"].includes(c))
       .map((c) => COLLECTIONS[c]);
@@ -232,7 +239,7 @@ export async function bootstrapLite(user: HrUser): Promise<Row> {
   const { publicUser } = await import("./permissions.ts");
   const perms = effectivePerms(user);
   const counts: Record<string, number> = {};
-  const scope = scopeFor(user, await ownDepartment(user));
+  const scope = await scopedFor(user);
   const tables = Object.keys(COLLECTIONS)
     .filter((c) => perms[c] && !["settings","audit","users"].includes(c))
     .map((c) => COLLECTIONS[c]);
@@ -259,7 +266,7 @@ export async function bootstrapLite(user: HrUser): Promise<Row> {
 // ---------- writes ----------
 const INTERNAL_FIELDS = new Set(["_row","deleted_at","created_at","updated_at",
   "request_no","current_step","approval_status","submitted_at",
-  "applied_record_id","applied_at",
+  "applied_record_id","applied_at","payroll_id","completed_at","read_at",
   "password_hash","password_salt","token_hash","failed_attempts","locked_until",
   "must_change_password","temp_password_issued_at","resolved_at","updated_by","uploaded_by"]);
 const SUBSTANTIVE_FIELDS: Record<string, string[]> = {
@@ -408,6 +415,59 @@ async function validate(collection: string, row: Row, before: Row | null): Promi
       throw new Error("تاريخ بداية التفويض بعد تاريخ نهايته");
     }
   }
+  if (collection === "school_calendar") {
+    if (!row.title && !(before && !before.title)) throw new Error("عنوان الحدث مطلوب");
+    if (row.start_date && row.end_date &&
+        String(row.start_date).slice(0, 10) > String(row.end_date).slice(0, 10)) {
+      throw new Error("تاريخ بداية الحدث بعد تاريخ نهايته");
+    }
+  }
+  if (collection === "teacher_schedule") {
+    if (!row.employee_id) throw new Error("المعلم مطلوب في الجدول الدراسي");
+    if (!row.weekday) throw new Error("يوم الأسبوع مطلوب في الجدول الدراسي");
+    if (row.start_time && row.end_time &&
+        String(row.start_time) >= String(row.end_time)) {
+      throw new Error("وقت بداية الحصة يجب أن يكون قبل نهايتها");
+    }
+  }
+  if (collection === "bonus_deductions") {
+    if (!row.employee_id) throw new Error("الموظف مطلوب للمكافأة/الخصم");
+    if (!["مكافأة", "خصم"].includes(String(row.kind || "مكافأة"))) {
+      throw new Error("نوع الحركة مكافأة أو خصم فقط");
+    }
+    if (!(Number(row.amount) > 0)) throw new Error("مبلغ المكافأة/الخصم يجب أن يكون موجبًا");
+    if (row.period && !/^\d{4}-\d{2}$/.test(String(row.period))) {
+      throw new Error("شهر الاستحقاق بصيغة YYYY-MM");
+    }
+    if (before && before.status === "دخل المسير" &&
+        (String(row.amount) !== String(before.amount) ||
+         String(row.period || "") !== String(before.period || "") ||
+         String(row.kind || "") !== String(before.kind || ""))) {
+      throw new Error("حركة دخلت المسير لا تُعدل؛ أنشئ حركة تصحيحية");
+    }
+  }
+  if (collection === "tasks") {
+    if (!row.title && !(before && !before.title)) throw new Error("عنوان المهمة مطلوب");
+    if (!row.employee_id) throw new Error("المسند إليه مطلوب للمهمة");
+  }
+  if (collection === "admin_decisions" && !row.title && !(before && !before.title)) {
+    throw new Error("عنوان القرار الإداري مطلوب");
+  }
+  if (collection === "circulars") {
+    if (!row.title && !(before && !before.title)) throw new Error("عنوان التعميم مطلوب");
+    if (row.audience === "فرع" && !row.branch_id) {
+      throw new Error("اختر الفرع الموجه إليه التعميم");
+    }
+    if (row.audience === "قسم" && !row.department) {
+      throw new Error("اختر القسم الموجه إليه التعميم");
+    }
+  }
+  if (collection === "leave_balance_adjustments") {
+    if (!row.employee_id) throw new Error("الموظف مطلوب لتعديل الرصيد");
+    if (!Number(row.year)) throw new Error("سنة تعديل الرصيد مطلوبة");
+    if (!Number(row.days)) throw new Error("أيام تعديل الرصيد لا تكون صفرًا");
+    if (!row.reason) throw new Error("سبب تعديل الرصيد مطلوب للتوثيق");
+  }
   if (collection === "users" && !row.username) throw new Error("اسم المستخدم مطلوب");
   if (row.employee_id && collection !== "employees" &&
       !(before && String(before.employee_id) === String(row.employee_id))) {
@@ -478,6 +538,15 @@ export async function saveCollection(user: HrUser, collection: string,
         throw new Error("لا يمكنك تعديل طلب موظف آخر");
       }
       row.employee_id = own;
+    } else if (collection === "tasks") {
+      if (!before || String(before.employee_id) !== own) {
+        throw new Error("هذه المهمة ليست مسندة إليك");
+      }
+      const requested = String(row.status || before.status);
+      if (!["جديدة", "قيد التنفيذ", "مكتملة"].includes(requested)) {
+        throw new Error("حالة المهمة غير صالحة");
+      }
+      row = { ...before, status: requested };
     } else if (collection === "custody") {
       if (!before || String(before.employee_id) !== own) {
         throw new Error("العهدة ليست مسجلة باسمك");
@@ -529,6 +598,21 @@ export async function saveCollection(user: HrUser, collection: string,
       ? (before && before.status === "مكتمل" ? (before.resolved_at || new Date().toISOString())
         : new Date().toISOString())
       : (before ? (before.resolved_at || null) : null);
+  }
+  if (collection === "tasks") {
+    out.assigned_by = before ? (before.assigned_by || user.username) : user.username;
+    if (!before && user.employee_id) out.assigned_by_employee_id = user.employee_id;
+    out.completed_at = out.status === "مكتملة"
+      ? (before && before.status === "مكتملة"
+        ? (before.completed_at || new Date().toISOString())
+        : new Date().toISOString())
+      : null;
+  }
+  if (collection === "leave_balance_adjustments") {
+    out.created_by = before ? (before.created_by || user.username) : user.username;
+  }
+  if (collection === "bonus_deductions" && before && before.status === "دخل المسير") {
+    out.status = "دخل المسير";
   }
   const isSelf = user.role === "employee" ||
     (!!user.employee_id && String(user.employee_id) === String(out.employee_id) &&
@@ -585,6 +669,9 @@ export async function deleteCollection(user: HrUser, collection: string,
   const table = COLLECTIONS[collection];
   const row = await getRow(table, String(id || ""));
   if (!row || row.deleted_at) throw new Error("السجل غير موجود");
+  if (collection === "bonus_deductions" && row.status === "دخل المسير") {
+    throw new Error("حركة دخلت المسير لا تُحذف؛ أنشئ حركة تصحيحية");
+  }
   await assertScopeForSave(user, collection, row, row);
   const fields = TABLE_COLUMNS[table] || [];
   if (fields.includes("deleted_at")) {

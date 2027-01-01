@@ -1,20 +1,20 @@
 // حسابي كموظف: بياناتي وسجل حركاتي وعهدي والتواصل مع شؤون العاملين.
-import { MODULES } from "../domain/modules-registry.js?v=45";
-import { getSettingRaw } from "../domain/settings.js?v=45";
-import { state } from "../core/state.js?v=45";
-import { canModule } from "../core/permissions.js?v=45";
-import { saveRow } from "../core/repository.js?v=45";
-import { sameId } from "../core/validation.js?v=45";
-import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=45";
-import { withBusy, guardHandler } from "../ui/toast.js?v=45";
-import { goTo, render } from "../app/router.js?v=45";
-import { icon } from "../ui/icons.js?v=45";
-import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=45";
-import { dataStore } from "../core/data-store.js?v=45";
-import { api } from "../core/api-client.js?v=45";
-import { apiMode } from "../core/config.js?v=45";
-import { toast } from "../ui/toast.js?v=45";
-import { errorMessage } from "../core/errors.js?v=45";
+import { MODULES } from "../domain/modules-registry.js?v=46";
+import { getSettingRaw } from "../domain/settings.js?v=46";
+import { state } from "../core/state.js?v=46";
+import { canModule } from "../core/permissions.js?v=46";
+import { saveRow } from "../core/repository.js?v=46";
+import { sameId } from "../core/validation.js?v=46";
+import { $, $$, esc, fmtMoney, fmtDate } from "../ui/dom.js?v=46";
+import { withBusy, guardHandler } from "../ui/toast.js?v=46";
+import { goTo, render } from "../app/router.js?v=46";
+import { icon } from "../ui/icons.js?v=46";
+import { paginate, pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=46";
+import { dataStore } from "../core/data-store.js?v=46";
+import { api } from "../core/api-client.js?v=46";
+import { apiMode } from "../core/config.js?v=46";
+import { toast } from "../ui/toast.js?v=46";
+import { errorMessage } from "../core/errors.js?v=46";
 
 // الموظف المرتبط بالحساب فقط — بلا رجوع لأول موظف عند غياب الربط.
 export function myEmployee(){const own=state.user?.employee_id;if(!own)return null;return (state.data.employees||[]).find(e=>sameId(e.id,own))||null}
@@ -42,15 +42,15 @@ export async function renderMyAccount(){
    e=own.rows[0]||null; if(e)state.data.employees=[e];
  }
  if(!e){$("#content").innerHTML='<div class="empty">لا يوجد موظف مرتبط بهذا الحساب بعد. اطلب من مدير النظام ربط الحساب بملفك.</div>';return}
- const relKeys=["contracts","iqamas","medical","attendance","leaves","payroll","documents","custody","employee_requests","mailbox","employee_movements","discipline","alerts","loans","evaluations"].filter(k=>canModule(k));
- const fetched=await Promise.all(relKeys.map(k=>dataStore.fetchPage(k,{page:1,page_size:100,filters:k==="mailbox"?{}:{employee_id:e.id}}).catch(()=>({rows:[],total:0}))));
+ const relKeys=["contracts","iqamas","medical","attendance","leaves","payroll","documents","custody","employee_requests","mailbox","employee_movements","discipline","alerts","loans","evaluations","teacher_schedule","tasks","circulars"].filter(k=>canModule(k)||["teacher_schedule","tasks","circulars"].includes(k));
+ const fetched=await Promise.all(relKeys.map(k=>dataStore.fetchPage(k,{page:1,page_size:100,filters:(k==="mailbox"||k==="circulars")?{}:{employee_id:e.id}}).catch(()=>({rows:[],total:0}))));
  myPages={};relKeys.forEach((k,i)=>{myPages[k]=fetched[i]});
  // عهدي الحالية صفحة خادمية مفلترة بالحالة أيضًا
  const custodyRes=await dataStore.fetchPage("custody",{page:currentPage("my-custody",Number.MAX_SAFE_INTEGER),page_size:pageSize(),filters:{employee_id:e.id,status:"مع الموظف"}}).catch(()=>null);
  if(custodyRes&&!custodyRes.stale)myPages.custodyCurrent=custodyRes;
  const pending=(myPages.employee_requests?.rows||[]).filter(x=>["جديد","قيد الإجراء"].includes(x.status)).length;
  const myAlerts=(myPages.alerts?.rows||[]).filter(x=>x.status==="نشط").length;
- const rel=[["my_approvals","employee_requests","الاعتمادات"],["my_attendance","attendance","حضوري وانصرافي"],["my_leaves","leaves","إجازاتي"],["my_requests","employee_requests","طلباتي"],["my_custody","custody","عهدتي"],["my_payslips","payroll","كشوف راتبي"],["my_loans","loans","سلفي"],["my_documents","documents","مستنداتي"],["my_warnings","discipline","إنذاراتي"],["my_evaluations","evaluations","تقييماتي"],["mailbox","mailbox","رسائلي"]];
+ const rel=[["my_approvals","employee_requests","الاعتمادات"],["my_attendance","attendance","حضوري وانصرافي"],["my_leaves","leaves","إجازاتي"],["my_requests","employee_requests","طلباتي"],["my_custody","custody","عهدتي"],["my_payslips","payroll","كشوف راتبي"],["my_loans","loans","سلفي"],["my_documents","documents","مستنداتي"],["my_warnings","discipline","إنذاراتي"],["my_evaluations","evaluations","تقييماتي"],["my_schedule","teacher_schedule","جدولي"],["my_tasks","tasks","مهامي"],["my_leave_balance","leaves","رصيد إجازاتي"],["my_circulars","circulars","التعاميم"],["mailbox","mailbox","رسائلي"]];
  $("#content").innerHTML=`<div class="card"><div class="profile-head"><div class="avatar">${esc((e.name_ar||"ع").slice(0,1))}</div><div><h3 style="margin:0">${esc(e.name_ar)}</h3><span class="muted">${esc(e.job)} • ${esc(e.department)} • ${esc(e.branch)} • ${esc(e.employee_no)}</span><br><span class="badge">${esc(e.employment_status)}</span> <span class="badge gold">${esc(e.email||"")}</span></div></div>
  <div class="detail-grid" style="margin-top:1rem">${[["الجوال",e.mobile],["البريد",e.email],["تاريخ التعيين",fmtDate(e.hire_date)],["المدير المباشر",e.manager],["الراتب الأساسي",fmtMoney(e.basic_salary)],["بدل السكن",fmtMoney(e.housing)],["بدل النقل",fmtMoney(e.transport)]].map(x=>`<div class="detail"><span>${x[0]}</span><b>${esc(x[1]||"—")}</b></div>`).join("")}</div></div>
  <div class="grid cards" style="margin-top:1rem"><div class="card"><span class="muted">طلباتي المعلقة</span><h3 style="margin:.2rem 0">${pending}</h3></div><div class="card"><span class="muted">تنبيهاتي النشطة</span><h3 style="margin:.2rem 0">${myAlerts}</h3></div></div>

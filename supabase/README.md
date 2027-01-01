@@ -20,9 +20,14 @@
   جداول approval_chains (سلاسل قابلة للضبط + بذرة افتراضية) و
   approval_steps وdelegations، إعداد المدير العام، ونطاق خطوات الاعتماد
   للموظف وفلترة نطاق التاريخ في استعلام المجموعات.
+- `migrations/20270101000500_school_extras.sql` — المرحلة الرابعة والأخيرة:
+  school_calendar وteacher_schedule وbonus_deductions (تدخل المسير مرة
+  واحدة) وtasks (متأخرة محسوبة) وadmin_decisions وcirculars +
+  circular_reads وleave_balance_adjustments، وسياسة annual_leave_days
+  (افتراضي 21)، ونطاق تعاميم الموظف حسب الجمهور.
 - `functions/hr-api/` — Edge Function واحدة (Deno/TypeScript، بلا تبعيات):
   `index.ts` موزع actions، و`_shared/` مقسمة auth/permissions/collections/
-  admin/backup/errors/db/query/util/schema/geo/punch/approvals.
+  admin/backup/errors/db/query/util/schema/geo/punch/approvals/school.
 - `scripts/migrate-from-backup.mjs` — ترحيل من نسخة JSON الاحتياطية + تحقق عدّ.
 - `scripts/create-admin.mjs` — إنشاء/إعادة تعيين المدير الأول.
 - `tests/logic.test.mjs` — اختبارات منطق محلية: `node --test supabase/tests/logic.test.mjs`

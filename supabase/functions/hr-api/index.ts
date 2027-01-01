@@ -23,6 +23,7 @@ import {
 } from "./_shared/errors.ts";
 import { mobilePunch } from "./_shared/punch.ts";
 import { actOnRequest, myPendingApprovals } from "./_shared/approvals.ts";
+import { leaveBalance, markBonusInPayroll, markCircularRead } from "./_shared/school.ts";
 import { mustChangePassword, type HrUser, type Row } from "./_shared/permissions.ts";
 import { now } from "./_shared/util.ts";
 
@@ -117,6 +118,9 @@ Deno.serve(async (req: Request) => {
       case "approveRequest": return jsonOut(await actOnRequest(user, body, "معتمد"));
       case "rejectRequest": return jsonOut(await actOnRequest(user, body, "مرفوض"));
       case "myApprovals": return jsonOut(await myPendingApprovals(user));
+      case "leaveBalance": return jsonOut(await leaveBalance(user, body));
+      case "markCircularRead": return jsonOut(await markCircularRead(user, body));
+      case "markBonusInPayroll": return jsonOut(await markBonusInPayroll(user, body));
       default: throw new Error("إجراء غير معروف");
     }
   } catch (err) {

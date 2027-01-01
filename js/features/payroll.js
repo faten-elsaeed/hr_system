@@ -2,16 +2,18 @@
 // يُتخطى، والناقص يُكمل، وفشل فردي لا يوقف الباقي بل يُبلَّغ عنه.
 // معرّف السجل ثابت (pay_<period>_<employee_id>) فإعادة المحاولة بعد
 // انقطاع رد الخادم تُحدّث نفس السجل بدل إنشاء مكرر.
-import { state } from "../core/state.js?v=45";
-import { assertCanEdit } from "../core/permissions.js?v=45";
-import { getSetting } from "../domain/settings.js?v=45";
-import { ensureCollections, refreshCollections } from "../core/data-store.js?v=45";
-import { saveRow } from "../core/repository.js?v=45";
-import { PERIOD_RE, sameId } from "../core/validation.js?v=45";
-import { today } from "../ui/dom.js?v=45";
-import { toast, withBusy } from "../ui/toast.js?v=45";
-import { promptModal } from "../ui/modal.js?v=45";
-import { render } from "../app/router.js?v=45";
+import { state } from "../core/state.js?v=46";
+import { assertCanEdit } from "../core/permissions.js?v=46";
+import { getSetting } from "../domain/settings.js?v=46";
+import { ensureCollections, refreshCollections } from "../core/data-store.js?v=46";
+import { saveRow } from "../core/repository.js?v=46";
+import { api } from "../core/api-client.js?v=46";
+import { apiMode } from "../core/config.js?v=46";
+import { PERIOD_RE, sameId } from "../core/validation.js?v=46";
+import { today } from "../ui/dom.js?v=46";
+import { toast, withBusy } from "../ui/toast.js?v=46";
+import { promptModal } from "../ui/modal.js?v=46";
+import { render } from "../app/router.js?v=46";
 
 export const payrollRowId = (period, employeeId) => "pay_" + period + "_" + employeeId;
 
@@ -27,13 +29,26 @@ export function planPayrollGeneration(employees, existingRows, period) {
   };
 }
 
+// ما يدخل مسير شهر لموظف: مكافآت/خصومات معتمدة لشهر الاستحقاق ولم
+// تدخل مسيرًا بعد (payroll_id فارغ) — مرة واحدة فقط.
+export function planBonusForPayroll(rows, employeeId, period) {
+  const mine = (rows || []).filter(r =>
+    sameId(r.employee_id, employeeId) && String(r.period || "") === String(period) &&
+    r.status === "معتمد" && !r.payroll_id);
+  return {
+    bonus: mine.filter(r => r.kind === "مكافأة").reduce((s, r) => s + Number(r.amount || 0), 0),
+    deduction: mine.filter(r => r.kind === "خصم").reduce((s, r) => s + Number(r.amount || 0), 0),
+    ids: mine.map(r => String(r.id))
+  };
+}
+
 export async function generatePayroll() {
   assertCanEdit("payroll");
   const period = await promptModal("توليد مسير الرواتب", "شهر المسير بصيغة YYYY-MM", today().slice(0, 7));
   if (!period) return;
   if (!PERIOD_RE.test(period)) { toast("صيغة الشهر غير صحيحة، استخدم YYYY-MM"); return; }
   await withBusy("generate-payroll", async () => {
-    await ensureCollections(["employees", "overtime", "loans", "settings"], { background: true }); // قراءة قبل توليد/كتابة: محمية
+    await ensureCollections(["employees", "overtime", "loans", "settings", "bonus_deductions"], { background: true }); // قراءة قبل توليد/كتابة: محمية
     await refreshCollections(["payroll"], { background: true }); // أحدث مسير قبل الحكم على الموجود
     const { todo, skipped } = planPayrollGeneration(state.data.employees, state.data.payroll, period);
     let created = 0;
@@ -48,17 +63,32 @@ export async function generatePayroll() {
         const loanDeduction = loan ? Math.min(Number(loan.installment || 0), Math.max(Number(loan.balance || 0), 0)) : 0;
         const wage = Math.min(Number(e.basic_salary || 0) + Number(e.housing || 0), 45000);
         const gosi = e.is_saudi === "نعم" ? Math.round(wage * getSetting("gosi_saudi_employee_rate", 9.75) / 100) : 0;
+        const bd = planBonusForPayroll(state.data.bonus_deductions, e.id, period);
         const gross = Number(e.basic_salary || 0) + Number(e.housing || 0) + Number(e.transport || 0)
-          + Number(e.other_allowances || 0) + ot;
-        const deductions = gosi + loanDeduction;
+          + Number(e.other_allowances || 0) + ot + bd.bonus;
+        const deductions = gosi + loanDeduction + bd.deduction;
         await saveRow("payroll", {
           id: payrollRowId(period, e.id), period, employee_id: e.id,
           basic: e.basic_salary, housing: e.housing, transport: e.transport,
-          other_allowances: e.other_allowances, overtime_amount: ot, bonus: 0,
+          other_allowances: e.other_allowances, overtime_amount: ot, bonus: bd.bonus,
           absence_deduction: 0, gosi_employee: gosi, loan_deduction: loanDeduction,
-          other_deductions: 0, gross, net: gross - deductions,
+          other_deductions: bd.deduction, gross, net: gross - deductions,
           iban_last4: e.iban_last4, wps_status: "جاهز للرفع", status: "مسودة"
         }, false);
+        // ربط الحركات بالمسير حتى لا تدخل ثانية؛ فشل الربط يُبلَّغ ولا
+        // يلغي سجل المسير الذي تولد فعليًا.
+        if (bd.ids.length) {
+          if (apiMode()) {
+            await api("markBonusInPayroll",
+              { payroll_id: payrollRowId(period, e.id), ids: bd.ids });
+          } else {
+            for (const id of bd.ids) {
+              const row = (state.data.bonus_deductions || []).find(r => sameId(r.id, id));
+              if (row) await saveRow("bonus_deductions",
+                { ...row, payroll_id: payrollRowId(period, e.id), status: "دخل المسير" }, false);
+            }
+          }
+        }
         created++;
       } catch (err) {
         failed.push((e.name_ar || e.id) + ": " + (err.message || err));

@@ -14,17 +14,17 @@ export interface HrUser {
 
 export const ROLE_COLLECTIONS: Record<string, string[]> = {
   admin: Object.keys(COLLECTIONS),
-  hr: ["employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","audit","settings","mailbox","employee_requests","custody","employee_movements","branches","approval_chains","approval_steps","delegations"],
-  payroll: ["employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements","approval_steps"],
-  manager: ["employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements","approval_steps"],
-  viewer: ["employees","alerts","nitaqat"],
-  employee: ["employees","contracts","iqamas","medical","attendance","leaves","payroll","loans","discipline","evaluations","documents","alerts","mailbox","employee_requests","custody","employee_movements","settings","approval_steps"],
+  hr: ["employees","dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","eosb","discipline","evaluations","nitaqat","documents","alerts","whatsapp","audit","settings","mailbox","employee_requests","custody","employee_movements","branches","approval_chains","approval_steps","delegations","school_calendar","teacher_schedule","bonus_deductions","tasks","admin_decisions","circulars","circular_reads","leave_balance_adjustments"],
+  payroll: ["employees","gosi","attendance","leaves","overtime","payroll","loans","eosb","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements","approval_steps","school_calendar","teacher_schedule","bonus_deductions","tasks","admin_decisions","circulars"],
+  manager: ["employees","attendance","leaves","overtime","discipline","evaluations","documents","alerts","whatsapp","mailbox","employee_requests","custody","employee_movements","approval_steps","school_calendar","teacher_schedule","tasks","admin_decisions","circulars"],
+  viewer: ["employees","alerts","nitaqat","school_calendar","admin_decisions","circulars"],
+  employee: ["employees","contracts","iqamas","medical","attendance","leaves","payroll","loans","discipline","evaluations","documents","alerts","mailbox","employee_requests","custody","employee_movements","settings","approval_steps","school_calendar","teacher_schedule","bonus_deductions","tasks","admin_decisions","circulars","circular_reads","leave_balance_adjustments"],
 };
 
 export const PUBLIC_SETTING_KEYS = new Set([
   "whatsapp_sender_number","hr_contacts","gosi_saudi_employee_rate",
   "gosi_saudi_employer_rate","gosi_non_saudi_employer_rate",
-  "overtime_multiplier","alert_days",
+  "overtime_multiplier","alert_days","annual_leave_days",
 ]);
 
 export function employeeDefaultPerms(): Record<string, string> {
@@ -46,7 +46,10 @@ export function effectivePerms(user: HrUser): Record<string, string> {
     return { employees:"view", contracts:"view", iqamas:"view", medical:"view",
       attendance:"view", leaves:"edit", payroll:"view", loans:"view", discipline:"view", evaluations:"view", documents:"view", alerts:"view",
       mailbox:"edit", employee_requests:"edit", custody:"view",
-      employee_movements:"view", settings:"view", approval_steps:"view" };
+      employee_movements:"view", settings:"view", approval_steps:"view",
+      school_calendar:"view", teacher_schedule:"view", bonus_deductions:"view",
+      tasks:"view", admin_decisions:"view", circulars:"view",
+      circular_reads:"view", leave_balance_adjustments:"view" };
   }
   const out: Record<string, string> = {};
   if (user.role === "admin") {
@@ -63,6 +66,12 @@ export function effectivePerms(user: HrUser): Record<string, string> {
       custom.my_account === "view" || custom.my_account === "edit";
     if (needsPublicSettings) out.settings = "view";
     if (user.role === "hr") { out.approval_chains = "edit"; out.delegations = "edit"; }
+    // التقويم والقرارات والتعاميم عرض للكل؛ التعديل admin/hr فقط.
+    if (user.role !== "hr") {
+      for (const c of ["school_calendar", "admin_decisions", "circulars"]) {
+        if (out[c] === "edit") out[c] = "view";
+      }
+    }
     if (user.role !== "viewer") out.approval_steps = out.approval_steps || "view";
     return out;
   }
@@ -72,6 +81,15 @@ export function effectivePerms(user: HrUser): Record<string, string> {
   // الفروع: الموارد البشرية تعدّل، وباقي الأدوار الإدارية تطلع فقط (اختيار الفرع في النماذج).
   if (["manager", "payroll", "viewer"].includes(user.role)) out.branches = "view";
   if (["hr","payroll","manager","viewer"].includes(user.role)) out.settings = "view";
+  // التقويم والقرارات والتعاميم: عرض لغير الموارد البشرية.
+  if (user.role !== "hr") {
+    for (const c of ["school_calendar", "admin_decisions", "circulars"]) {
+      if (out[c]) out[c] = "view";
+    }
+  }
+  // الجدول الدراسي يعدّله المدير، والرواتب تطلع عليه؛ المكافآت للرواتب.
+  if (user.role === "payroll" && out.teacher_schedule) out.teacher_schedule = "view";
+  if (user.role === "payroll" && out.tasks) out.tasks = "view";
   return out;
 }
 
@@ -87,9 +105,13 @@ export function allowed(user: HrUser, collection: string, write: boolean): void 
   if (write && collection === "approval_steps") {
     throw new Error("خطوات الاعتماد تُدار من إجراءات الاعتماد فقط");
   }
+  if (write && collection === "circular_reads") {
+    throw new Error("قراءات التعاميم تُسجل من تأكيد القراءة فقط");
+  }
   const perm = effectivePerms(user)[collection];
   if (!perm) throw new Error("ليس لديك صلاحية لهذا القسم");
-  if (write && perm !== "edit" && !(user.role === "employee" && collection === "custody")) {
+  if (write && perm !== "edit" &&
+      !(user.role === "employee" && ["custody", "tasks"].includes(collection))) {
     throw new Error("صلاحيتك لهذا القسم للعرض فقط");
   }
   if (write && collection === "audit") throw new Error("سجل التدقيق لا يُعدل");
@@ -120,9 +142,11 @@ export function employeeInScope(user: HrUser, emp: Row | null | undefined): bool
 }
 
 // Scope descriptor handed to the SQL query RPC.
-export function scopeFor(user: HrUser, ownDepartment = ""): Record<string, unknown> {
+export function scopeFor(user: HrUser, ownDepartment = "",
+  ownBranchId = ""): Record<string, unknown> {
   if (user.role === "employee") {
-    return { mode: "employee", employee_id: String(user.employee_id || ""), department: ownDepartment };
+    return { mode: "employee", employee_id: String(user.employee_id || ""),
+      department: ownDepartment, branch_id: ownBranchId };
   }
   if (isScopeLimited(user)) {
     return { mode: "branch_department",

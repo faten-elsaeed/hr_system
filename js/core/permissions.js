@@ -1,7 +1,7 @@
 // صلاحيات الأدوار والأقسام — نفس قواعد النظام القائمة حرفيًا،
 // مع حراس تُستدعى داخل الدوال الحساسة لا إخفاء أزرار فقط.
-import { MODULES, ROLE_MODULES, PERM_MODULES, MY_MODULES } from "../domain/modules-registry.js?v=45";
-import { state } from "./state.js?v=45";
+import { MODULES, ROLE_MODULES, PERM_MODULES, MY_MODULES } from "../domain/modules-registry.js?v=46";
+import { state } from "./state.js?v=46";
 
 export function parsePerms(v) {
   if (!v) return null;
@@ -17,7 +17,7 @@ export function parsePerms(v) {
 export function defaultPerms(role) {
   const o = {};
   (ROLE_MODULES[role] || []).forEach(m => {
-    if (m !== "dashboard" && m !== "about") o[m] = (role === "viewer" || role === "employee" || m === "audit" || (m === "branches" && role !== "hr")) ? "view" : "edit";
+    if (m !== "dashboard" && m !== "about") o[m] = (role === "viewer" || role === "employee" || m === "audit" || (m === "branches" && role !== "hr") || (["school_calendar","admin_decisions","circulars"].includes(m) && role !== "hr") || (role === "payroll" && ["teacher_schedule","tasks"].includes(m))) ? "view" : "edit";
   });
   return o;
 }
@@ -50,6 +50,7 @@ export function canModule(m) {
   if (MY_MODULES.includes(m)) return true; // منصة الموظف: البيانات مقيدة بالموظف المرتبط
   if (m === "users") return state.user.role === "admin";
   if (m === "approval_settings") return ["admin", "hr"].includes(state.user.role);
+  if (m === "settings_center") return ["admin", "hr", "payroll", "manager"].includes(state.user.role);
   if (state.user.role === "admin") return true;
   return Boolean(userPerms()[m]);
 }
