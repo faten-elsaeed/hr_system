@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "../js/core/state.js?v=48";
-import { parsePerms, defaultPerms, userPerms, canEdit, canModule, canWriteMailbox } from "../js/core/permissions.js?v=48";
-import { MODULES, ROLE_MODULES, PERM_MODULES, COLLECTION_KEYS } from "../js/domain/modules-registry.js?v=48";
-import { assertCanWrite } from "../js/core/repository.js?v=48";
+import { state } from "../js/core/state.js?v=49";
+import { parsePerms, defaultPerms, userPerms, canEdit, canModule, canWriteMailbox } from "../js/core/permissions.js?v=49";
+import { MODULES, ROLE_MODULES, PERM_MODULES, COLLECTION_KEYS } from "../js/domain/modules-registry.js?v=49";
+import { assertCanWrite } from "../js/core/repository.js?v=49";
 
 function as(user) { state.user = user; }
 
@@ -82,7 +82,7 @@ test("أدوار السجل بلا تكرار", () => {
   as(null);
 });
 
-import { permMatrixHtml, readPermMatrix, applyPermMatrix, copyFromRoleHtml } from "../js/features/users-admin.js?v=48";
+import { permMatrixHtml, readPermMatrix, applyPermMatrix, copyFromRoleHtml } from "../js/features/users-admin.js?v=49";
 
 test("مصفوفة الصلاحيات والنسخ السريع من دور آخر", () => {
   assert.match(copyFromRoleHtml("x"), /نسخ سريع من دور آخر/);

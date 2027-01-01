@@ -1,18 +1,18 @@
 // البريد الداخلي كمحادثات: وارد وصادر، إرسال لموظف أو قسم أو الكل
 // حسب الصلاحية (الخادم يفرض منع البث من الموظف العادي).
-import { state } from "../core/state.js?v=48";
-import { canSpecial, canWriteMailbox } from "../core/permissions.js?v=48";
-import { saveRow } from "../core/repository.js?v=48";
-import { api } from "../core/api-client.js?v=48";
-import { apiMode } from "../core/config.js?v=48";
-import { httpsUrl, sameId } from "../core/validation.js?v=48";
-import { $, $$, esc, uid } from "../ui/dom.js?v=48";
-import { toast, withBusy, guardHandler } from "../ui/toast.js?v=48";
-import { render } from "../app/router.js?v=48";
-import { myEmployee } from "./my-account.js?v=48";
-import { icon } from "../ui/icons.js?v=48";
-import { pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=48";
-import { dataStore } from "../core/data-store.js?v=48";
+import { state } from "../core/state.js?v=49";
+import { canSpecial, canWriteMailbox } from "../core/permissions.js?v=49";
+import { saveRow } from "../core/repository.js?v=49";
+import { api } from "../core/api-client.js?v=49";
+import { apiMode } from "../core/config.js?v=49";
+import { httpsUrl, sameId } from "../core/validation.js?v=49";
+import { $, $$, esc, uid } from "../ui/dom.js?v=49";
+import { toast, withBusy, guardHandler } from "../ui/toast.js?v=49";
+import { render } from "../app/router.js?v=49";
+import { myEmployee } from "./my-account.js?v=49";
+import { icon } from "../ui/icons.js?v=49";
+import { pagerHtml, bindPagers, pageSize, currentPage } from "../ui/pagination.js?v=49";
+import { dataStore } from "../core/data-store.js?v=49";
 
 export function mailboxVisible(m){const u=state.user,e=myEmployee();if(u.role!=="employee")return true;if(!e)return false;return sameId(m.sender_employee_id,e.id)||sameId(m.employee_id,e.id)||m.recipient_type==="all"||(m.recipient_type==="department"&&m.department===e.department)}
 // البث للكل: إدارة/شؤون عاملين أو صلاحية بريد صريحة، لا موظف عادي.
